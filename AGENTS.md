@@ -23,6 +23,20 @@ public bool CanAcceptPlayer()
 }
 ```
 
+### Member declaration order
+
+Within each type declaration, group members in the following order. Omit groups that have no members.
+
+1. Constants and static fields, including static readonly fields.
+2. Instance fields, including instance readonly fields.
+3. Properties, including static properties.
+4. Constructors.
+5. Functions and methods, including static methods.
+
+Apply visibility order within each group. Declare public members first, followed by protected members, then private members. Use the member's effective visibility when the access modifier is implicit. For properties, use the visibility of the property declaration. For example, a public property with a private setter belongs with public properties.
+
+Group order takes precedence over visibility. For example, a private static field precedes a public instance field.
+
 ## Code reviews
 
 - Trace the relevant execution path from the caller through the implementation. Check the conditions, state changes, and error handling that determine the outcome.

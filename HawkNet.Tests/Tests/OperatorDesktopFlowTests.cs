@@ -104,5 +104,17 @@ public sealed class OperatorDesktopFlowTests
                 : Task.FromResult<IReadOnlyList<RunningInstance>>([new(Guid.NewGuid(), "world", "Island", "localhost", 7777, "tcp", 2, 4)]);
         /// <summary>Completes the test sign-out request.</summary>
         public Task SignOutAsync(CancellationToken token) => Task.CompletedTask;
+
+        /// <summary>Accepts a test instance registration.</summary>
+        public Task<ResponseStatus> RegisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, int maxPlayers, CancellationToken token)
+            => Task.FromResult(new ResponseStatus(true, string.Empty));
+
+        /// <summary>Accepts a test instance removal.</summary>
+        public Task<ResponseStatus> UnregisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, CancellationToken token)
+            => Task.FromResult(new ResponseStatus(true, string.Empty));
+
+        /// <summary>Accepts a test instance heartbeat.</summary>
+        public Task<ResponseStatus> HeartbeatInstanceAsync(GameInstanceKey instance, int currentPlayers, CancellationToken token)
+            => Task.FromResult(new ResponseStatus(true, string.Empty));
     }
 }

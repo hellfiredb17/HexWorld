@@ -18,6 +18,8 @@ public sealed partial class OperatorDirectoryView : UserControl
     public event Action? TileCreatorRequested;
     public event Action? FindLobbyRequested;
 
+    internal IOperatorBackend? SignedInBackend { get; private set; }
+
     /// <summary>Creates the operator sign-in and instance directory view.</summary>
     public OperatorDirectoryView() : this(OperatorBackendFactory.CreateBackend) { }
 
@@ -96,6 +98,7 @@ public sealed partial class OperatorDirectoryView : UserControl
                 return;
             }
             EmailBox.Text = string.Empty;
+            SignedInBackend = backend;
             LoginPage.IsVisible = false;
             Dashboard.IsVisible = true;
             await LoadRowsAsync();
@@ -118,6 +121,7 @@ public sealed partial class OperatorDirectoryView : UserControl
     private void ReturnToSignIn()
     {
         _session = null;
+        SignedInBackend = null;
         Instances.ItemsSource = null;
         DirectoryStatus.Text = string.Empty;
         SetMessage(DirectoryError, null);

@@ -9,17 +9,14 @@ public interface IOperatorBackend
 	/// <returns>A session, or null when the operator must confirm their email before signing in.</returns>
 	Task<IOperatorSession?> RegisterAsync(string emqail, string password, CancellationToken token);
 
-	/// <summary>
-	/// Registers a game instance with the operator directory. The operator must be signed in to register an instance.
-	/// </summary>    
-	/// <returns>True or false if instance was added.</returns>
-	Task<bool> RegisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, int maxPlayers, CancellationToken token);
+	/// <summary>Adds an open game to the signed-in operator's directory and reports any failure.</summary>
+	Task<ResponseStatus> RegisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, int maxPlayers, CancellationToken token);
 
-	/// <summary>
-	/// Unregisters a game instance from the operator directory. The operator must be signed in to unregister an instance. 
-	/// </summary>    
-	/// <returns>True or false if instance was removed.</returns>
-	Task<bool> UnregisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, CancellationToken token);
+	/// <summary>Removes the matching game from the signed-in operator's directory and reports any failure.</summary>
+	Task<ResponseStatus> UnregisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, CancellationToken token);
+
+	/// <summary>Refreshes this running instance's heartbeat and occupied slot count.</summary>
+	Task<ResponseStatus> HeartbeatInstanceAsync(GameInstanceKey instance, int currentPlayers, CancellationToken token);
 }
 
 public interface IOperatorSession
@@ -33,6 +30,9 @@ public interface IOperatorSession
 /// <summary>Describes a running server's endpoint, world, and player capacity in the operator directory.</summary>
 public sealed record RunningInstance(Guid Id, string WorldId, string ServerName, string Host,
 	int Port, string Transport, int CurrentPlayers, int MaxPlayers);
+
+/// <summary>Identifies one advertised game within its operator's directory.</summary>
+public sealed record GameInstanceKey(string WorldId, string ServerName, string Host, int Port, string Transport);
 
 /// <summary>Indicates that the operator must sign in again to continue.</summary>
 public sealed class OperatorSignInRequiredException() : Exception("Your session has ended. Sign in again.");

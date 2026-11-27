@@ -1,4 +1,8 @@
 using System.Net;
+using System.Collections.Concurrent;
+using System.Net.Http.Json;
+using ClanIronSim.HawkNet;
+using HawkNet.Backend.Supabase;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -12,6 +16,71 @@ namespace HawkNet.Tests
 {
 	public class DesktopServerLauncherTests
 	{
+		/// <summary>Checks that the lobby stays private and each loaded world has a matching close on exit or stop.</summary>
+		[Fact]
+		public async Task DirectoryFollowsWorldReadinessAndShutdown()
+		{
+			string path = Path.Combine(Path.GetTempPath(), $"hawknet-directory-{Guid.NewGuid():N}.json");
+			var database = new DirectoryHandler();
+			using var http = new HttpClient(database);
+			var backend = new SupabaseOperatorBackend(http, new Uri("https://directory.test"), "sb_publishable_test");
+			await backend.SignInAsync("test", "test", default);
+			var launcher = new DesktopServerLauncher(path, builder => builder.AddModule(new ClanIronSimMatchModule()), () => backend);
+			var config = CreateConfig(GetAvailablePort(), includeMatch: true);
+			config = config with { Match = config.Match with { VariantId = "clan_iron", Phases = [new() { PhaseId = "match", Seconds = -1 }] } };
+			try
+			{
+				await launcher.StartAsync(config);
+				Assert.Empty(database.Mutations);
+				for (int launch = 0; launch < 2; launch++)
+				{
+					using var lobby = new DesktopChatLobbyRuntime(launcher.ActiveHost, RunInlineAsync);
+					await lobby.StartMatchAsync();
+					await WaitForAsync(() => database.Mutations.Count == 3 * launch + 2, TimeSpan.FromSeconds(5));
+					if (launch == 0)
+					{
+						using var match = new DesktopServerMatchRuntime(launcher.ActiveHost, RunInlineAsync);
+						await match.StopMatchAsync();
+						await WaitForAsync(() => database.Mutations.Count == 3, TimeSpan.FromSeconds(5));
+					}
+				}
+				await launcher.StopAsync();
+				var calls = database.Mutations.ToArray();
+				Assert.Equal(6, calls.Length);
+				foreach (int index in new[] { 0, 3 })
+				{
+					Assert.Equal("register_game_instance", calls[index].Rpc);
+					Assert.Equal("test rect island", calls[index].Body.GetProperty("p_world_id").GetString());
+					Assert.Equal(config.Server.Port, calls[index].Body.GetProperty("p_port").GetInt32());
+					Assert.Equal("heartbeat_game_instance", calls[index + 1].Rpc);
+					Assert.Equal("unregister_game_instance", calls[index + 2].Rpc);
+					Assert.Equal(calls[index].Body.GetProperty("p_instance_id").GetGuid(),
+						calls[index + 2].Body.GetProperty("p_instance_id").GetGuid());
+				}
+				Assert.NotEqual(calls[0].Body.GetProperty("p_instance_id").GetGuid(), calls[3].Body.GetProperty("p_instance_id").GetGuid());
+			}
+			finally
+			{
+				await launcher.StopAsync();
+				File.Delete(path);
+			}
+		}
+
+		private sealed class DirectoryHandler : HttpMessageHandler
+		{
+			internal ConcurrentQueue<(string Rpc, JsonElement Body)> Mutations { get; } = new();
+
+			protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+			{
+				if (request.RequestUri!.AbsolutePath == "/auth/v1/token")
+				{
+					return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { access_token = "test", refresh_token = "test", expires_in = 3600 }) };
+				}
+				Mutations.Enqueue((request.RequestUri.Segments.Last(), await request.Content!.ReadFromJsonAsync<JsonElement>(token)));
+				return new(HttpStatusCode.OK) { Content = JsonContent.Create(true) };
+			}
+		}
+
 		/// <summary>Verifies that starting writes the runtime configuration and rejects a second start.</summary>
 		[Fact]
 		public async Task StartAsyncWritesRuntimeConfigAndPreventsSecondStart()

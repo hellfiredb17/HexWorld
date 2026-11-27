@@ -7,10 +7,11 @@ namespace HawkNet.Backend.Supabase;
 
 public sealed class SupabaseOperatorBackend : IOperatorBackend
 {
+	private static readonly JsonSerializerOptions _json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 	private readonly HttpClient _http;
 	private readonly Uri _project;
 	private readonly string _key;
-	private static readonly JsonSerializerOptions _json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+	private Session? _activeSession;
 
 	/// <summary>Creates a backend for an HTTPS Supabase project and validates its URL and publishable key.</summary>
 	public SupabaseOperatorBackend(HttpClient http, Uri project, string publishableKey)
@@ -35,7 +36,7 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 	public async Task<IOperatorSession> SignInAsync(string email, string password, CancellationToken token)
 	{
 		var credentials = await ExchangeAsync("password", new { email = email.Trim(), password }, token);
-		return new Session(this, credentials);
+		return Activate(credentials);
 	}
 
 	/// <summary>Creates an operator account and returns a session if the operator can sign in immediately.</summary>
@@ -63,7 +64,7 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 		var data = await response.Content.ReadFromJsonAsync<JsonElement>(_json, token);
 		if (data.TryGetProperty("access_token", out _))
 		{
-			return new Session(this, ValidateCredentials(data.Deserialize<Credentials>(_json)));
+			return Activate(ValidateCredentials(data.Deserialize<Credentials>(_json)));
 		}
 
 		if (data.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String && id.TryGetGuid(out _))
@@ -74,22 +75,51 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 		throw new InvalidDataException("Supabase returned an incomplete registration response.");
 	}
 
-	/// <summary>
-	/// TODO
-	/// </summary>
-	/// <returns></returns>
-	public Task<bool> RegisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, int maxPlayers, CancellationToken token)
+	/// <summary>Publishes the ready game under the current operator's identity.</summary>
+	public Task<ResponseStatus> RegisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, int maxPlayers, CancellationToken token)
 	{
-		return Task.FromResult<bool>(false);
+		return ChangeInstanceAsync(InstanceOperation.Register, new(worldId, serverName, host, port, transport), maxPlayers, token);
 	}
 
-	/// <summary>
-	/// TODO
-	/// </summary>
-	/// <returns></returns>
-	public Task<bool> UnregisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, CancellationToken token)
+	/// <summary>Deletes the matching operator-owned game row and reports whether it was removed.</summary>
+	public Task<ResponseStatus> UnregisterInstanceAsync(string worldId, string serverName, string host, int port, string transport, CancellationToken token)
 	{
-		return Task.FromResult<bool>(false);
+		return ChangeInstanceAsync(InstanceOperation.Unregister, new(worldId, serverName, host, port, transport), 0, token);
+	}
+
+	/// <summary>Updates the heartbeat and occupied slots for this registration.</summary>
+	public Task<ResponseStatus> HeartbeatInstanceAsync(GameInstanceKey instance, int currentPlayers, CancellationToken token)
+	{
+		return ChangeInstanceAsync(InstanceOperation.Heartbeat, instance, currentPlayers, token);
+	}
+
+	private Session Activate(Credentials credentials)
+	{
+		var session = new Session(this, credentials);
+		Volatile.Write(ref _activeSession, session);
+		return session;
+	}
+
+	private Task<ResponseStatus> ChangeInstanceAsync(InstanceOperation operation, GameInstanceKey key, int count, CancellationToken token)
+	{
+		token.ThrowIfCancellationRequested();
+		var session = Volatile.Read(ref _activeSession);
+		if (session is null)
+		{
+			return Task.FromResult(new ResponseStatus(false, "Sign in before changing the instance directory."));
+		}
+		if (string.IsNullOrWhiteSpace(key.WorldId) || string.IsNullOrWhiteSpace(key.ServerName) ||
+			string.IsNullOrWhiteSpace(key.Host) || key.Port is < 1 or > 65535 ||
+			!(string.Equals(key.Transport, "tcp", StringComparison.OrdinalIgnoreCase) ||
+			  string.Equals(key.Transport, "udp", StringComparison.OrdinalIgnoreCase)))
+		{
+			return Task.FromResult(new ResponseStatus(false, "Provide a world, server name, host, port, and TCP or UDP transport."));
+		}
+		if (count < 0 || (operation == InstanceOperation.Register && count == 0))
+		{
+			return Task.FromResult(new ResponseStatus(false, "Invalid player count or capacity."));
+		}
+		return session.ChangeInstanceAsync(operation, key with { Transport = key.Transport.ToLowerInvariant() }, count, token);
 	}
 
 	private HttpRequestMessage Request(HttpMethod method, string path, string? bearer = null)
@@ -141,11 +171,14 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 		public int ExpiresIn { get; init; }
 	}
 
+	private enum InstanceOperation { Register, Unregister, Heartbeat }
+
 	/// <summary>Uses the issued credentials to access the operator directory on the supplied backend.</summary>
 	private sealed class Session(SupabaseOperatorBackend backend, Credentials initial) : IOperatorSession
 	{
 		// Refresh tokens rotate. Serialize exchanges and sign-out for this session.
 		private readonly SemaphoreSlim _gate = new(1, 1);
+		private readonly Dictionary<GameInstanceKey, Registration> _registrations = new();
 		private Credentials? _credentials = initial;
 		private DateTimeOffset _expiry = DateTimeOffset.UtcNow.AddSeconds(initial.ExpiresIn);
 
@@ -155,36 +188,12 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 			await _gate.WaitAsync(token);
 			try
 			{
-				if (_credentials is null)
-				{
-					throw new OperatorSignInRequiredException();
-				}
-
-				if (_expiry <= DateTimeOffset.UtcNow.AddSeconds(30))
-				{
-					await RefreshAsync(token);
-				}
-
 				var rows = new List<RunningInstance>();
-				bool retried = false;
 				while (true)
 				{
 					string after = rows.Count == 0 ? "" : $"&id=gt.{rows[^1].Id:D}";
-					using var request = backend.Request(HttpMethod.Get,
-						"rest/v1/running_operator_instances?select=id,world_id,server_name,host,port,transport,current_players,max_players&order=id&limit=100" + after,
-						_credentials!.AccessToken);
-					using var page = await backend._http.SendAsync(request, token);
-					if (page.StatusCode == HttpStatusCode.Unauthorized)
-					{
-						if (retried)
-						{
-							throw new OperatorSignInRequiredException();
-						}
-
-						await RefreshAsync(token);
-						retried = true;
-						continue;
-					}
+					string path = "rest/v1/running_operator_instances?select=id,world_id,server_name,host,port,transport,current_players,max_players&order=id&limit=100" + after;
+					using var page = await SendAuthorizedAsync(HttpMethod.Get, path, null, token);
 					if (page.StatusCode == HttpStatusCode.NotFound)
 					{
 						throw new InvalidOperationException("Instance directory unavailable. Apply the operator instances migration to this project.");
@@ -207,12 +216,6 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 				throw;
 			}
 			finally { _gate.Release(); }
-		}
-
-		private async Task RefreshAsync(CancellationToken token)
-		{
-			_credentials = await backend.ExchangeAsync("refresh_token", new { refresh_token = _credentials!.RefreshToken }, token);
-			_expiry = DateTimeOffset.UtcNow.AddSeconds(_credentials.ExpiresIn);
 		}
 
 		/// <summary>Requests sign-out and clears local credentials even if the logout request fails.</summary>
@@ -241,8 +244,121 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 			finally
 			{
 				_credentials = null;
+				_registrations.Clear();
+				Interlocked.CompareExchange(ref backend._activeSession, null, this);
 				_gate.Release();
 			}
 		}
+
+		internal async Task<ResponseStatus> ChangeInstanceAsync(InstanceOperation operation, GameInstanceKey key, int count, CancellationToken token)
+		{
+			await _gate.WaitAsync(token);
+			try
+			{
+				if (_credentials is null || !ReferenceEquals(Volatile.Read(ref backend._activeSession), this))
+				{
+					throw new OperatorSignInRequiredException();
+				}
+				_registrations.TryGetValue(key, out var launch);
+				if (operation == InstanceOperation.Register && (launch is null || launch.Closed))
+				{
+					launch = new Registration(Guid.NewGuid(), false);
+					_registrations[key] = launch;
+				}
+				if (operation == InstanceOperation.Heartbeat && (launch is null || launch.Closed))
+				{
+					return new(false, "This session has no registration for that game.");
+				}
+				var (rpc, body, noChange) = BuildMutation(operation, key, launch?.Id, count);
+				using var response = await SendAuthorizedAsync(HttpMethod.Post, "rest/v1/rpc/" + rpc, body, token);
+				if (!response.IsSuccessStatusCode)
+				{
+					return new(false, $"Directory request {rpc} failed (HTTP {(int)response.StatusCode}).");
+				}
+				bool changed = await response.Content.ReadFromJsonAsync<bool>(_json, token);
+				if (operation == InstanceOperation.Unregister && launch is not null)
+				{
+					// Retain the old ID so a delayed duplicate close cannot delete a newer launch.
+					_registrations[key] = launch with { Closed = true };
+				}
+				return new(changed, changed ? string.Empty : noChange);
+			}
+			catch (OperatorSignInRequiredException ex)
+			{
+				_credentials = null;
+				return new(false, ex.Message);
+			}
+			catch (OperationCanceledException) when (!token.IsCancellationRequested)
+			{
+				return new(false, "The instance directory request timed out.");
+			}
+			catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException)
+			{
+				return new(false, $"Instance directory request failed: {ex.Message}");
+			}
+			finally
+			{
+				_gate.Release();
+			}
+		}
+
+		private static (string Rpc, object Body, string NoChange) BuildMutation(InstanceOperation operation, GameInstanceKey key, Guid? id, int count)
+		{
+			if (operation == InstanceOperation.Heartbeat)
+			{
+				return ("heartbeat_game_instance", new { p_instance_id = id, p_current_players = count }, "The registered instance is no longer open.");
+			}
+			var body = new Dictionary<string, object?>
+			{
+				["p_instance_id"] = id,
+				["p_world_id"] = key.WorldId, ["p_server_name"] = key.ServerName,
+				["p_host"] = key.Host, ["p_port"] = key.Port, ["p_transport"] = key.Transport
+			};
+			if (operation == InstanceOperation.Register)
+			{
+				body["p_max_players"] = count;
+				return ("register_game_instance", body, "A live instance already has this identity.");
+			}
+			return ("unregister_game_instance", body, "No matching instance was removed.");
+		}
+
+		private async Task RefreshAsync(CancellationToken token)
+		{
+			_credentials = await backend.ExchangeAsync("refresh_token", new { refresh_token = _credentials!.RefreshToken }, token);
+			_expiry = DateTimeOffset.UtcNow.AddSeconds(_credentials.ExpiresIn);
+		}
+
+		private async Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string path, object? body, CancellationToken token)
+		{
+			if (_credentials is null)
+			{
+				throw new OperatorSignInRequiredException();
+			}
+			if (_expiry <= DateTimeOffset.UtcNow.AddSeconds(30))
+			{
+				await RefreshAsync(token);
+			}
+			for (int attempt = 0; attempt < 2; attempt++)
+			{
+				using var request = backend.Request(method, path, _credentials.AccessToken);
+				if (body is not null)
+				{
+					request.Content = JsonContent.Create(body);
+				}
+				var response = await backend._http.SendAsync(request, token);
+				if (response.StatusCode != HttpStatusCode.Unauthorized)
+				{
+					return response;
+				}
+				response.Dispose();
+				if (attempt == 0)
+				{
+					await RefreshAsync(token);
+				}
+			}
+			throw new OperatorSignInRequiredException();
+		}
+
+		private sealed record Registration(Guid Id, bool Closed);
 	}
 } // end class

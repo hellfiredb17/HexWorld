@@ -74,7 +74,7 @@ internal static class Program
         {
             builder.AddModule(new ClanIronSimMatchModule());
             builder.AddService<IServerWorldMonitorProvider>(new ClanIronServerWorldMonitorProvider());
-        });
+        }, getDirectoryBackend: () => home.SignedInBackend);
         return new MainViewModel(
             ScreenFlowConfigLoader.LoadOrDefault(flowConfigPath),
             ServerConfigLoader.LoadOrDefault(serverConfigPath),

@@ -9,6 +9,54 @@ namespace HawkNet.Tests;
 
 public sealed class OperatorBackendTests
 {
+    /// <summary>Checks sign-in, token refresh, ownership-safe retries, and unsuccessful deletes.</summary>
+    [Fact]
+    public async Task InstanceMutationsUseAuthenticatedOwnerAndStableLaunchId()
+    {
+        var ids = new List<Guid>();
+        var handler = new ScriptedHandler(_ => Task.FromResult(Grant("old")),
+            async request =>
+            {
+                Assert.Equal("Bearer old", request.Headers.Authorization?.ToString());
+                ids.Add((await request.Content!.ReadFromJsonAsync<JsonElement>()).GetProperty("p_instance_id").GetGuid());
+                return await Reply(HttpStatusCode.Unauthorized);
+            },
+            _ => Task.FromResult(Grant("fresh")),
+            async request =>
+            {
+                Assert.Equal("Bearer fresh", request.Headers.Authorization?.ToString());
+                Assert.Equal("/rest/v1/rpc/register_game_instance", request.RequestUri!.AbsolutePath);
+                var data = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal(ids.Single(), data.GetProperty("p_instance_id").GetGuid());
+                Assert.Equal("tcp", data.GetProperty("p_transport").GetString());
+                Assert.False(data.TryGetProperty("owner_id", out _));
+                return await Reply(HttpStatusCode.OK, true);
+            },
+            async request =>
+            {
+                Assert.Equal("/rest/v1/rpc/unregister_game_instance", request.RequestUri!.AbsolutePath);
+                var data = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal(ids.Single(), data.GetProperty("p_instance_id").GetGuid());
+                return await Reply(HttpStatusCode.OK, false);
+            },
+            _ => Reply(HttpStatusCode.NoContent));
+        using var http = new HttpClient(handler);
+        var backend = Backend(http);
+        Task<ResponseStatus> Register(CancellationToken token = default) =>
+            backend.RegisterInstanceAsync("world", "name", "::1", 7777, "TCP", 8, token);
+
+        Assert.False((await Register()).Success);
+        var session = await backend.SignInAsync("operator", "test", default);
+        Assert.Equal(new ResponseStatus(true, string.Empty), await Register());
+        var missing = await backend.UnregisterInstanceAsync("world", "name", "::1", 7777, "tcp", default);
+        Assert.False(missing.Success);
+        Assert.False(string.IsNullOrWhiteSpace(missing.ErrorMessage));
+        await session.SignOutAsync(default);
+        Assert.False((await Register()).Success);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Register(new CancellationToken(true)));
+        Assert.Empty(handler.Steps);
+    }
+
     /// <summary>Verifies that signup returns a session only when email confirmation permits immediate sign-in.</summary>
     [Theory]
     [InlineData(false)]

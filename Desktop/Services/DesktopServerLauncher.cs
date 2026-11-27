@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using HawkNet.Backend;
 using HawkNet.Core.Server;
 using HawkNet.CoreUx.Server.Services;
 
@@ -12,14 +13,23 @@ public sealed class DesktopServerLauncher : IServerLauncher
     private readonly string _runtimeConfigPath;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly Action<IHawkNetServerBuilder>? _configureServer;
+    private readonly Func<IOperatorBackend?>? _getDirectoryBackend;
+    private readonly SemaphoreSlim _lifecycle = new(1, 1);
+    private DesktopInstanceDirectory? _directory;
     private GameHost? _activeHost;
+
+    public GameHost? ActiveHost => _activeHost;
+
+    public string RuntimeConfigPath => _runtimeConfigPath;
 
     /// <summary>Configures the server launcher with a runtime profile path and an optional host customization.</summary>
     public DesktopServerLauncher(
         string? runtimeConfigPath = null,
-        Action<IHawkNetServerBuilder>? configureServer = null)
+        Action<IHawkNetServerBuilder>? configureServer = null,
+        Func<IOperatorBackend?>? getDirectoryBackend = null)
     {
         _configureServer = configureServer;
+        _getDirectoryBackend = getDirectoryBackend;
         _runtimeConfigPath = runtimeConfigPath ?? Path.Combine(
             AppContext.BaseDirectory,
             "Runtime",
@@ -31,12 +41,48 @@ public sealed class DesktopServerLauncher : IServerLauncher
         _jsonOptions.Converters.Add(new JsonStringEnumConverter());
     }
 
-    public GameHost? ActiveHost => _activeHost;
-
-    public string RuntimeConfigPath => _runtimeConfigPath;
-
     /// <summary>Starts the server with the supplied configuration.</summary>
     public async Task StartAsync(GameHostConfig config, CancellationToken token = default)
+    {
+        await _lifecycle.WaitAsync(token);
+        try
+        {
+            await StartHostAsync(config, token);
+        }
+        finally
+        {
+            _lifecycle.Release();
+        }
+    }
+
+    /// <summary>Stops the active host and removes its published world from the directory.</summary>
+    public async Task StopAsync(CancellationToken token = default)
+    {
+        await _lifecycle.WaitAsync(token);
+        try
+        {
+            if (_activeHost is not null)
+            {
+                await _activeHost.StopAsync();
+                _activeHost = null;
+            }
+            if (_directory is not null)
+            {
+                var result = await _directory.CloseAsync();
+                _directory = null;
+                if (!result.Success)
+                {
+                    throw new InvalidOperationException(result.ErrorMessage);
+                }
+            }
+        }
+        finally
+        {
+            _lifecycle.Release();
+        }
+    }
+
+    private async Task StartHostAsync(GameHostConfig config, CancellationToken token)
     {
         if (_activeHost is not null)
         {
@@ -44,6 +90,11 @@ public sealed class DesktopServerLauncher : IServerLauncher
         }
 
         ServerConfiguration.Validate(config).ThrowIfInvalid();
+        var backend = _getDirectoryBackend?.Invoke();
+        if (_getDirectoryBackend is not null && backend is null)
+        {
+            throw new InvalidOperationException("Sign in before starting a directory-backed server.");
+        }
         EnsurePortIsAvailable(config);
 
         string? directory = Path.GetDirectoryName(_runtimeConfigPath);
@@ -59,6 +110,10 @@ public sealed class DesktopServerLauncher : IServerLauncher
         try
         {
             await host.BeginAsync();
+            if (backend is not null)
+            {
+                _directory = new DesktopInstanceDirectory(host, backend);
+            }
             _activeHost = host;
         }
         catch
@@ -66,19 +121,6 @@ public sealed class DesktopServerLauncher : IServerLauncher
             await host.StopAsync();
             throw;
         }
-    }
-
-    /// <summary>Stops the active server.</summary>
-    public async Task StopAsync(CancellationToken token = default)
-    {
-        if (_activeHost is null)
-        {
-            return;
-        }
-
-        GameHost host = _activeHost;
-        _activeHost = null;
-        await host.StopAsync();
     }
 
     private static void EnsurePortIsAvailable(GameHostConfig config)
