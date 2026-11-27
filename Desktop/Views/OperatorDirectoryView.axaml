@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:backend="using:HawkNet.Backend"
+             x:Class="HawkNet.Desktop.Views.OperatorDirectoryView">
+  <Grid Margin="{StaticResource PagePadding}">
+    <Border x:Name="LoginPage" Classes="settings-section" Padding="32" Width="416"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="12">
+        <TextBlock Text="HawkNet" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
+        <TextBlock x:Name="FormTitle" Text="Operator sign-in" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <TextBlock Text="Email" />
+        <TextBox x:Name="EmailBox" AutomationProperties.Name="Email" IsUndoEnabled="False" />
+        <TextBlock Text="Password" />
+        <TextBox x:Name="PasswordBox" AutomationProperties.Name="Password" PasswordChar="●" IsUndoEnabled="False" />
+        <StackPanel x:Name="ConfirmPanel" IsVisible="False" Spacing="12">
+          <TextBlock Text="Confirm password" />
+          <TextBox x:Name="ConfirmBox" AutomationProperties.Name="Confirm password" PasswordChar="●" IsUndoEnabled="False" />
+        </StackPanel>
+        <TextBlock x:Name="AuthError" Foreground="{DynamicResource DangerHoverBrush}" TextWrapping="Wrap" IsVisible="False" />
+        <TextBlock x:Name="AuthNotice" TextWrapping="Wrap" IsVisible="False" />
+        <Button x:Name="SubmitButton" Content="Sign in" Classes="primary" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" IsDefault="True" Click="SubmitClicked" />
+        <Button x:Name="SwitchButton" Content="Create account" HorizontalAlignment="Center" Click="SwitchFormClicked" />
+      </StackPanel>
+    </Border>
+
+    <Grid x:Name="Dashboard" RowDefinitions="*,*" IsVisible="False">
+      <Grid RowDefinitions="Auto,*,Auto" Margin="0,0,0,20">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Server dashboard" FontSize="32" FontWeight="SemiBold" />
+          <Button Grid.Column="1" Content="Sign out" Click="SignOutClicked" />
+        </Grid>
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="16">
+          <Button x:Name="CreateInstanceButton" Classes="primary" Content="Create new instance" Padding="24,14" Click="CreateInstanceClicked" />
+          <Button x:Name="WorldBuilderButton" Content="Create or modify world" Padding="24,14" Click="WorldBuilderClicked" />
+        </StackPanel>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+          <Button Content="Create tile" Click="TileCreatorClicked" />
+          <Button Content="Find lobby" Click="FindLobbyClicked" />
+        </StackPanel>
+      </Grid>
+      <Border Grid.Row="1" Classes="settings-section" Padding="20">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Running server instances" FontWeight="SemiBold" FontSize="22" />
+            <Button x:Name="RefreshButton" Grid.Column="1" Content="Refresh" Click="RefreshClicked" />
+          </Grid>
+          <TextBlock x:Name="DirectoryError" Grid.Row="1" Foreground="{DynamicResource DangerHoverBrush}"
+                     IsVisible="False" TextWrapping="Wrap" />
+          <Grid Grid.Row="2">
+            <TextBlock x:Name="DirectoryStatus" VerticalAlignment="Center" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource MutedForegroundBrush}" />
+            <ScrollViewer>
+              <ItemsControl x:Name="Instances">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="backend:RunningInstance">
+                    <Grid ColumnDefinitions="2*,2*,*,Auto" Margin="0,6" ColumnSpacing="16">
+                      <StackPanel>
+                        <TextBlock Text="{Binding ServerName}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding WorldId}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center"><Run Text="{Binding Host}" />:<Run Text="{Binding Port}" /></TextBlock>
+                      <TextBlock Grid.Column="2" Text="{Binding Transport}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center"><Run Text="{Binding CurrentPlayers}" />/<Run Text="{Binding MaxPlayers}" /> players</TextBlock>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

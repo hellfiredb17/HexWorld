@@ -18,6 +18,7 @@ using HawkNet.CoreUx.Server.Services;
 using HawkNet.CoreUx.Server.ViewModels;
 using HawkNet.CoreUx.Server.Views;
 using HawkNet.Desktop.Services;
+using HawkNet.Desktop.Views;
 using System.Diagnostics;
 
 namespace HawkNet.Desktop;
@@ -30,34 +31,11 @@ internal static class Program
         string startupLogPath = Path.Combine(AppContext.BaseDirectory, "hawknet-startup.log");
         Trace.Listeners.Add(new TextWriterTraceListener(startupLogPath));
         Trace.AutoFlush = true;
-        if (args.Any(arg => string.Equals(arg, "tile-creator", StringComparison.OrdinalIgnoreCase)))
-        {
-            App.CreateMainWindow = CreateTileCreatorWindow;
-        }
-        else if (args.Any(arg => string.Equals(arg, "layer-selector", StringComparison.OrdinalIgnoreCase)))
-        {
-            App.CreateMainWindow = CreateLayerSelectionWindow;
-        }
-        else if (args.Any(arg => string.Equals(arg, "texture-selector", StringComparison.OrdinalIgnoreCase)))
-        {
-            App.CreateMainWindow = CreateTextureSelectorWindow;
-        }
-        else if (args.Any(arg => string.Equals(arg, "section-editor", StringComparison.OrdinalIgnoreCase)))
-        {
-            App.CreateMainWindow = CreateSectionEditorMainWindow;
-        }
-        else if (args.Any(arg => string.Equals(arg, "tile-editor", StringComparison.OrdinalIgnoreCase)))
-        {
-            App.CreateMainWindow = CreateTileEditorMainWindow;
-        }
-        else if (args.Any(arg => string.Equals(arg, "client", StringComparison.OrdinalIgnoreCase)))
-        {
-            App.CreateMainWindow = CreateClientMainWindow;
-        }
-        else
-        {
-            App.CreateMainWindow = CreateServerMainWindow;
-        }
+        string? tool = args.Select(arg => arg.ToLowerInvariant()).FirstOrDefault(arg =>
+            arg is "tile-creator" or "layer-selector" or "texture-selector" or "section-editor" or "tile-editor");
+        App.CreateMainWindow = tool is null && args.Contains("client", StringComparer.OrdinalIgnoreCase)
+            ? CreateClientMainWindow
+            : () => CreateServerMainWindow(new OperatorDirectoryView(), tool);
 
         try
         {
@@ -84,7 +62,7 @@ internal static class Program
             .LogToTrace();
     }
 
-    private static MainViewModel CreateMainViewModel()
+    private static MainViewModel CreateMainViewModel(OperatorDirectoryView home)
     {
         string baseDirectory = AppContext.BaseDirectory;
         string flowConfigPath = Path.Combine(baseDirectory, "Config", "desktop-flow.json");
@@ -95,20 +73,13 @@ internal static class Program
             builder.AddModule(new ClanIronSimMatchModule());
             builder.AddService<IServerWorldMonitorProvider>(new ClanIronServerWorldMonitorProvider());
         });
-        var tools = CreateDesktopTools();
-
         return new MainViewModel(
             ScreenFlowConfigLoader.LoadOrDefault(flowConfigPath),
             ServerConfigLoader.LoadOrDefault(serverConfigPath),
             serverLauncher,
             () => new DesktopChatLobbyRuntime(serverLauncher.ActiveHost),
             () => new DesktopServerMatchRuntime(serverLauncher.ActiveHost),
-            tools);
-    }
-
-    private static MainView CreateServerMainWindow()
-    {
-        return CreateServerMainWindow(startAtMainMenu: true);
+            CreateDesktopTools(), home);
     }
 
     private static TextureSelectorWindow CreateTextureSelectorWindow()
@@ -171,33 +142,30 @@ internal static class Program
         return null;
     }
 
-    private static MainView CreateTileEditorMainWindow()
+    internal static MainView CreateServerMainWindow(OperatorDirectoryView home, string? startupTool = null)
     {
-        MainViewModel viewModel = CreateMainViewModel();
-        viewModel.OpenTool(new ClanIronWorldBuilderTool(WorldBuilderStartPage.TileEditor));
-        return new MainView { DataContext = viewModel };
-    }
-
-    private static MainView CreateSectionEditorMainWindow()
-    {
-        MainViewModel viewModel = CreateMainViewModel();
-        viewModel.OpenTool(new ClanIronWorldBuilderTool(WorldBuilderStartPage.SectionEditor));
-        return new MainView { DataContext = viewModel };
-    }
-
-    private static MainView CreateServerMainWindow(bool startAtMainMenu)
-    {
-        MainViewModel viewModel = CreateMainViewModel();
-        if (!startAtMainMenu)
-        {
-            viewModel.MainMenu.CreateServerCommand.Execute(null);
-        }
-
+        MainViewModel viewModel = CreateMainViewModel(home);
+        var window = new MainView { DataContext = viewModel };
+        home.CreateInstanceRequested += () => viewModel.MainMenu.CreateServerCommand.Execute(null);
+        home.WorldBuilderRequested += () => viewModel.OpenTool(new ClanIronWorldBuilderTool());
+        home.TileCreatorRequested += () => viewModel.OpenTool(new DesktopTileCreatorTool(CreateTileCreatorContext));
+        home.FindLobbyRequested += () => viewModel.MainMenu.FindLobbyCommand.Execute(null);
         viewModel.FindLobbyRequested += (_, _) => ReplaceMainWindow(CreateClientMainWindow(startAtMainMenu: false));
-        return new MainView
+        if (startupTool is not null) home.SignedIn += OpenStartupTool;
+        return window;
+
+        void OpenStartupTool()
         {
-            DataContext = viewModel
-        };
+            home.SignedIn -= OpenStartupTool;
+            switch (startupTool)
+            {
+                case "tile-editor": viewModel.OpenTool(new ClanIronWorldBuilderTool(WorldBuilderStartPage.TileEditor)); break;
+                case "section-editor": viewModel.OpenTool(new ClanIronWorldBuilderTool(WorldBuilderStartPage.SectionEditor)); break;
+                case "tile-creator": _ = CreateTileCreatorWindow().ShowDialog(window); break;
+                case "layer-selector": _ = CreateLayerSelectionWindow().ShowDialog(window); break;
+                case "texture-selector": _ = CreateTextureSelectorWindow().ShowDialog(window); break;
+            }
+        }
     }
 
     private static ClientMainView CreateClientMainWindow()
@@ -223,7 +191,7 @@ internal static class Program
             logger,
             WorldViewerConfigLoader.LoadOrDefault(worldViewerConfigPath),
             CreateDesktopTools());
-        viewModel.CreateServerRequested += (_, _) => ReplaceMainWindow(CreateServerMainWindow(startAtMainMenu: false));
+        viewModel.CreateServerRequested += (_, _) => ReplaceMainWindow(CreateServerMainWindow(new OperatorDirectoryView()));
 
         return new ClientMainView
         {

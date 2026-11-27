@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="HawkNet.csproj" />
+  <Project Path="..\HawkNet.Backend\HawkNet.Backend.csproj" />
   <Project Path="..\ClanIronSim\ClanIronSim.csproj" />
   <Project Path="..\ClanIronSim.HawkNet\ClanIronSim.HawkNet.csproj" />
   <Project Path="..\ClanIronSim.CoreUx\ClanIronSim.CoreUx.csproj" />

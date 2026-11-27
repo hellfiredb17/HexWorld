@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="HawkNet.Tests" />
     <PackageReference Include="Avalonia.Desktop" Version="12.0.2" />
   </ItemGroup>
 
@@ -18,10 +19,12 @@
     <ProjectReference Include="..\ClanIronSim.HawkNet\ClanIronSim.HawkNet.csproj" />
     <ProjectReference Include="..\ClanIronSim.CoreUx\ClanIronSim.CoreUx.csproj" />
     <ProjectReference Include="..\CoreUx\CoreUx.csproj" />
+    <ProjectReference Include="..\HawkNet.Backend\HawkNet.Backend.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="Config\desktop-flow.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Config\backend.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Config\game-client.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Config\game-server.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

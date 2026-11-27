@@ -12,6 +12,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly Func<IChatLobbyRuntime> _chatLobbyRuntimeFactory;
     private readonly Func<IServerMatchRuntime> _serverMatchRuntimeFactory;
     private readonly IServerLauncher _serverLauncher;
+    private readonly object _home;
     private object _currentViewModel;
     private ErrorPopupViewModel? _errorPopup;
 
@@ -47,7 +48,8 @@ public sealed class MainViewModel : ObservableObject
         IServerLauncher serverLauncher,
         Func<IChatLobbyRuntime> chatLobbyRuntimeFactory,
         Func<IServerMatchRuntime> serverMatchRuntimeFactory,
-        IEnumerable<ICoreUxTool>? tools = null)
+        IEnumerable<ICoreUxTool>? tools = null,
+        object? homeScreen = null)
     {
         _flowConfig = flowConfig;
         _serverLauncher = serverLauncher;
@@ -59,6 +61,7 @@ public sealed class MainViewModel : ObservableObject
             return Task.CompletedTask;
         });
         MainMenu = new MainMenuViewModel(tools);
+        _home = homeScreen ?? MainMenu;
         MainMenu.CreateServerRequested += OnCreateServerRequested;
         MainMenu.FindLobbyRequested += OnFindLobbyRequested;
         MainMenu.ToolRequested += OpenTool;
@@ -66,7 +69,7 @@ public sealed class MainViewModel : ObservableObject
         ServerSettings.BackRequested += OnServerSettingsBackRequested;
         ServerSettings.LoadingTransitionRequested += OnLoadingTransitionRequested;
         ServerSettings.ServerStartFailed += OnServerStartFailed;
-        _currentViewModel = CreateViewModel(_flowConfig.InitialView);
+        _currentViewModel = homeScreen ?? CreateViewModel(_flowConfig.InitialView);
     }
 
     public string Title => "HawkNet";
@@ -82,7 +85,7 @@ public sealed class MainViewModel : ObservableObject
     public void OpenTool(ICoreUxTool tool)
     {
         ArgumentNullException.ThrowIfNull(tool);
-        CurrentViewModel = tool.CreateView(() => CurrentViewModel = MainMenu);
+        CurrentViewModel = tool.CreateView(() => CurrentViewModel = _home);
     }
 
     public object CurrentViewModel
@@ -161,7 +164,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnServerSettingsBackRequested(object? sender, EventArgs eventArgs)
     {
-        CurrentViewModel = MainMenu;
+        CurrentViewModel = _home;
     }
 
     private void OnFindLobbyRequested(object? sender, EventArgs eventArgs)
@@ -273,7 +276,7 @@ public sealed class MainViewModel : ObservableObject
     {
         return viewKey.Trim().ToLowerInvariant() switch
         {
-            ScreenKeys.MainMenu => MainMenu,
+            ScreenKeys.MainMenu => _home,
             ScreenKeys.ChatLobby => CreateChatLobbyViewModel(),
             ScreenKeys.Match => CreateServerMatchViewModel(),
             ScreenKeys.ServerSettings => ServerSettings,

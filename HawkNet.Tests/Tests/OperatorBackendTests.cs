@@ -1,0 +1,130 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using HawkNet.Backend;
+using HawkNet.Backend.Supabase;
+using Xunit;
+
+namespace HawkNet.Tests;
+
+public sealed class OperatorBackendTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegistrationUsesSignupAndHonorsEmailConfirmation(bool immediateSession)
+    {
+        using var http = new HttpClient(new ScriptedHandler(async request =>
+        {
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.Equal("/auth/v1/signup", request.RequestUri!.PathAndQuery);
+            var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("operator@example.test", body.GetProperty("email").GetString());
+            Assert.Equal("test password", body.GetProperty("password").GetString());
+            return immediateSession ? Grant("new") : await Reply(HttpStatusCode.OK, new { id = Guid.NewGuid() });
+        }));
+        var session = await Backend(http).RegisterAsync(" operator@example.test ", "test password", default);
+        Assert.Equal(immediateSession, session is not null);
+    }
+
+    [Fact]
+    public async Task SignInAndList_RotatesTokenOnUnauthorizedAndReturnsDirectoryRows()
+    {
+        Guid id = Guid.NewGuid();
+        var handler = new ScriptedHandler(
+            async request =>
+            {
+                Assert.Equal("https://operator.test/auth/v1/token?grant_type=password", request.RequestUri!.AbsoluteUri);
+                var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal("operator@example.test", body.GetProperty("email").GetString());
+                Assert.Equal("test password", body.GetProperty("password").GetString());
+                Assert.Null(request.Headers.Authorization);
+                return Grant("first");
+            },
+            request =>
+            {
+                Assert.Equal("Bearer first", request.Headers.Authorization?.ToString());
+                return Reply(HttpStatusCode.Unauthorized);
+            },
+            async request =>
+            {
+                Assert.Equal("?grant_type=refresh_token", request.RequestUri!.Query);
+                var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal("first-refresh", body.GetProperty("refresh_token").GetString());
+                return Grant("second");
+            },
+            request =>
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+                Assert.Equal("Bearer second", request.Headers.Authorization?.ToString());
+                Assert.Equal("/rest/v1/running_operator_instances", request.RequestUri!.AbsolutePath);
+                return Reply(HttpStatusCode.OK, new[] { new { id, world_id = "world", server_name = "Island",
+                    host = "localhost", port = 7777, transport = "udp", current_players = 2, max_players = 3 } });
+            },
+            request =>
+            {
+                Assert.Contains($"id=gt.{id}", request.RequestUri!.Query);
+                return Reply(HttpStatusCode.OK, Array.Empty<object>());
+            },
+            request =>
+            {
+                Assert.Equal("/auth/v1/logout?scope=local", request.RequestUri!.PathAndQuery);
+                Assert.Equal("Bearer second", request.Headers.Authorization?.ToString());
+                return Reply(HttpStatusCode.NoContent);
+            });
+        using var http = new HttpClient(handler);
+        var session = await Backend(http).SignInAsync("operator@example.test", "test password", default);
+        Assert.Equal(new RunningInstance(id, "world", "Island", "localhost", 7777, "udp", 2, 3),
+            Assert.Single(await session.ListRunningInstancesAsync(default)));
+        await session.SignOutAsync(default);
+        await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => session.ListRunningInstancesAsync(default));
+        Assert.Empty(handler.Steps);
+    }
+
+    [Fact]
+    public async Task MissingSchemaIsDistinguishedFromEmptyDirectory()
+    {
+        using var http = new HttpClient(new ScriptedHandler(_ => Task.FromResult(Grant("valid")),
+            _ => Reply(HttpStatusCode.NotFound), _ => Reply(HttpStatusCode.OK, Array.Empty<object>())));
+        var session = await Backend(http).SignInAsync("user", "test", default);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => session.ListRunningInstancesAsync(default));
+        Assert.Contains("migration", error.Message);
+        Assert.Empty(await session.ListRunningInstancesAsync(default));
+    }
+
+    [Fact]
+    public async Task ExpiringSessionWithRejectedRefreshRequiresSignIn()
+    {
+        using var http = new HttpClient(new ScriptedHandler(_ => Task.FromResult(Grant("old", 1)),
+            request =>
+            {
+                Assert.Equal("?grant_type=refresh_token", request.RequestUri!.Query);
+                return Reply(HttpStatusCode.BadRequest);
+            }));
+        var session = await Backend(http).SignInAsync("user", "test", default);
+        await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => session.ListRunningInstancesAsync(default));
+        await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => session.ListRunningInstancesAsync(default));
+    }
+
+    private static SupabaseOperatorBackend Backend(HttpClient http) =>
+        new(http, new Uri("https://operator.test"), "sb_publishable_fixture");
+
+    private static HttpResponseMessage Grant(string access, int expires = 3600) => new(HttpStatusCode.OK)
+    {
+        Content = JsonContent.Create(new { access_token = access, refresh_token = access + "-refresh", expires_in = expires })
+    };
+
+    private static Task<HttpResponseMessage> Reply(HttpStatusCode status, object? body = null) =>
+        Task.FromResult(new HttpResponseMessage(status) { Content = JsonContent.Create(body) });
+
+    private sealed class ScriptedHandler(params Func<HttpRequestMessage, Task<HttpResponseMessage>>[] steps) : HttpMessageHandler
+    {
+        internal Queue<Func<HttpRequestMessage, Task<HttpResponseMessage>>> Steps { get; } = new(steps);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Assert.Equal("sb_publishable_fixture", Assert.Single(request.Headers.GetValues("apikey")));
+            return Steps.Dequeue()(request);
+        }
+    }
+}
