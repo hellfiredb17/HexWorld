@@ -5,8 +5,9 @@ namespace HawkNet.Tests
 {
 	public class LoggingTests
 	{
+		/// <summary>Verifies that the network logger honors its minimum severity.</summary>
 		[Fact]
-		public void NetLogger_RespectsMinimumLevel()
+		public void NetLoggerRespectsMinimumLevel()
 		{
 			var logger = new NetLogger(HawkNetLogLevel.Warning);
 
@@ -15,14 +16,16 @@ namespace HawkNet.Tests
 			Assert.True(logger.IsEnabled(HawkNetLogLevel.Error));
 		}
 
+		/// <summary>Verifies that the null logger disables every log level.</summary>
 		[Fact]
-		public void NullLogger_DisablesAllLevels()
+		public void NullLoggerDisablesAllLevels()
 		{
 			Assert.False(NullLogger.Instance.IsEnabled(HawkNetLogLevel.Critical));
 		}
 
+		/// <summary>Verifies that a supplied log tag prefixes the message text.</summary>
 		[Fact]
-		public void Log_WithTag_PrefixesMessageBodyWithTag()
+		public void LogWithTagPrefixesMessageBodyWithTag()
 		{
 			var logger = new NetLogger();
 
@@ -31,8 +34,9 @@ namespace HawkNet.Tests
 			Assert.Contains("[ConnectionManager]: hello", output);
 		}
 
+		/// <summary>Verifies that an empty or whitespace-only log tag omits the prefix.</summary>
 		[Fact]
-		public void Log_WithNullOrWhitespaceTag_OmitsTagPrefix()
+		public void LogWithNullOrWhitespaceTagOmitsTagPrefix()
 		{
 			var logger = new NetLogger();
 
@@ -45,19 +49,21 @@ namespace HawkNet.Tests
 			Assert.DoesNotContain("[]:", whitespaceTagOutput);
 		}
 
+		/// <summary>Verifies that error output includes the stack frame of its caller.</summary>
 		[Fact]
-		public void Error_PrintsCurrentStackTrace()
+		public void ErrorPrintsCurrentStackTrace()
 		{
 			var logger = new NetLogger();
 
 			string output = CaptureConsoleOutput(() => logger.Error("failed", "Test"));
 
 			Assert.Contains("[Test]: failed", output);
-			Assert.Contains(nameof(Error_PrintsCurrentStackTrace), output);
+			Assert.Contains(nameof(ErrorPrintsCurrentStackTrace), output);
 		}
 
+		/// <summary>Verifies that exception output includes the exception details.</summary>
 		[Fact]
-		public void Exception_PrintsExceptionDetails()
+		public void ExceptionPrintsExceptionDetails()
 		{
 			var logger = new NetLogger();
 			var exception = new InvalidOperationException("boom");

@@ -15,6 +15,7 @@ public sealed class ClanIronWorldBuilderTool : ICoreUxTool
 {
     private readonly WorldBuilderStartPage _startPage;
 
+    /// <summary>Configures which page the world builder opens first.</summary>
     public ClanIronWorldBuilderTool(WorldBuilderStartPage startPage = WorldBuilderStartPage.MainMenu)
     {
         _startPage = startPage;
@@ -26,6 +27,7 @@ public sealed class ClanIronWorldBuilderTool : ICoreUxTool
 
     public int Order => 100;
 
+    /// <summary>Creates the tool view with a callback for returning to its host.</summary>
     public Control CreateView(Action close)
     {
         ArgumentNullException.ThrowIfNull(close);

@@ -11,8 +11,9 @@ namespace HawkNet.Tests
 	[Collection(ServicesCollection.Name)]
 	public class HawkNetClientTests
 	{
+		/// <summary>Verifies that client connection initializes services and enters the chat lobby.</summary>
 		[Fact]
-		public async Task ConnectAsync_InitializesServicesConnectsAndEntersChatLobby()
+		public async Task ConnectAsyncInitializesServicesConnectsAndEntersChatLobby()
 		{
 			await Services.ShutdownAsync();
 			int port = GetAvailablePort();
@@ -70,8 +71,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a custom client module can register a service during construction.</summary>
 		[Fact]
-		public async Task Create_AllowsCustomClientModuleToRegisterService()
+		public async Task CreateAllowsCustomClientModuleToRegisterService()
 		{
 			await using var client = HawkNetClient.Create(new GameClientConfig(), builder =>
 			{
@@ -83,8 +85,9 @@ namespace HawkNet.Tests
 			Assert.Equal("custom-client", service.Name);
 		}
 
+		/// <summary>Verifies that the client reports an unknown required service module.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenServerRequestsUnknownServiceModule()
+		public async Task ConnectAsyncFailsClearlyWhenServerRequestsUnknownServiceModule()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -109,8 +112,9 @@ namespace HawkNet.Tests
 			await serverTask;
 		}
 
+		/// <summary>Verifies that the client reports an unknown required game state module.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenServerRequestsUnknownGameStateModule()
+		public async Task ConnectAsyncFailsClearlyWhenServerRequestsUnknownGameStateModule()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -134,8 +138,9 @@ namespace HawkNet.Tests
 			await serverTask;
 		}
 
+		/// <summary>Verifies that the client reports a missing service dependency.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenClientServiceDependencyIsMissing()
+		public async Task ConnectAsyncFailsClearlyWhenClientServiceDependencyIsMissing()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -169,8 +174,9 @@ namespace HawkNet.Tests
 			await serverTask;
 		}
 
+		/// <summary>Verifies that the client reports an unsupported manifest version.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenManifestVersionIsUnsupported()
+		public async Task ConnectAsyncFailsClearlyWhenManifestVersionIsUnsupported()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -191,8 +197,9 @@ namespace HawkNet.Tests
 			await serverTask;
 		}
 
+		/// <summary>Verifies that the client reports an unsupported protocol version.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenProtocolVersionIsUnsupported()
+		public async Task ConnectAsyncFailsClearlyWhenProtocolVersionIsUnsupported()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -213,8 +220,9 @@ namespace HawkNet.Tests
 			await serverTask;
 		}
 
+		/// <summary>Verifies that the client reports an unsupported service module version.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenServiceModuleVersionIsUnsupported()
+		public async Task ConnectAsyncFailsClearlyWhenServiceModuleVersionIsUnsupported()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -246,8 +254,9 @@ namespace HawkNet.Tests
 			await serverTask;
 		}
 
+		/// <summary>Verifies that the client reports an unsupported game state module version.</summary>
 		[Fact]
-		public async Task ConnectAsync_FailsClearlyWhenGameStateModuleVersionIsUnsupported()
+		public async Task ConnectAsyncFailsClearlyWhenGameStateModuleVersionIsUnsupported()
 		{
 			int port = GetAvailablePort();
 			using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
@@ -391,12 +400,14 @@ namespace HawkNet.Tests
 
 		private sealed class TestClientModule : IHawkNetClientModule
 		{
+			/// <summary>Registers the module's contributions with the supplied builder.</summary>
 			public void Configure(IHawkNetClientBuilder builder)
 			{
 				builder.AddService(new TestClientService("custom-client"));
 			}
 		}
 
+		/// <summary>Identifies the service instance installed by a test module.</summary>
 		private sealed record TestClientService(string Name);
 	}
 }

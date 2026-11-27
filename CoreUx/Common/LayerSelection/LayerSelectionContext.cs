@@ -7,6 +7,7 @@ namespace HawkNet.CoreUx.Common.LayerSelection;
 /// </summary>
 public sealed class LayerSelectionContext
 {
+    /// <summary>Associates a layer number with its preview and texture selector preview factory.</summary>
     public LayerSelectionContext(
         int layerNumber,
         ITexturePreviewAdapter layerPreviewAdapter,

@@ -6,6 +6,7 @@ namespace HawkNet.CoreUx.Client.Views;
 
 public partial class ConnectionSetupView : UserControl
 {
+    /// <summary>Initializes the controls for the connection setup view.</summary>
     public ConnectionSetupView()
     {
         InitializeComponent();

@@ -5,8 +5,9 @@ namespace HawkNet.Tests;
 
 public sealed class CommandLineArchitectureTests
 {
+    /// <summary>Verifies that the generic CLI assembly has no ClanIron assembly references.</summary>
     [Fact]
-    public void CompiledGenericCli_HasNoClanIronAssemblyReferences()
+    public void CompiledGenericCliHasNoClanIronAssemblyReferences()
     {
         string[] references = typeof(CommandLineProgram).Assembly.GetReferencedAssemblies()
             .Select(reference => reference.Name ?? string.Empty)
@@ -17,8 +18,9 @@ public sealed class CommandLineArchitectureTests
         Assert.DoesNotContain("ClanIronSim.CommandLine", references);
     }
 
+    /// <summary>Verifies that the generic CLI source tree has no ClanIron dependencies.</summary>
     [Fact]
-    public void GenericCliProjectTree_HasNoClanIronReferences()
+    public void GenericCliProjectTreeHasNoClanIronReferences()
     {
         string projectDirectory = FindProjectDirectory("HawkNet.CommandLine", "HawkNet.CommandLine.csproj");
         string[] extensions = [".cs", ".csproj", ".json", ".md"];
@@ -39,7 +41,11 @@ public sealed class CommandLineArchitectureTests
         while (directory is not null)
         {
             string candidate = Path.Combine(directory.FullName, directoryName);
-            if (File.Exists(Path.Combine(candidate, projectName))) return candidate;
+            if (File.Exists(Path.Combine(candidate, projectName)))
+            {
+                return candidate;
+            }
+
             directory = directory.Parent;
         }
 

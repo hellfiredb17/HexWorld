@@ -8,7 +8,7 @@ public sealed class WorldMap
 {
     public const int CurrentGeometryVersion = 1;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         WriteIndented = true,
@@ -30,6 +30,7 @@ public sealed class WorldMap
 
     public List<MapRegion> Regions { get; set; } = new();
 
+    /// <summary>Adds a region to the map, rejecting overlapping region bounds.</summary>
     public void AddRegion(MapRegion region)
     {
         if (region is null)
@@ -45,17 +46,20 @@ public sealed class WorldMap
         Regions.Add(region);
     }
 
+    /// <summary>Finds the map region containing the world position.</summary>
     public bool TryGetRegionAtWorldPosition(float worldX, float worldZ, out MapRegion? region)
     {
         region = Regions.FirstOrDefault(candidate => candidate.Bounds.Contains(worldX, worldZ));
         return region is not null;
     }
 
+    /// <summary>Finds the map region containing the world position.</summary>
     public bool TryGetRegionAtWorldPosition(SimVector2 worldPosition, out MapRegion? region)
     {
         return TryGetRegionAtWorldPosition(worldPosition.X, worldPosition.Z, out region);
     }
 
+    /// <summary>Finds the placed section that contains the world position.</summary>
     public bool TryGetSectionAtWorldPosition(float worldX, float worldZ, out PlacedMapSection? section)
     {
         section = null;
@@ -67,11 +71,13 @@ public sealed class WorldMap
         return region!.TryGetSectionAtWorldPosition(worldX, worldZ, out section);
     }
 
+    /// <summary>Finds the placed section that contains the world position.</summary>
     public bool TryGetSectionAtWorldPosition(SimVector2 worldPosition, out PlacedMapSection? section)
     {
         return TryGetSectionAtWorldPosition(worldPosition.X, worldPosition.Z, out section);
     }
 
+    /// <summary>Finds the tile containing the world position.</summary>
     public bool TryGetTileAtWorldPosition(float worldX, float worldZ, out MapTile? tile)
     {
         tile = null;
@@ -83,11 +89,13 @@ public sealed class WorldMap
         return region!.TryGetTileAtWorldPosition(worldX, worldZ, out tile);
     }
 
+    /// <summary>Finds the tile containing the world position.</summary>
     public bool TryGetTileAtWorldPosition(SimVector2 worldPosition, out MapTile? tile)
     {
         return TryGetTileAtWorldPosition(worldPosition.X, worldPosition.Z, out tile);
     }
 
+    /// <summary>Finds the tile and its section placement at the world position.</summary>
     public bool TryGetPlacedTileAtWorldPosition(float worldX, float worldZ, out PlacedMapTile placedTile)
     {
         placedTile = default;
@@ -107,11 +115,13 @@ public sealed class WorldMap
         return true;
     }
 
+    /// <summary>Finds the tile and its section placement at the world position.</summary>
     public bool TryGetPlacedTileAtWorldPosition(SimVector2 worldPosition, out PlacedMapTile placedTile)
     {
         return TryGetPlacedTileAtWorldPosition(worldPosition.X, worldPosition.Z, out placedTile);
     }
 
+    /// <summary>Returns adjacent tiles using the specified neighbor mode.</summary>
     public IReadOnlyList<PlacedMapTile> GetNeighborTiles(
         PlacedMapTile placedTile,
         TileNeighborMode mode = TileNeighborMode.Edges)
@@ -153,8 +163,8 @@ public sealed class WorldMap
         foreach (PlacedMapTile candidate in EnumeratePlacedTiles())
         {
             if (!ReferenceEquals(candidate.Tile, excludedTile)
-                && System.Math.Abs(candidate.Tile.WorldCenterX - worldCenterX) < PositionTolerance
-                && System.Math.Abs(candidate.Tile.WorldCenterZ - worldCenterZ) < PositionTolerance)
+                && System.Math.Abs(candidate.Tile.WorldCenterX - worldCenterX) < _positionTolerance
+                && System.Math.Abs(candidate.Tile.WorldCenterZ - worldCenterZ) < _positionTolerance)
             {
                 placedTile = candidate;
                 return true;
@@ -165,6 +175,7 @@ public sealed class WorldMap
         return false;
     }
 
+    /// <summary>Finds a traversable path from the start tile to the goal if one exists.</summary>
     public bool TryFindPath(
         WorldMapPosition start,
         WorldMapPosition goal,
@@ -181,6 +192,7 @@ public sealed class WorldMap
         return TryFindPath(startTile, goalTile, out path, mode);
     }
 
+    /// <summary>Finds a traversable path from the start tile to the goal if one exists.</summary>
     public bool TryFindPath(
         SimVector2 start,
         SimVector2 goal,
@@ -190,6 +202,7 @@ public sealed class WorldMap
         return TryFindPath(new WorldMapPosition(start), new WorldMapPosition(goal), out path, mode);
     }
 
+    /// <summary>Finds a traversable path from the start tile to the goal if one exists.</summary>
     public bool TryFindPath(
         PlacedMapTile start,
         PlacedMapTile goal,
@@ -257,6 +270,7 @@ public sealed class WorldMap
         return false;
     }
 
+    /// <summary>Returns tiles reachable from the start within the movement budget.</summary>
     public IReadOnlyList<PlacedMapTile> GetReachableTiles(
         WorldMapPosition start,
         int movementBudget,
@@ -270,6 +284,7 @@ public sealed class WorldMap
         return GetReachableTiles(startTile, movementBudget, mode);
     }
 
+    /// <summary>Returns tiles reachable from the start within the movement budget.</summary>
     public IReadOnlyList<PlacedMapTile> GetReachableTiles(
         SimVector2 start,
         int movementBudget,
@@ -278,6 +293,7 @@ public sealed class WorldMap
         return GetReachableTiles(new WorldMapPosition(start), movementBudget, mode);
     }
 
+    /// <summary>Returns tiles reachable from the start within the movement budget.</summary>
     public IReadOnlyList<PlacedMapTile> GetReachableTiles(
         PlacedMapTile start,
         int movementBudget,
@@ -340,6 +356,7 @@ public sealed class WorldMap
             .ToArray();
     }
 
+    /// <summary>Resolves a world position to a placed section and local grid coordinates.</summary>
     public bool TryWorldToSectionGridPosition(
         float worldX,
         float worldZ,
@@ -354,6 +371,7 @@ public sealed class WorldMap
         return region!.TryWorldToSectionGridPosition(worldX, worldZ, out position);
     }
 
+    /// <summary>Resolves a world position to a placed section and local grid coordinates.</summary>
     public bool TryWorldToSectionGridPosition(
         SimVector2 worldPosition,
         out MapSectionGridPosition position)
@@ -361,6 +379,7 @@ public sealed class WorldMap
         return TryWorldToSectionGridPosition(worldPosition.X, worldPosition.Z, out position);
     }
 
+    /// <summary>Resolves a grid position in the specified section to its world position.</summary>
     public bool TrySectionGridToWorldPosition(
         PlacedMapSection section,
         int gridX,
@@ -382,6 +401,7 @@ public sealed class WorldMap
         return region.TrySectionGridToWorldPosition(section, gridX, gridZ, out position);
     }
 
+    /// <summary>Resolves a grid position in the specified section to its world position.</summary>
     public bool TrySectionGridToWorldPosition(
         PlacedMapSection section,
         SimIntVector2 gridPosition,
@@ -502,13 +522,15 @@ public sealed class WorldMap
         };
     }
 
-    private const float PositionTolerance = 0.001f;
+    private const float _positionTolerance = 0.001f;
 
+    /// <summary>Serializes the map and its regions, section placements, and tiles to JSON.</summary>
     public string ToJson()
     {
-        return JsonSerializer.Serialize(this, JsonOptions);
+        return JsonSerializer.Serialize(this, _jsonOptions);
     }
 
+    /// <summary>Reconstructs a map from its JSON representation.</summary>
     public static WorldMap FromJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -516,12 +538,13 @@ public sealed class WorldMap
             throw new ArgumentException("World map JSON cannot be empty.", nameof(json));
         }
 
-        WorldMap map = JsonSerializer.Deserialize<WorldMap>(json, JsonOptions)
+        WorldMap map = JsonSerializer.Deserialize<WorldMap>(json, _jsonOptions)
             ?? throw new InvalidOperationException("World map JSON did not contain a map.");
         map.MigrateGeometryVersion();
         return map;
     }
 
+    /// <summary>Writes the map as JSON to the supplied path.</summary>
     public async Task SaveAsync(string path, CancellationToken token = default)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -541,6 +564,7 @@ public sealed class WorldMap
         await writer.WriteAsync(ToJson()).ConfigureAwait(false);
     }
 
+    /// <summary>Reads the map from a JSON file.</summary>
     public static async Task<WorldMap> LoadAsync(string path, CancellationToken token = default)
     {
         if (string.IsNullOrWhiteSpace(path))

@@ -13,16 +13,21 @@ public sealed class ClanIronServerWorldMonitorProvider : IServerWorldMonitorProv
     private readonly Dictionary<string, IReadOnlyList<WorldTileSnapshot>> _topology = new(StringComparer.OrdinalIgnoreCase);
     private long _revision;
 
+    /// <summary>Lists the regions available for world monitoring on this host.</summary>
     public IReadOnlyList<WorldRegionDescriptor> GetRegions(GameHost host) => GetMatch(host)?.Overlord?.World.Map.Regions
         .Select(region => new WorldRegionDescriptor(region.Id, string.IsNullOrWhiteSpace(region.DisplayName) ? region.Id : region.DisplayName))
         .ToArray() ?? Array.Empty<WorldRegionDescriptor>();
 
+    /// <summary>Returns the selected region's snapshot when the match and region are available.</summary>
     public WorldSnapshot? Capture(GameHost host, string? regionId = null)
     {
         ClanIronSimMatch? match = GetMatch(host);
         MapRegion? region = match?.Overlord?.World.Map.Regions.FirstOrDefault(candidate =>
             string.IsNullOrWhiteSpace(regionId) || string.Equals(candidate.Id, regionId, StringComparison.OrdinalIgnoreCase));
-        if (match?.Overlord is null || region is null) return null;
+        if (match?.Overlord is null || region is null)
+        {
+            return null;
+        }
 
         if (!_topology.TryGetValue(region.Id, out IReadOnlyList<WorldTileSnapshot>? tiles))
         {
@@ -81,7 +86,11 @@ public sealed class ClanIronServerWorldMonitorProvider : IServerWorldMonitorProv
     private static int? ParsePlayerId(string id)
     {
         const string prefix = "player_", suffix = "_nav";
-        if (!id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !id.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !id.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
         return int.TryParse(id[prefix.Length..^suffix.Length], out int value) ? value : null;
     }
 }

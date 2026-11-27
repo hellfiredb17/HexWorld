@@ -8,8 +8,9 @@ namespace HawkNet.Tests
 {
 	public class DesktopClientServerDiscoveryTests
 	{
+		/// <summary>Verifies that discovery finds an open TCP endpoint.</summary>
 		[Fact]
-		public async Task SearchAsync_FindsOpenTcpEndpoint()
+		public async Task SearchAsyncFindsOpenTcpEndpoint()
 		{
 			using var listener = new TcpListener(IPAddress.Loopback, 0);
 			listener.Start();
@@ -26,8 +27,9 @@ namespace HawkNet.Tests
 			Assert.All(results, result => Assert.Equal(port, result.Port));
 		}
 
+		/// <summary>Verifies that discovery returns no server for a closed endpoint.</summary>
 		[Fact]
-		public async Task SearchAsync_ReturnsEmptyForClosedEndpoint()
+		public async Task SearchAsyncReturnsEmptyForClosedEndpoint()
 		{
 			int port = GetAvailablePort();
 			var discovery = new DesktopClientServerDiscovery(TimeSpan.FromMilliseconds(200));
@@ -37,8 +39,9 @@ namespace HawkNet.Tests
 			Assert.Empty(results);
 		}
 
+		/// <summary>Verifies that discovery recognizes a HawkNet UDP endpoint.</summary>
 		[Fact]
-		public async Task SearchAsync_FindsUdpHawkNetEndpoint()
+		public async Task SearchAsyncFindsUdpHawkNetEndpoint()
 		{
 			int port = GetAvailableUdpPort();
 			var transport = new UdpServerTransport(new GameHostConfig

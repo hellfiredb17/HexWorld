@@ -9,16 +9,20 @@ public interface IHawkNetCliExtension
 
     int Order => 0;
 
+    /// <summary>Registers the extension's modules with the server builder.</summary>
     void ConfigureServer(IHawkNetServerBuilder builder)
     {
     }
 
+    /// <summary>Configures the client builder before the client is created.</summary>
     void ConfigureClient(IHawkNetClientBuilder builder)
     {
     }
 
+    /// <summary>Returns the commands this extension adds to the client console.</summary>
     IEnumerable<IClientConsoleCommand> CreateClientCommands() => Array.Empty<IClientConsoleCommand>();
 
+    /// <summary>Returns inspectors for game messages understood by this extension.</summary>
     IEnumerable<IClientGameMessageInspector> CreateMessageInspectors() => Array.Empty<IClientGameMessageInspector>();
 }
 
@@ -28,11 +32,13 @@ public interface IClientConsoleCommand
     string Usage { get; }
     string Description { get; }
     int Order { get; }
+    /// <summary>Executes the console command with the supplied arguments and client context.</summary>
     Task ExecuteAsync(ClientConsoleContext context, string arguments, CancellationToken token);
 }
 
 public interface IClientGameMessageInspector
 {
+    /// <summary>Returns true and supplies display text when the inspector recognizes the game message.</summary>
     bool TryFormat(ClientGameStateMessageReceivedEvent gameEvent, out string message);
 }
 
@@ -54,6 +60,7 @@ public sealed class ClientConsoleContext
     public IReadOnlyDictionary<string, IClientConsoleCommand> Commands { get; internal set; } =
         new Dictionary<string, IClientConsoleCommand>();
 
+    /// <summary>Requests termination of the current console session.</summary>
     public void RequestShutdown() => _requestShutdown();
 }
 
@@ -61,6 +68,7 @@ public sealed class DelegateClientConsoleCommand : IClientConsoleCommand
 {
     private readonly Func<ClientConsoleContext, string, CancellationToken, Task> _execute;
 
+    /// <summary>Defines the console command's metadata and execution callback.</summary>
     public DelegateClientConsoleCommand(
         string name,
         string usage,
@@ -80,12 +88,14 @@ public sealed class DelegateClientConsoleCommand : IClientConsoleCommand
     public string Description { get; }
     public int Order { get; }
 
+    /// <summary>Executes the console command with the supplied arguments and client context.</summary>
     public Task ExecuteAsync(ClientConsoleContext context, string arguments, CancellationToken token) =>
         _execute(context, arguments, token);
 }
 
 public static class CliExtensionRegistry
 {
+    /// <summary>Orders the supplied CLI extensions and validates their identifiers.</summary>
     public static IReadOnlyList<IHawkNetCliExtension> Resolve(IEnumerable<IHawkNetCliExtension>? extensions)
     {
         IHawkNetCliExtension[] resolved = (extensions ?? Array.Empty<IHawkNetCliExtension>())
@@ -102,6 +112,7 @@ public static class CliExtensionRegistry
         return resolved;
     }
 
+    /// <summary>Combines built-in and extension commands and validates their names.</summary>
     public static IReadOnlyDictionary<string, IClientConsoleCommand> ResolveCommands(
         IEnumerable<IClientConsoleCommand> builtIns,
         IEnumerable<IHawkNetCliExtension> extensions)

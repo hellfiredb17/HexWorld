@@ -6,14 +6,16 @@ namespace HawkNet.Tests;
 
 public sealed class UdpDeliveryTests
 {
+    /// <summary>Verifies that the upgraded UDP protocol uses handshake version three.</summary>
     [Fact]
-    public void UdpWireUpgrade_UsesHandshakeProtocolVersionThree()
+    public void UdpWireUpgradeUsesHandshakeProtocolVersionThree()
     {
         Assert.Equal("3", HandshakeProtocol.CurrentProtocolVersion);
     }
 
+    /// <summary>Verifies that UDP envelope encoding preserves all fields and timestamps.</summary>
     [Fact]
-    public void EnvelopeCodec_RoundTripsEveryFieldAndTimestamp()
+    public void EnvelopeCodecRoundTripsEveryFieldAndTimestamp()
     {
         byte[] framed = SignalShared.BuildPacket(PacketType.ChatMessage, new byte[] { 1, 2, 3 });
         long timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -37,8 +39,9 @@ public sealed class UdpDeliveryTests
         Assert.True(packet.SentAtUnixMilliseconds > 0);
     }
 
+    /// <summary>Verifies that the envelope reader rejects malformed headers and oversized datagrams.</summary>
     [Fact]
-    public void EnvelopeCodec_RejectsMalformedHeadersAndOversizedDatagrams()
+    public void EnvelopeCodecRejectsMalformedHeadersAndOversizedDatagrams()
     {
         byte[] valid = UdpEnvelopeCodec.Encode(new UdpEnvelope(
             UdpEnvelopeFlags.HasAcknowledgement, UdpDeliveryChannel.Control, 0, 1, 0,
@@ -61,18 +64,20 @@ public sealed class UdpDeliveryTests
             new byte[UdpEnvelopeCodec.MaxFramedPacketBytes + 1])));
     }
 
+    /// <summary>Verifies that sequence comparison handles wraparound.</summary>
     [Theory]
     [InlineData(0u, uint.MaxValue, true)]
     [InlineData(uint.MaxValue, 0u, false)]
     [InlineData(2u, 1u, true)]
     [InlineData(1u, 2u, false)]
-    public void SequenceComparison_IsWrapSafe(uint candidate, uint baseline, bool expected)
+    public void SequenceComparisonIsWrapSafe(uint candidate, uint baseline, bool expected)
     {
         Assert.Equal(expected, UdpEnvelopeCodec.IsNewerSequence(candidate, baseline));
     }
 
+    /// <summary>Verifies that packet types use the expected default delivery policies.</summary>
     [Fact]
-    public void PacketPolicy_UsesSafeDefaults()
+    public void PacketPolicyUsesSafeDefaults()
     {
         foreach (PacketType type in Enum.GetValues<PacketType>())
         {
@@ -88,8 +93,9 @@ public sealed class UdpDeliveryTests
         }
     }
 
+    /// <summary>Verifies that UDP delivery settings enforce their size and timing constraints.</summary>
     [Fact]
-    public void DeliverySettings_ValidateBoundsAndTimingRelationships()
+    public void DeliverySettingsValidateBoundsAndTimingRelationships()
     {
         Assert.Empty(UdpDeliveryConfiguration.Validate(new UdpDeliverySettings()));
         IReadOnlyList<string> errors = UdpDeliveryConfiguration.Validate(new UdpDeliverySettings
@@ -109,8 +115,9 @@ public sealed class UdpDeliveryTests
         Assert.Contains(errors, error => error.Contains("ReorderCapacity"));
     }
 
+    /// <summary>Verifies that reliable ordered delivery removes duplicates and restores order.</summary>
     [Fact]
-    public async Task ReliableOrdered_DeliversExactlyOnceInOrderAfterReorderingAndDuplication()
+    public async Task ReliableOrderedDeliversExactlyOnceInOrderAfterReorderingAndDuplication()
     {
         var sent = new List<byte[]>();
         var gate = new object();
@@ -122,14 +129,22 @@ public sealed class UdpDeliveryTests
         });
         await using var ownedSender = sender = new UdpDeliveryPeer(FastSettings(), (datagram, _) =>
         {
-            lock (gate) sent.Add(datagram);
+            lock (gate)
+            {
+                sent.Add(datagram);
+            }
+
             return Task.CompletedTask;
         });
 
         await sender.SendAsync(new byte[] { 1 }, DeliveryOptions.ReliableGameplay);
         await sender.SendAsync(new byte[] { 2 }, DeliveryOptions.ReliableGameplay);
         byte[][] initial;
-        lock (gate) initial = sent.Take(2).ToArray();
+        lock (gate)
+        {
+            initial = sent.Take(2).ToArray();
+        }
+
         receiver.ProcessDatagram(initial[1]);
         receiver.ProcessDatagram(initial[1]);
         receiver.ProcessDatagram(initial[0]);
@@ -141,8 +156,9 @@ public sealed class UdpDeliveryTests
         Assert.Equal(0, sender.GetUdpDeliveryMetrics().CurrentWindowOccupancy);
     }
 
+    /// <summary>Verifies that sequenced delivery discards packets older than the latest delivered packet.</summary>
     [Fact]
-    public async Task UnreliableSequenced_NeverDeliversOlderPacketAfterNewerPacket()
+    public async Task UnreliableSequencedNeverDeliversOlderPacketAfterNewerPacket()
     {
         var sent = new List<byte[]>();
         await using var sender = new UdpDeliveryPeer(FastSettings(), (datagram, _) => { sent.Add(datagram); return Task.CompletedTask; });
@@ -157,8 +173,9 @@ public sealed class UdpDeliveryTests
         Assert.Equal(1, receiver.GetUdpDeliveryMetrics().StaleSequencedDrops);
     }
 
+    /// <summary>Verifies that a full reliable window waits for an acknowledgement before admitting another packet.</summary>
     [Fact]
-    public async Task ReliableWindow_WaitsForAcknowledgementBeforeAdmittingMore()
+    public async Task ReliableWindowWaitsForAcknowledgementBeforeAdmittingMore()
     {
         UdpDeliverySettings settings = FastSettings() with { ReliableWindowSize = 1 };
         UdpDeliveryPeer? sender = null;
@@ -177,8 +194,9 @@ public sealed class UdpDeliveryTests
         Assert.Equal(1, sender.GetUdpDeliveryMetrics().HighWaterWindowOccupancy);
     }
 
+    /// <summary>Verifies that shutdown cancels pending sends waiting for window capacity.</summary>
     [Fact]
-    public async Task Shutdown_CancelsPendingReliableWindowAdmissions()
+    public async Task ShutdownCancelsPendingReliableWindowAdmissions()
     {
         UdpDeliverySettings settings = FastSettings() with { ReliableWindowSize = 1 };
         var peer = new UdpDeliveryPeer(settings, (_, _) => Task.CompletedTask);
@@ -191,8 +209,9 @@ public sealed class UdpDeliveryTests
         await Assert.ThrowsAsync<ObjectDisposedException>(() => blocked);
     }
 
+    /// <summary>Verifies that persistent packet loss reports exhaustion of the retry limit.</summary>
     [Fact]
-    public async Task ReliableDelivery_ReportsRetryExhaustionUnderTotalLoss()
+    public async Task ReliableDeliveryReportsRetryExhaustionUnderTotalLoss()
     {
         UdpDeliverySettings settings = FastSettings() with { MaximumRetries = 1 };
         await using var peer = new UdpDeliveryPeer(settings, (_, _) => Task.CompletedTask);
@@ -205,8 +224,9 @@ public sealed class UdpDeliveryTests
         await Assert.ThrowsAsync<IOException>(() => peer.ReceiveAsync());
     }
 
+    /// <summary>Verifies that retransmission preserves the application timestamp and updates the envelope timestamp.</summary>
     [Fact]
-    public async Task Retransmission_ReusesApplicationTimestampButRebuildsEnvelopeTimestamp()
+    public async Task RetransmissionReusesApplicationTimestampButRebuildsEnvelopeTimestamp()
     {
         var datagrams = new ConcurrentQueue<byte[]>();
         UdpDeliverySettings settings = FastSettings() with { MaximumRetries = 1 };
@@ -226,8 +246,9 @@ public sealed class UdpDeliveryTests
             SignalShared.ReadNetworkDatagram(retry.Payload).SentAtUnixMilliseconds);
     }
 
+    /// <summary>Verifies that one thousand reliable messages arrive in order through the impaired link.</summary>
     [Fact]
-    public async Task ReliableOrdered_DeliversOneThousandMessagesThroughDeterministicImpairment()
+    public async Task ReliableOrderedDeliversOneThousandMessagesThroughDeterministicImpairment()
     {
         UdpDeliverySettings settings = FastSettings() with
         {
@@ -244,7 +265,9 @@ public sealed class UdpDeliveryTests
         await using var receiverOwner = receiver;
 
         for (int value = 0; value < 1000; value++)
+        {
             await sender.SendAsync(BitConverter.GetBytes(value), DeliveryOptions.ReliableGameplay);
+        }
 
         for (int expected = 0; expected < 1000; expected++)
         {
@@ -273,7 +296,10 @@ public sealed class UdpDeliveryTests
     private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMilliseconds = 1000)
     {
         using var timeout = new CancellationTokenSource(timeoutMilliseconds);
-        while (!condition()) await Task.Delay(5, timeout.Token);
+        while (!condition())
+        {
+            await Task.Delay(5, timeout.Token);
+        }
     }
 
     private sealed class DeterministicImpairedLink
@@ -281,27 +307,42 @@ public sealed class UdpDeliveryTests
         private readonly ConcurrentDictionary<string, int> _attempts = new();
         private readonly ConcurrentBag<Task> _deliveries = new();
 
+        /// <summary>Sends a test datagram through the deterministic loss and reordering schedule.</summary>
         public Task TransmitAsync(byte[] datagram, UdpDeliveryPeer target)
         {
             Assert.True(UdpEnvelopeCodec.TryDecode(datagram, out UdpEnvelope envelope, out string error), error);
             string key = $"{target.GetHashCode()}:{envelope.Channel}:{envelope.Sequence}:{(byte)envelope.Flags}";
             int attempt = _attempts.AddOrUpdate(key, 1, (_, count) => count + 1);
-            if (envelope.HasPayload && attempt == 1 && envelope.Sequence % 10 == 0) return Task.CompletedTask;
+            if (envelope.HasPayload && attempt == 1 && envelope.Sequence % 10 == 0)
+            {
+                return Task.CompletedTask;
+            }
 
             Schedule(datagram, target, envelope.HasPayload ? (int)((8 - envelope.Sequence % 8) % 8) : 1);
             if (envelope.HasPayload && attempt == 1 && envelope.Sequence % 20 == 1)
+            {
                 Schedule(datagram.ToArray(), target, 10);
+            }
+
             return Task.CompletedTask;
         }
 
+        /// <summary>Waits for all scheduled test deliveries to finish.</summary>
         public async Task DrainAsync() => await Task.WhenAll(_deliveries.ToArray());
 
         private void Schedule(byte[] datagram, UdpDeliveryPeer target, int delayMilliseconds)
         {
             _deliveries.Add(Task.Run(async () =>
             {
-                if (delayMilliseconds > 0) await Task.Delay(delayMilliseconds);
-                if (!target.IsFailed) target.ProcessDatagram(datagram);
+                if (delayMilliseconds > 0)
+                {
+                    await Task.Delay(delayMilliseconds);
+                }
+
+                if (!target.IsFailed)
+                {
+                    target.ProcessDatagram(datagram);
+                }
             }));
         }
     }

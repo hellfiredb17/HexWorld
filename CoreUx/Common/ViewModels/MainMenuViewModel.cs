@@ -6,6 +6,7 @@ namespace HawkNet.CoreUx.Common.ViewModels;
 
 public sealed class MainMenuViewModel
 {
+    /// <summary>Creates navigation commands and menu entries for the available tools.</summary>
     public MainMenuViewModel(IEnumerable<ICoreUxTool>? tools = null)
     {
         CreateServerCommand = new AsyncRelayCommand(_ =>

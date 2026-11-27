@@ -7,8 +7,9 @@ namespace HawkNet.Tests
 {
 	public class GameStateTests
 	{
+		/// <summary>Verifies that sending a state message dispatches an event for the intended player.</summary>
 		[Fact]
-		public async Task SendMessageAsync_DispatchesSendPlayerMessageEvent()
+		public async Task SendMessageAsyncDispatchesSendPlayerMessageEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			var state = new TestGameState(dispatcher);
@@ -28,8 +29,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that broadcasting a state message dispatches a broadcast event.</summary>
 		[Fact]
-		public async Task BroadcastAsync_DispatchesBroadcastMessageEvent()
+		public async Task BroadcastAsyncDispatchesBroadcastMessageEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			var state = new TestGameState(dispatcher);
@@ -48,8 +50,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that a state transition request publishes its transition event.</summary>
 		[Fact]
-		public async Task RequestTransitionAsync_DispatchesTransitionRequestEvent()
+		public async Task RequestTransitionAsyncDispatchesTransitionRequestEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			var state = new TestGameState(dispatcher);
@@ -68,8 +71,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that disposing a game state removes its tracked subscriptions.</summary>
 		[Fact]
-		public async Task Dispose_UnsubscribesTrackedSubscriptions()
+		public async Task DisposeUnsubscribesTrackedSubscriptions()
 		{
 			var dispatcher = new EventDispatcher();
 			var state = new TestGameState(dispatcher);
@@ -85,23 +89,28 @@ namespace HawkNet.Tests
 		{
 			public int PlayerInputCount { get; private set; }
 
+			/// <summary>Creates a test state attached to the supplied event dispatcher.</summary>
 			public TestGameState(IEventDispatcher eventDispatcher)
 				: base(eventDispatcher)
 			{
 			}
 
+			/// <summary>Completes the test state's entry callback.</summary>
 			public override void Enter(byte[] transitionPayload)
 			{
 			}
 
+			/// <summary>Completes the test state's tick callback.</summary>
 			public override void Update(float deltaTime)
 			{
 			}
 
+			/// <summary>Completes the test state's exit callback.</summary>
 			public override void Exit()
 			{
 			}
 
+			/// <summary>Counts player input events received by this test state.</summary>
 			public void SubscribeToPlayerInput()
 			{
 				Subscribe<PlayerInputReceivedEvent>((_, _) =>
@@ -111,6 +120,7 @@ namespace HawkNet.Tests
 				});
 			}
 
+			/// <summary>Requests a transition through the game state's normal event path.</summary>
 			public Task RequestTransitionForTestAsync(string toStateId, byte[] payload)
 			{
 				return RequestTransitionAsync(toStateId, payload);

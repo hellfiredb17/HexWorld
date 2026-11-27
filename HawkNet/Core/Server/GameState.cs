@@ -30,40 +30,50 @@ namespace HawkNet.Core.Server
 
 		//---- IGameState
 		//---------------
+		/// <summary>Activates the state with the supplied entry payload.</summary>
 		public abstract void Enter(byte[] transitionPayload);
+		/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 		public abstract void Update(float deltaTime);
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		public abstract void Exit();
+		/// <summary>Activates the state with the supplied transition payload.</summary>
 		public virtual Task EnterAsync(byte[] transitionPayload, CancellationToken token = default)
 		{
 			Enter(transitionPayload);
 			return Task.CompletedTask;
 		}
+		/// <summary>Advances the state by the elapsed time for this tick.</summary>
 		public virtual Task TickAsync(float deltaTime, CancellationToken token = default)
 		{
 			Update(deltaTime);
 			return Task.CompletedTask;
 		}
+		/// <summary>Leaves the active state.</summary>
 		public virtual Task ExitAsync(CancellationToken token = default)
 		{
 			Exit();
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Requests packet delivery to the specified player.</summary>
 		public Task SendMessageAsync(int id, PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			return EventDispatcher.DispatchAsync(new SendPlayerMessageEvent(id, packetType, payload), token);
 		}
 
+		/// <summary>Requests packet delivery to the specified player.</summary>
 		public Task SendMessageAsync(int id, PacketType packetType, byte[] payload, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			return EventDispatcher.DispatchAsync(new SendPlayerMessageEvent(id, packetType, payload, delivery), token);
 		}
 
+		/// <summary>Requests delivery of the packet to all connected players.</summary>
 		public Task BroadcastAsync(PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			return EventDispatcher.DispatchAsync(new BroadcastMessageEvent(packetType, payload), token);
 		}
 
+		/// <summary>Requests delivery of the packet to all connected players.</summary>
 		public Task BroadcastAsync(PacketType packetType, byte[] payload, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			return EventDispatcher.DispatchAsync(new BroadcastMessageEvent(packetType, payload, delivery), token);
@@ -79,6 +89,7 @@ namespace HawkNet.Core.Server
 				token);
 		}
 
+		/// <summary>Removes the event subscriptions held by this state.</summary>
 		public virtual void Dispose()
 		{
 			if(_disposed)

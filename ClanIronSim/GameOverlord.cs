@@ -16,11 +16,13 @@ public sealed class GameOverlord : ISimEventDispatcher
     private readonly List<SimAction> _pendingActions = new();
     private long _nextServerOrder;
 
+    /// <summary>Creates a simulation controller with a new world state.</summary>
     public GameOverlord()
         : this(new SimWorldState())
     {
     }
 
+    /// <summary>Creates the controller for a simulation world.</summary>
     public GameOverlord(SimWorldState world)
     {
         World = world ?? throw new ArgumentNullException(nameof(world));
@@ -32,16 +34,19 @@ public sealed class GameOverlord : ISimEventDispatcher
 
     public long CurrentTick { get; private set; }
 
+    /// <summary>Creates a simulation controller from a serialized world state.</summary>
     public static GameOverlord FromWorldStateJson(string json)
     {
         return new GameOverlord(SimWorldState.FromJson(json));
     }
 
+    /// <summary>Loads the world state from disk and returns its simulation controller.</summary>
     public static async Task<GameOverlord> LoadWorldStateAsync(string path, CancellationToken token = default)
     {
         return new GameOverlord(await SimWorldState.LoadAsync(path, token).ConfigureAwait(false));
     }
 
+    /// <summary>Associates an existing navigator with the player and reports whether the assignment succeeded.</summary>
     public bool AssignPlayerNavigator(int playerId, string navigatorId)
     {
         if (string.IsNullOrWhiteSpace(navigatorId)
@@ -54,11 +59,13 @@ public sealed class GameOverlord : ISimEventDispatcher
         return Players.TryAssignNavigator(playerId, controlledNavigatorId);
     }
 
+    /// <summary>Clears the player's navigator assignment and reports whether one was removed.</summary>
     public bool UnassignPlayerNavigator(int playerId)
     {
         return Players.TryUnassignNavigator(playerId);
     }
 
+    /// <summary>Finds the world navigator currently assigned to the player.</summary>
     public bool TryGetPlayerNavigator(int playerId, out NavigatorEntity? navigator)
     {
         navigator = null;
@@ -70,6 +77,7 @@ public sealed class GameOverlord : ISimEventDispatcher
         return World.TryGetNavigator(navigatorId, out navigator);
     }
 
+    /// <summary>Attempts to add the player and returns the navigator placed at an available spawn point.</summary>
     public bool TryAddPlayer(PlayerProfile profile, out NavigatorEntity? navigator)
     {
         navigator = null;
@@ -112,11 +120,13 @@ public sealed class GameOverlord : ISimEventDispatcher
         return true;
     }
 
+    /// <summary>Removes the registered player and associated runtime state if present.</summary>
     public bool TryRemovePlayer(int playerId)
     {
         return Players.TryRemovePlayer(playerId);
     }
 
+    /// <summary>Handles a simulation query and returns its response.</summary>
     public Task<SimResponse> RunRequestAsync(SimRequest request, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -134,6 +144,7 @@ public sealed class GameOverlord : ISimEventDispatcher
         return Task.FromResult(response);
     }
 
+    /// <summary>Queues a command for processing on a simulation tick.</summary>
     public void EnqueueCommand(SimCommand command)
     {
         if (command is null)
@@ -147,6 +158,7 @@ public sealed class GameOverlord : ISimEventDispatcher
         }
     }
 
+    /// <summary>Stamps the action with the current tick and queues it for delivery.</summary>
     public void EmitAction(SimAction action)
     {
         if (action is null)
@@ -161,6 +173,7 @@ public sealed class GameOverlord : ISimEventDispatcher
         }
     }
 
+    /// <summary>Translates simulation movement events into queued actions.</summary>
     public void Dispatch(SimEvent simEvent)
     {
         if (simEvent is null)
@@ -178,6 +191,7 @@ public sealed class GameOverlord : ISimEventDispatcher
         }
     }
 
+    /// <summary>Processes queued commands, advances the world, and returns the actions for the tick.</summary>
     public Task<IReadOnlyList<SimAction>> UpdateAsync(float deltaTime, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -550,15 +564,16 @@ public sealed class GameOverlord : ISimEventDispatcher
     private static bool HasPlayerSpawner(MapTile tile)
     {
         return tile.Attributes.Any(attribute =>
-            string.Equals(attribute.Id, PlayerSpawnerAttributeId, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(attribute.ModifierKey, PlayerSpawnerModifierKey, StringComparison.OrdinalIgnoreCase));
+            string.Equals(attribute.Id, _playerSpawnerAttributeId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(attribute.ModifierKey, _playerSpawnerModifierKey, StringComparison.OrdinalIgnoreCase));
     }
 
-    private const string PlayerSpawnerAttributeId = "player spawner";
-    private const string PlayerSpawnerModifierKey = "spawner";
+    private const string _playerSpawnerAttributeId = "player spawner";
+    private const string _playerSpawnerModifierKey = "spawner";
 
     private readonly struct QueuedSimCommand
     {
+        /// <summary>Records the command with its server ordering number.</summary>
         public QueuedSimCommand(long serverOrder, SimCommand command)
         {
             ServerOrder = serverOrder;

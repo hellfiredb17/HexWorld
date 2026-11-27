@@ -5,7 +5,7 @@ namespace ClanIronSim.World;
 
 public sealed class MapSection
 {
-    private static readonly (int X, int Z)[] RectEdgeOffsets =
+    private static readonly (int X, int Z)[] _rectEdgeOffsets =
     [
         (0, -1),
         (1, 0),
@@ -13,7 +13,7 @@ public sealed class MapSection
         (-1, 0)
     ];
 
-    private static readonly (int X, int Z)[] RectEdgeAndCornerOffsets =
+    private static readonly (int X, int Z)[] _rectEdgeAndCornerOffsets =
     [
         (0, -1),
         (1, -1),
@@ -49,6 +49,7 @@ public sealed class MapSection
         }
     }
 
+    /// <summary>Creates a rectangular section filled with tiles of the specified size.</summary>
     public static MapSection CreateGrid(int width, int depth, int tileSizeX, int tileSizeY)
     {
         ValidateGridDimensions(width, depth, tileSizeX, tileSizeY);
@@ -80,6 +81,7 @@ public sealed class MapSection
         return section;
     }
 
+    /// <summary>Finds the tile occupying the specified cell in the section.</summary>
     public bool TryGetTileAtGridPosition(int gridX, int gridZ, out MapTile? tile)
     {
         tile = Tiles.FirstOrDefault(candidate =>
@@ -88,11 +90,13 @@ public sealed class MapSection
         return tile is not null;
     }
 
+    /// <summary>Finds the tile occupying the specified cell in the section.</summary>
     public bool TryGetTileAtGridPosition(SimIntVector2 gridPosition, out MapTile? tile)
     {
         return TryGetTileAtGridPosition(gridPosition.X, gridPosition.Z, out tile);
     }
 
+    /// <summary>Finds a hex tile by its axial coordinates.</summary>
     public bool TryGetHexTileAtCoordinate(HexCoord coordinate, out MapHexTile? tile)
     {
         tile = Tiles
@@ -101,6 +105,7 @@ public sealed class MapSection
         return tile is not null;
     }
 
+    /// <summary>Returns adjacent tiles using the specified neighbor mode.</summary>
     public IReadOnlyList<MapTile> GetNeighborTiles(
         int gridX,
         int gridZ,
@@ -114,6 +119,7 @@ public sealed class MapSection
         return GetNeighborTiles(tile!, mode);
     }
 
+    /// <summary>Returns adjacent tiles using the specified neighbor mode.</summary>
     public IReadOnlyList<MapTile> GetNeighborTiles(
         MapTile tile,
         TileNeighborMode mode = TileNeighborMode.Edges)
@@ -131,6 +137,7 @@ public sealed class MapSection
         };
     }
 
+    /// <summary>Finds a traversable path from the start tile to the goal if one exists.</summary>
     public bool TryFindPath(
         MapTile start,
         MapTile goal,
@@ -208,6 +215,7 @@ public sealed class MapSection
         return false;
     }
 
+    /// <summary>Returns tiles reachable from the start within the movement budget.</summary>
     public IReadOnlyList<MapTile> GetReachableTiles(
         MapTile start,
         int movementBudget,
@@ -273,6 +281,7 @@ public sealed class MapSection
             .ToArray();
     }
 
+    /// <summary>Creates a section filled with hex tiles of the specified size and orientation.</summary>
     public static MapSection CreateHexGrid(
         int width,
         int depth,
@@ -329,8 +338,8 @@ public sealed class MapSection
     {
         (int X, int Z)[] offsets = mode switch
         {
-            TileNeighborMode.Edges => RectEdgeOffsets,
-            TileNeighborMode.EdgesAndCorners => RectEdgeAndCornerOffsets,
+            TileNeighborMode.Edges => _rectEdgeOffsets,
+            TileNeighborMode.EdgesAndCorners => _rectEdgeAndCornerOffsets,
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported tile neighbor mode.")
         };
 

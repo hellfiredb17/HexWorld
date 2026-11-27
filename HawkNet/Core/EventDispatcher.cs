@@ -11,9 +11,11 @@ namespace HawkNet.Core
 
 	public interface IEventDispatcher
 	{
+		/// <summary>Registers a handler for the event type and returns a subscription that can be disposed to remove it.</summary>
 		IDisposable Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handler)
 			where TEvent : IGameEvent;
 
+		/// <summary>Invokes the handlers subscribed to this event type.</summary>
 		Task DispatchAsync<TEvent>(TEvent gameEvent, CancellationToken token = default)
 			where TEvent : IGameEvent;
 	}
@@ -36,6 +38,7 @@ namespace HawkNet.Core
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates a dispatcher with optional logging for handler failures.</summary>
 		public EventDispatcher(ILogger? logger = null)
 		{
 			_logger = logger ?? NullLogger.Instance;
@@ -43,6 +46,7 @@ namespace HawkNet.Core
 
 		//---- Public
 		//-----------
+		/// <summary>Registers a handler for the event type and returns a subscription that can be disposed to remove it.</summary>
 		public IDisposable Subscribe<TEvent>(Func<TEvent, CancellationToken, Task> handler)
 			where TEvent : IGameEvent
 		{
@@ -68,6 +72,7 @@ namespace HawkNet.Core
 			return subscription;
 		}
 
+		/// <summary>Invokes the handlers subscribed to this event type.</summary>
 		public async Task DispatchAsync<TEvent>(TEvent gameEvent, CancellationToken token = default)
 			where TEvent : IGameEvent
 		{
@@ -104,18 +109,21 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Marks the service as ready for use.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Ready;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Clears subscriptions and resets the dispatcher lifecycle state.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			UnsubscribeAll();
@@ -123,10 +131,12 @@ namespace HawkNet.Core
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Removes all registered event subscriptions.</summary>
 		public void UnregisterServices()
 		{
 			UnsubscribeAll();
@@ -171,6 +181,7 @@ namespace HawkNet.Core
 
 			public Type EventType { get; }
 
+			/// <summary>Associates the handler with its dispatcher and event type.</summary>
 			public Subscription(EventDispatcher dispatcher, Type eventType, Func<IGameEvent, CancellationToken, Task> handler)
 			{
 				_dispatcher = dispatcher;
@@ -178,6 +189,7 @@ namespace HawkNet.Core
 				_handler = handler;
 			}
 
+			/// <summary>Invokes the event handler if the subscription is still active.</summary>
 			public Task InvokeAsync(IGameEvent gameEvent, CancellationToken token)
 			{
 				if(Volatile.Read(ref _disposed) == 1)
@@ -188,6 +200,7 @@ namespace HawkNet.Core
 				return _handler(gameEvent, token);
 			}
 
+			/// <summary>Unsubscribes the event handler from its dispatcher.</summary>
 			public void Dispose()
 			{
 				if(Interlocked.Exchange(ref _disposed, 1) == 1)
@@ -198,6 +211,7 @@ namespace HawkNet.Core
 				_dispatcher.Unsubscribe(this);
 			}
 
+			/// <summary>Marks the subscription inactive so subsequent invocations skip its handler.</summary>
 			public void MarkDisposed()
 			{
 				Interlocked.Exchange(ref _disposed, 1);

@@ -8,6 +8,7 @@ public enum LayerUpdateReason
 
 public sealed class LayerUpdatedEventArgs : EventArgs
 {
+    /// <summary>Captures the layer definition and the reason for its update.</summary>
     public LayerUpdatedEventArgs(LayerSelectionDefinition layer, LayerUpdateReason reason)
     {
         Layer = layer;

@@ -14,5 +14,6 @@ public interface ICoreUxTool
 
     int Order { get; }
 
+    /// <summary>Creates the tool view with a callback for returning to its host.</summary>
     Control CreateView(Action close);
 }

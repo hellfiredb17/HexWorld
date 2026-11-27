@@ -6,8 +6,9 @@ namespace HawkNet.Tests
 {
 	public class GameStateManagerTests
 	{
+		/// <summary>Verifies that the manager starts in the configured initial state.</summary>
 		[Fact]
-		public void Start_EntersConfiguredInitialState()
+		public void StartEntersConfiguredInitialState()
 		{
 			var manager = new GameStateManager(CreateSettings("lobby"));
 			var state = new TestState();
@@ -21,8 +22,9 @@ namespace HawkNet.Tests
 			Assert.Empty(state.EnterPayload);
 		}
 
+		/// <summary>Verifies that startup rejects a missing initial state configuration.</summary>
 		[Fact]
-		public void Start_FailsWhenInitialStateIsMissingFromConfig()
+		public void StartFailsWhenInitialStateIsMissingFromConfig()
 		{
 			var manager = new GameStateManager(new GameModeSettings
 			{
@@ -40,16 +42,18 @@ namespace HawkNet.Tests
 			Assert.Throws<InvalidOperationException>(() => manager.Start());
 		}
 
+		/// <summary>Verifies that startup rejects an initial state without a registered factory.</summary>
 		[Fact]
-		public void Start_FailsWhenInitialStateHasNoRegisteredFactory()
+		public void StartFailsWhenInitialStateHasNoRegisteredFactory()
 		{
 			var manager = new GameStateManager(CreateSettings("lobby"));
 
 			Assert.Throws<InvalidOperationException>(() => manager.Start());
 		}
 
+		/// <summary>Verifies that startup rejects duplicate state IDs.</summary>
 		[Fact]
-		public void Start_FailsWhenStateIdsAreDuplicated()
+		public void StartFailsWhenStateIdsAreDuplicated()
 		{
 			var manager = new GameStateManager(new GameModeSettings
 			{
@@ -65,8 +69,9 @@ namespace HawkNet.Tests
 			Assert.Throws<InvalidOperationException>(() => manager.Start());
 		}
 
+		/// <summary>Verifies that state registration rejects a duplicate factory key.</summary>
 		[Fact]
-		public void RegisterState_FailsWhenFactoryKeyIsDuplicated()
+		public void RegisterStateFailsWhenFactoryKeyIsDuplicated()
 		{
 			var manager = new GameStateManager(CreateSettings("lobby"));
 			manager.RegisterState("lobby", () => new TestState());
@@ -74,8 +79,9 @@ namespace HawkNet.Tests
 			Assert.Throws<InvalidOperationException>(() => manager.RegisterState("LOBBY", () => new TestState()));
 		}
 
+		/// <summary>Verifies that a transition exits and disposes the old state before entering its target.</summary>
 		[Fact]
-		public void TryTransitionTo_ExitsDisposesOldStateAndEntersTargetState()
+		public void TryTransitionToExitsDisposesOldStateAndEntersTargetState()
 		{
 			var manager = new GameStateManager(new GameModeSettings
 			{
@@ -111,8 +117,9 @@ namespace HawkNet.Tests
 			Assert.Equal("match", manager.ActiveStateId);
 		}
 
+		/// <summary>Verifies that a missing transition preserves the active state.</summary>
 		[Fact]
-		public void TryTransitionTo_MissingTransitionLeavesActiveStateUnchanged()
+		public void TryTransitionToMissingTransitionLeavesActiveStateUnchanged()
 		{
 			var manager = new GameStateManager(CreateSettings("lobby"));
 			var lobby = new TestState();
@@ -127,8 +134,9 @@ namespace HawkNet.Tests
 			Assert.Same(lobby, manager.ActiveGameState);
 		}
 
+		/// <summary>Verifies that an unregistered target preserves the active state.</summary>
 		[Fact]
-		public void TryTransitionTo_UnregisteredTargetLeavesActiveStateUnchanged()
+		public void TryTransitionToUnregisteredTargetLeavesActiveStateUnchanged()
 		{
 			var manager = new GameStateManager(new GameModeSettings
 			{
@@ -158,8 +166,9 @@ namespace HawkNet.Tests
 			Assert.Same(lobby, manager.ActiveGameState);
 		}
 
+		/// <summary>Verifies that a target absent from the configuration preserves the active state.</summary>
 		[Fact]
-		public void TryTransitionTo_TargetMissingFromConfigLeavesActiveStateUnchanged()
+		public void TryTransitionToTargetMissingFromConfigLeavesActiveStateUnchanged()
 		{
 			var manager = new GameStateManager(new GameModeSettings
 			{
@@ -186,8 +195,9 @@ namespace HawkNet.Tests
 			Assert.Same(lobby, manager.ActiveGameState);
 		}
 
+		/// <summary>Verifies that only the current state receives the update.</summary>
 		[Fact]
-		public void Update_UpdatesOnlyCurrentActiveState()
+		public void UpdateUpdatesOnlyCurrentActiveState()
 		{
 			var manager = new GameStateManager(new GameModeSettings
 			{
@@ -245,33 +255,39 @@ namespace HawkNet.Tests
 			public float LastDeltaTime { get; private set; }
 			public byte[] EnterPayload { get; private set; } = Array.Empty<byte>();
 
+			/// <summary>Activates the state with the supplied entry payload.</summary>
 			public void Enter(byte[] transitionPayload)
 			{
 				EnterCalled = true;
 				EnterPayload = transitionPayload;
 			}
 
+			/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 			public void Update(float deltaTime)
 			{
 				LastDeltaTime = deltaTime;
 				UpdateCount++;
 			}
 
+			/// <summary>Leaves the current state and releases its active state data.</summary>
 			public void Exit()
 			{
 				ExitCalled = true;
 			}
 
+			/// <summary>Completes the simulated packet send immediately.</summary>
 			public Task SendMessageAsync(int id, PacketType packetType, byte[] payload, CancellationToken token = default)
 			{
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Completes the simulated packet send immediately.</summary>
 			public Task BroadcastAsync(PacketType packetType, byte[] payload, CancellationToken token = default)
 			{
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Records that the test state was disposed.</summary>
 			public void Dispose()
 			{
 				DisposeCalled = true;

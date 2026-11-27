@@ -4,11 +4,13 @@ namespace HawkNet.CoreUx.Common.ViewModels;
 
 public sealed class LoadingScreenViewModel
 {
+    /// <summary>Initializes the loading screen text and optional image.</summary>
     public LoadingScreenViewModel(LoadingTransitionContext context)
         : this(context.HeaderText, context.ContentText, context.ImageKey)
     {
     }
 
+    /// <summary>Initializes the loading screen text and optional image.</summary>
     public LoadingScreenViewModel(string headerText, string contentText, string? imageKey = null)
     {
         HeaderText = headerText;

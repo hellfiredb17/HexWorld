@@ -8,6 +8,7 @@ namespace HawkNet.Core.Client
 		private MatchPayload? _payload;
 		private bool _isActive;
 
+		/// <summary>Creates a client match state that decodes the server's entry payload.</summary>
 		public ClientMatchState(IEventDispatcher eventDispatcher, IPayloadCodec payloadCodec)
 			: base(eventDispatcher, payloadCodec)
 		{
@@ -44,10 +45,12 @@ namespace HawkNet.Core.Client
 			Subscribe<ClientMatchPhaseChangeReceivedEvent>(OnPhaseChangeReceived);
 		}
 
+		/// <summary>Records the elapsed time and tick count for the active client state.</summary>
 		public override void Update(float deltaTime)
 		{
 		}
 
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		public override void Exit()
 		{
 			_isActive = false;

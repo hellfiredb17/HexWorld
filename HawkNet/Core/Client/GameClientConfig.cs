@@ -15,6 +15,7 @@ namespace HawkNet.Core.Client
 		public GameClientServerSettings Server { get; init; } = new();
 		public GameClientNetworkingSettings Networking { get; init; } = new();
 
+		/// <summary>Reads client connection settings from a JSON configuration file.</summary>
 		public static GameClientConfig Load(string path)
 		{
 			if(string.IsNullOrWhiteSpace(path))

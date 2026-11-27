@@ -9,8 +9,9 @@ namespace HawkNet.Tests
 {
 	public class ClientMatchServiceTests
 	{
+		/// <summary>Verifies that a client match command sends a command request packet.</summary>
 		[Fact]
-		public async Task SendCommandAsync_SendsMatchCommandRequestPacket()
+		public async Task SendCommandAsyncSendsMatchCommandRequestPacket()
 		{
 			using var listener = StartListener(out int port);
 			var codec = new JsonPayloadCodec();
@@ -36,8 +37,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that an empty match command ID is rejected.</summary>
 		[Fact]
-		public async Task SendCommandAsync_RejectsEmptyCommandId()
+		public async Task SendCommandAsyncRejectsEmptyCommandId()
 		{
 			var service = new ClientMatchService(new GameClient("127.0.0.1", 1));
 

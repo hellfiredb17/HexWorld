@@ -8,8 +8,9 @@ namespace HawkNet.Tests
 {
 	public class ServerMatchViewModelTests
 	{
+		/// <summary>Verifies that the match payload populates the summary and sorts the player list.</summary>
 		[Fact]
-		public void ApplyPayload_MapsMatchSummaryAndSortsPlayers()
+		public void ApplyPayloadMapsMatchSummaryAndSortsPlayers()
 		{
 			var viewModel = new ServerMatchViewModel
 			{
@@ -41,8 +42,9 @@ namespace HawkNet.Tests
 			Assert.Equal([1, 2, 3], viewModel.FilteredPlayers.Select(player => player.PlayerId).ToArray());
 		}
 
+		/// <summary>Verifies that the player search matches names and IDs.</summary>
 		[Fact]
-		public void PlayerSearchText_FiltersByNameAndId()
+		public void PlayerSearchTextFiltersByNameAndId()
 		{
 			var viewModel = new ServerMatchViewModel();
 			viewModel.ApplyPlayers(
@@ -58,8 +60,9 @@ namespace HawkNet.Tests
 			Assert.Equal([12], viewModel.FilteredPlayers.Select(player => player.PlayerId).ToArray());
 		}
 
+		/// <summary>Verifies that inspector commands switch the visible inspector section.</summary>
 		[Fact]
-		public void InspectorCommands_SwapVisibleInspectorSection()
+		public void InspectorCommandsSwapVisibleInspectorSection()
 		{
 			var viewModel = new ServerMatchViewModel();
 			Assert.True(viewModel.IsPlayersInspectorVisible);
@@ -73,8 +76,9 @@ namespace HawkNet.Tests
 			Assert.Equal(InspectorSections.Map, viewModel.InspectorSection);
 		}
 
+		/// <summary>Verifies that the match view orders chat history by timestamp.</summary>
 		[Fact]
-		public void ApplyChatHistory_SortsMessagesByTimestamp()
+		public void ApplyChatHistorySortsMessagesByTimestamp()
 		{
 			var viewModel = new ServerMatchViewModel();
 			var later = DateTime.UtcNow;
@@ -89,8 +93,9 @@ namespace HawkNet.Tests
 			Assert.Equal(["first", "second"], viewModel.ChatMessages.Select(message => message.Message).ToArray());
 		}
 
+		/// <summary>Verifies that a phase change refreshes both the phase and player list.</summary>
 		[Fact]
-		public void ApplyPhaseChange_UpdatesPhaseAndPlayers()
+		public void ApplyPhaseChangeUpdatesPhaseAndPlayers()
 		{
 			var viewModel = new ServerMatchViewModel();
 			var started = DateTime.UtcNow;
@@ -112,8 +117,9 @@ namespace HawkNet.Tests
 			Assert.Equal("1 / 64", viewModel.PlayerCountText);
 		}
 
+		/// <summary>Verifies that stopping a match requests a return to the lobby.</summary>
 		[Fact]
-		public void StopMatchCommand_RequestsReturnToLobby()
+		public void StopMatchCommandRequestsReturnToLobby()
 		{
 			var viewModel = new ServerMatchViewModel();
 			int requests = 0;
@@ -124,8 +130,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, requests);
 		}
 
+		/// <summary>Verifies that the stop-server command requests server shutdown.</summary>
 		[Fact]
-		public void StopServerCommand_RequestsServerStop()
+		public void StopServerCommandRequestsServerStop()
 		{
 			var viewModel = new ServerMatchViewModel();
 			int requests = 0;
@@ -136,8 +143,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, requests);
 		}
 
+		/// <summary>Verifies that game time is displayed in minutes, seconds, and hundredths.</summary>
 		[Fact]
-		public async Task RuntimeGameTime_FormatsAsMinutesSecondsAndHundredths()
+		public async Task RuntimeGameTimeFormatsAsMinutesSecondsAndHundredths()
 		{
 			var runtime = new MockServerMatchRuntime();
 			var viewModel = new ServerMatchViewModel(runtime);
@@ -149,8 +157,9 @@ namespace HawkNet.Tests
 			Assert.Equal("00:07.42", viewModel.MatchTimeText);
 		}
 
+		/// <summary>Verifies that the phase timer displays elapsed and total duration.</summary>
 		[Fact]
-		public async Task RuntimePhaseTime_FormatsCurrentPhaseElapsedAndTotalDuration()
+		public async Task RuntimePhaseTimeFormatsCurrentPhaseElapsedAndTotalDuration()
 		{
 			var runtime = new MockServerMatchRuntime(new ServerMatchSnapshot
 			{
@@ -170,8 +179,9 @@ namespace HawkNet.Tests
 			Assert.Equal("00:02.25 / 00:05.00", viewModel.PhaseTimeText);
 		}
 
+		/// <summary>Verifies that sending an admin message clears the input on success.</summary>
 		[Fact]
-		public async Task SendMessageCommand_SendsAdminMessageAndClearsInput()
+		public async Task SendMessageCommandSendsAdminMessageAndClearsInput()
 		{
 			var runtime = new MockServerMatchRuntime();
 			var viewModel = new ServerMatchViewModel(runtime);
@@ -189,8 +199,9 @@ namespace HawkNet.Tests
 			Assert.Contains(viewModel.ChatMessages, message => message.SenderLabel == "Admin" && message.Message == "hello match");
 		}
 
+		/// <summary>Verifies that a failed admin send retains the pending message.</summary>
 		[Fact]
-		public async Task SendMessageCommand_WhenRuntimeFails_KeepsPendingMessage()
+		public async Task SendMessageCommandWhenRuntimeFailsKeepsPendingMessage()
 		{
 			var runtime = new MockServerMatchRuntime
 			{
@@ -209,8 +220,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Send failed: chat closed", viewModel.StatusMessage);
 		}
 
+		/// <summary>Verifies that world selection updates the inspected player.</summary>
 		[Fact]
-		public async Task WorldSelection_UpdatesSelectedPlayerInspector()
+		public async Task WorldSelectionUpdatesSelectedPlayerInspector()
 		{
 			var runtime = new MockServerMatchRuntime(new ServerMatchSnapshot
 			{
@@ -270,8 +282,9 @@ namespace HawkNet.Tests
 			Assert.Equal("0", viewModel.SelectedCorrectionErrorText);
 		}
 
+		/// <summary>Verifies that selecting a player selects the corresponding world entity.</summary>
 		[Fact]
-		public async Task PlayerSelectCommand_SelectsMatchingWorldEntity()
+		public async Task PlayerSelectCommandSelectsMatchingWorldEntity()
 		{
 			var runtime = new MockServerMatchRuntime(new ServerMatchSnapshot
 			{

@@ -25,6 +25,7 @@ namespace HawkNet.Core
 
 		//---- Public
 		//-----------
+		/// <summary>Replaces the current cancellation source after canceling and disposing the previous one.</summary>
 		public void CreateToken()
 		{
 			// clean up any old tokens
@@ -34,6 +35,7 @@ namespace HawkNet.Core
 			_tokenSource = new CancellationTokenSource();
 		}
 
+		/// <summary>Replaces the current cancellation source with one that expires after the specified timeout.</summary>
 		public void CreateToken(int timeoutMilliseconds)
 		{
 			// clean up any old tokens
@@ -43,6 +45,7 @@ namespace HawkNet.Core
 			_tokenSource = new CancellationTokenSource(timeoutMilliseconds);			
 		}
 
+		/// <summary>Requests cancellation of the current token if one exists.</summary>
 		public void Cancel()
 		{
 			if (_tokenSource is null || _tokenSource.IsCancellationRequested)
@@ -52,6 +55,7 @@ namespace HawkNet.Core
 			_tokenSource.Cancel();
 		}
 
+		/// <summary>Releases the current token source.</summary>
 		public void Dispose()
 		{
 			if(_tokenSource is null)
@@ -62,6 +66,7 @@ namespace HawkNet.Core
 			_tokenSource = null;
 		}
 
+		/// <summary>Requests cancellation and releases the current token source.</summary>
 		public void CancelAndDispose()
 		{
 			if (_tokenSource is null)

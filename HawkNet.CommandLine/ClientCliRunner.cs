@@ -6,6 +6,7 @@ namespace HawkNet.CommandLine;
 
 public static class ClientCliRunner
 {
+    /// <summary>Runs the client console with the supplied extensions and returns its exit code.</summary>
     public static async Task<int> RunAsync(
         IReadOnlyList<string> args,
         IEnumerable<IHawkNetCliExtension>? extensions = null,
@@ -16,11 +17,26 @@ public static class ClientCliRunner
         IReadOnlyList<IHawkNetCliExtension> resolvedExtensions = CliExtensionRegistry.Resolve(extensions);
         ClientCliOptions options = CliOptions.ParseClient(args);
         GameClientConfig config = GameClientConfig.Load(options.ConfigPath);
-        if (!string.IsNullOrWhiteSpace(options.Host)) config = config with { Server = config.Server with { Host = options.Host } };
-        if (options.Port.HasValue) config = config with { Server = config.Server with { Port = options.Port.Value } };
-        if (options.Protocol.HasValue) config = config with { Networking = config.Networking with { Protocol = options.Protocol.Value } };
+        if (!string.IsNullOrWhiteSpace(options.Host))
+        {
+            config = config with { Server = config.Server with { Host = options.Host } };
+        }
+
+        if (options.Port.HasValue)
+        {
+            config = config with { Server = config.Server with { Port = options.Port.Value } };
+        }
+
+        if (options.Protocol.HasValue)
+        {
+            config = config with { Networking = config.Networking with { Protocol = options.Protocol.Value } };
+        }
+
         if (options.UdpDelivery.HasOverrides)
+        {
             config = config with { Networking = config.Networking with { UdpDelivery = options.UdpDelivery.ApplyTo(config.Networking.UdpDelivery) } };
+        }
+
         Validate(config);
 
         using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -31,7 +47,11 @@ public static class ClientCliRunner
 
         console.WriteLine("Starting HawkNet headless client...");
         console.WriteLine($"Config: {Path.GetFullPath(options.ConfigPath)}");
-        foreach ((string key, string source) in options.Sources.Where(pair => pair.Value != "default")) console.WriteLine($"Override: {key} from {source}");
+        foreach ((string key, string source) in options.Sources.Where(pair => pair.Value != "default"))
+        {
+            console.WriteLine($"Override: {key} from {source}");
+        }
+
         console.WriteLine($"Effective endpoint: {config.Server.Host}:{config.Server.Port} ({config.Networking.Protocol})");
         if (config.Networking.Protocol == TransportProtocol.Udp)
         {
@@ -39,11 +59,18 @@ public static class ClientCliRunner
             console.WriteLine($"UDP delivery: datagram={udp.MaxDatagramBytes} window={udp.ReliableWindowSize} reorder={udp.ReorderCapacity}");
             console.WriteLine($"UDP timing: rto={udp.InitialRetransmitMilliseconds}ms ({udp.MinimumRetransmitMilliseconds}-{udp.MaximumRetransmitMilliseconds}ms) retries={udp.MaximumRetries} ack-delay={udp.AcknowledgementDelayMilliseconds}ms");
         }
-        if (resolvedExtensions.Count > 0) console.WriteLine($"Extensions: {string.Join(", ", resolvedExtensions.Select(extension => extension.Id))}");
+        if (resolvedExtensions.Count > 0)
+        {
+            console.WriteLine($"Extensions: {string.Join(", ", resolvedExtensions.Select(extension => extension.Id))}");
+        }
 
         await using HawkNetClient client = HawkNetClient.Create(config, builder =>
         {
-            foreach (IHawkNetCliExtension extension in resolvedExtensions) extension.ConfigureClient(builder);
+            foreach (IHawkNetCliExtension extension in resolvedExtensions)
+            {
+                extension.ConfigureClient(builder);
+            }
+
             RegisterLogging(builder, console, knownPlayers, inspectors);
         });
 
@@ -78,7 +105,11 @@ public static class ClientCliRunner
             string? line = await context.Console.ReadLineAsync(token);
             if (line is null) { context.RequestShutdown(); return; }
             string[] parts = line.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0) continue;
+            if (parts.Length == 0)
+            {
+                continue;
+            }
+
             if (!context.Commands.TryGetValue(parts[0], out IClientConsoleCommand? command))
             {
                 context.Console.WriteLine($"Unknown command '{parts[0]}'. Type 'help' for commands.");
@@ -90,6 +121,7 @@ public static class ClientCliRunner
         }
     }
 
+    /// <summary>Returns the commands supported by the client console before extensions are loaded.</summary>
     public static IReadOnlyList<IClientConsoleCommand> CreateBuiltInCommands() =>
     [
         new DelegateClientConsoleCommand("say", "say <message>", "Send lobby chat", 10, (c, a, t) => c.Client.ChatService.SendMessageAsync(Require(a, "Usage: say <message>"), t)),
@@ -125,9 +157,19 @@ public static class ClientCliRunner
     {
         HawkNetClient client = context.Client;
         context.Console.WriteLine($"[state] low-level={client.GameClient.State} active={client.GameStateManager.ActiveStateId ?? "<none>"}");
-        if (client.PlayerService.CurrentPlayer is { } player) context.Console.WriteLine($"[player] id={player.PlayerId} name={player.DisplayName}");
-        if (client.GameStateManager.ActiveState is ClientChatLobbyState lobby) context.Console.WriteLine($"[lobby] players={lobby.Players.Count} ready={lobby.ReadyPlayerCount}/{lobby.RequiredReadyPlayerCount}");
-        else if (client.GameStateManager.ActiveState is ClientMatchState match) context.Console.WriteLine($"[match] variant={match.VariantId} phase={match.PhaseId} players={match.Players.Count}");
+        if (client.PlayerService.CurrentPlayer is { } player)
+        {
+            context.Console.WriteLine($"[player] id={player.PlayerId} name={player.DisplayName}");
+        }
+
+        if (client.GameStateManager.ActiveState is ClientChatLobbyState lobby)
+        {
+            context.Console.WriteLine($"[lobby] players={lobby.Players.Count} ready={lobby.ReadyPlayerCount}/{lobby.RequiredReadyPlayerCount}");
+        }
+        else if (client.GameStateManager.ActiveState is ClientMatchState match)
+        {
+            context.Console.WriteLine($"[match] variant={match.VariantId} phase={match.PhaseId} players={match.Players.Count}");
+        }
     }
 
     private static void PrintUdpMetrics(ClientConsoleContext context)
@@ -142,19 +184,40 @@ public static class ClientCliRunner
     {
         context.Console.WriteLine("Commands:");
         foreach (IClientConsoleCommand command in context.Commands.Values.OrderBy(command => command.Order).ThenBy(command => command.Name, StringComparer.Ordinal))
+        {
             context.Console.WriteLine($"  {command.Usage,-28} {command.Description}");
+        }
     }
 
     private static string Require(string value, string usage) => string.IsNullOrWhiteSpace(value) ? throw new ArgumentException(usage) : value.Trim();
 
     private static void Validate(GameClientConfig config)
     {
-        if (string.IsNullOrWhiteSpace(config.Server.Host)) throw new InvalidOperationException("Client server host cannot be empty.");
-        if (config.Server.Port is < 1 or > 65535) throw new InvalidOperationException("Client server port must be between 1 and 65535.");
-        if (config.Networking.Protocol is not TransportProtocol.Tcp and not TransportProtocol.Udp) throw new InvalidOperationException("Client protocol must be Tcp or Udp.");
-        if (config.Networking.ReceiveBufferSize <= 0 || config.Networking.SendBufferSize <= 0) throw new InvalidOperationException("Client network buffers must be greater than zero.");
+        if (string.IsNullOrWhiteSpace(config.Server.Host))
+        {
+            throw new InvalidOperationException("Client server host cannot be empty.");
+        }
+
+        if (config.Server.Port is < 1 or > 65535)
+        {
+            throw new InvalidOperationException("Client server port must be between 1 and 65535.");
+        }
+
+        if (config.Networking.Protocol is not TransportProtocol.Tcp and not TransportProtocol.Udp)
+        {
+            throw new InvalidOperationException("Client protocol must be Tcp or Udp.");
+        }
+
+        if (config.Networking.ReceiveBufferSize <= 0 || config.Networking.SendBufferSize <= 0)
+        {
+            throw new InvalidOperationException("Client network buffers must be greater than zero.");
+        }
+
         IReadOnlyList<string> udpErrors = UdpDeliveryConfiguration.Validate(config.Networking.UdpDelivery);
-        if (udpErrors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, udpErrors));
+        if (udpErrors.Count > 0)
+        {
+            throw new InvalidOperationException(string.Join(Environment.NewLine, udpErrors));
+        }
     }
 
     private static void RegisterLogging(IHawkNetClientBuilder builder, ICliConsole console, Dictionary<int, string> players, IClientGameMessageInspector[] inspectors)
@@ -176,23 +239,40 @@ public static class ClientCliRunner
     private static void LogPlayerChanges(ICliConsole console, Dictionary<int, string> known, IReadOnlyCollection<ChatLobbyPlayer> current)
     {
         var next = current.ToDictionary(player => player.PlayerId, player => player.DisplayName);
-        foreach ((int id, string name) in next.Where(pair => !known.ContainsKey(pair.Key)).OrderBy(pair => pair.Key)) console.WriteLine($"[lobby] player joined id={id} name={name}");
-        foreach ((int id, string name) in known.Where(pair => !next.ContainsKey(pair.Key)).OrderBy(pair => pair.Key)) console.WriteLine($"[lobby] player left id={id} name={name}");
-        known.Clear(); foreach ((int id, string name) in next) known[id] = name;
+        foreach ((int id, string name) in next.Where(pair => !known.ContainsKey(pair.Key)).OrderBy(pair => pair.Key))
+        {
+            console.WriteLine($"[lobby] player joined id={id} name={name}");
+        }
+
+        foreach ((int id, string name) in known.Where(pair => !next.ContainsKey(pair.Key)).OrderBy(pair => pair.Key))
+        {
+            console.WriteLine($"[lobby] player left id={id} name={name}");
+        }
+
+        known.Clear(); foreach ((int id, string name) in next)
+        {
+            known[id] = name;
+        }
+
         console.WriteLine($"[lobby] players={known.Count}");
     }
 
+    /// <summary>Returns display text from the first matching inspector or the default formatter.</summary>
     public static string FormatGameMessage(
         ClientGameStateMessageReceivedEvent gameEvent,
         IEnumerable<IClientGameMessageInspector> inspectors)
     {
         foreach (IClientGameMessageInspector inspector in inspectors)
         {
-            if (inspector.TryFormat(gameEvent, out string message)) return message;
+            if (inspector.TryFormat(gameEvent, out string message))
+            {
+                return message;
+            }
         }
 
         return $"[game] message id={gameEvent.MessageId} bytes={gameEvent.Payload.Length}";
     }
 }
 
+/// <summary>Carries the text of a headless client message.</summary>
 public sealed record HeadlessTextPayload(string Text);

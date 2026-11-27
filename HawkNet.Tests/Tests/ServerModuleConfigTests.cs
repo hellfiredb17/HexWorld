@@ -11,8 +11,9 @@ namespace HawkNet.Tests
 {
 	public class ServerModuleConfigTests
 	{
+		/// <summary>Verifies that the default server configuration starts in the chat lobby.</summary>
 		[Fact]
-		public async Task DefaultConfig_BootsAndEntersChatLobby()
+		public async Task DefaultConfigBootsAndEntersChatLobby()
 		{
 			string configPath = CreateTempConfig(GetAvailablePort());
 			var host = HawkNetServer.Create(configPath);
@@ -31,6 +32,7 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that invalid module configuration reports a startup error.</summary>
 		[Theory]
 		[InlineData(new[] { "player_identity" }, new string[0], "", "core")]
 		[InlineData(new[] { "core", "missing" }, new string[0], "", "Unknown service module 'missing'")]
@@ -42,7 +44,7 @@ namespace HawkNet.Tests
 		[InlineData(new[] { "core" }, new[] { "chat_lobby" }, "chat_lobby", "requires module 'player_identity'")]
 		[InlineData(new[] { "core" }, new[] { "chat_service" }, "", "service module")]
 		[InlineData(new[] { "core" }, new string[0], "chat_lobby", "not provided")]
-		public void Create_InvalidModuleConfig_FailsClearly(
+		public void CreateInvalidModuleConfigFailsClearly(
 			string[] serviceModules,
 			string[] gameStateModules,
 			string initialStateId,
@@ -66,8 +68,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a configured custom service module registers its service.</summary>
 		[Fact]
-		public void Create_CustomServiceModuleFromConfig_RegistersService()
+		public void CreateCustomServiceModuleFromConfigRegistersService()
 		{
 			string configPath = CreateTempConfig(
 				GetAvailablePort(),
@@ -95,8 +98,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a configured custom game state module registers its state.</summary>
 		[Fact]
-		public async Task BeginAsync_CustomGameStateModuleFromConfig_RegistersState()
+		public async Task BeginAsyncCustomGameStateModuleFromConfigRegistersState()
 		{
 			string configPath = CreateTempConfig(
 				GetAvailablePort(),
@@ -126,8 +130,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that the configured built-in match module registers the match state.</summary>
 		[Fact]
-		public async Task BeginAsync_BuiltInMatchModuleFromConfig_RegistersMatchState()
+		public async Task BeginAsyncBuiltInMatchModuleFromConfigRegistersMatchState()
 		{
 			string configPath = CreateTempConfig(
 				GetAvailablePort(),
@@ -150,8 +155,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that the lobby payload uses the replacement service implementation.</summary>
 		[Fact]
-		public async Task ReplaceService_FlowsIntoChatLobbyPayload()
+		public async Task ReplaceServiceFlowsIntoChatLobbyPayload()
 		{
 			string configPath = CreateTempConfig(GetAvailablePort());
 			var host = HawkNetServer.Create(configPath, builder =>
@@ -235,10 +241,12 @@ namespace HawkNet.Tests
 			return path;
 		}
 
+		/// <summary>Identifies the service instance installed by a test module.</summary>
 		private sealed record CustomService(string Name);
 
 		private sealed class CustomServiceModule : IHawkNetServerModule
 		{
+			/// <summary>Registers the module's contributions with the supplied builder.</summary>
 			public void Configure(IHawkNetServerBuilder builder)
 			{
 				builder.AddService(new CustomService("custom-service"));
@@ -247,6 +255,7 @@ namespace HawkNet.Tests
 
 		private sealed class CustomGameStateModule : IHawkNetServerModule
 		{
+			/// <summary>Registers the module's contributions with the supplied builder.</summary>
 			public void Configure(IHawkNetServerBuilder builder)
 			{
 				builder.AddGameState("custom_state", context => new CustomState(context.Events));
@@ -255,19 +264,23 @@ namespace HawkNet.Tests
 
 		private sealed class CustomState : GameState
 		{
+			/// <summary>Creates a test state attached to the supplied event dispatcher.</summary>
 			public CustomState(IEventDispatcher eventDispatcher)
 				: base(eventDispatcher)
 			{
 			}
 
+			/// <summary>Completes the test state's entry callback.</summary>
 			public override void Enter(byte[] transitionPayload)
 			{
 			}
 
+			/// <summary>Completes the test state's tick callback.</summary>
 			public override void Update(float deltaTime)
 			{
 			}
 
+			/// <summary>Completes the test state's exit callback.</summary>
 			public override void Exit()
 			{
 			}
@@ -275,23 +288,27 @@ namespace HawkNet.Tests
 
 		private sealed class CustomIdentityService : IPlayerIdentityService
 		{
+			/// <summary>Returns the player's identity, creating a default identity if needed.</summary>
 			public PlayerIdentity GetOrCreateIdentity(int playerId)
 			{
 				var now = DateTime.UtcNow;
 				return new PlayerIdentity(playerId, GetDisplayName(playerId), now, now);
 			}
 
+			/// <summary>Returns the display name for the specified player.</summary>
 			public string GetDisplayName(int playerId)
 			{
 				return $"Custom {playerId}";
 			}
 
+			/// <summary>Attempts to update the player's display name and return the resulting identity.</summary>
 			public bool TrySetDisplayName(int playerId, string displayName, out PlayerIdentity identity)
 			{
 				identity = GetOrCreateIdentity(playerId);
 				return true;
 			}
 
+			/// <summary>Looks up the identity associated with the player ID.</summary>
 			public bool TryGetIdentity(int playerId, out PlayerIdentity identity)
 			{
 				identity = GetOrCreateIdentity(playerId);

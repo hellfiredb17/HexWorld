@@ -14,8 +14,9 @@ namespace HawkNet.Tests
 {
     public class ClanIronSimWorldTests
     {
+        /// <summary>Verifies that the rectangular grid contains the expected tiles at the expected coordinates.</summary>
         [Fact]
-        public void CreateGrid_CreatesExpectedTileCountAndCoordinates()
+        public void CreateGridCreatesExpectedTileCountAndCoordinates()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 2, tileSizeX: 10, tileSizeY: 20);
 
@@ -28,8 +29,9 @@ namespace HawkNet.Tests
             Assert.Equal(new MapBounds(0, 0, 30, 40), section.Bounds);
         }
 
+        /// <summary>Verifies that rectangular grid construction rejects invalid dimensions.</summary>
         [Fact]
-        public void CreateGrid_RejectsInvalidDimensions()
+        public void CreateGridRejectsInvalidDimensions()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => MapSection.CreateGrid(0, 1, 1, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => MapSection.CreateGrid(1, 0, 1, 1));
@@ -37,8 +39,9 @@ namespace HawkNet.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => MapSection.CreateGrid(1, 1, 1, 0));
         }
 
+        /// <summary>Verifies that pointy-top hex grids populate axial coordinates and world positions.</summary>
         [Fact]
-        public void CreateHexGrid_CreatesPointyTopTilesWithAxialCoordinatesAndWorldPositions()
+        public void CreateHexGridCreatesPointyTopTilesWithAxialCoordinatesAndWorldPositions()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 2,
@@ -65,8 +68,9 @@ namespace HawkNet.Tests
             Assert.Equal(new MapBounds(0, 0, 17.5f, 50), section.Bounds);
         }
 
+        /// <summary>Verifies that flat-top hex grids populate axial coordinates and world positions.</summary>
         [Fact]
-        public void CreateHexGrid_CreatesFlatTopTilesWithAxialCoordinatesAndWorldPositions()
+        public void CreateHexGridCreatesFlatTopTilesWithAxialCoordinatesAndWorldPositions()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 2,
@@ -89,8 +93,9 @@ namespace HawkNet.Tests
             Assert.Equal(new MapBounds(0, 0, 25, 35), section.Bounds);
         }
 
+        /// <summary>Verifies that hex grid construction rejects invalid dimensions.</summary>
         [Fact]
-        public void CreateHexGrid_RejectsInvalidDimensions()
+        public void CreateHexGridRejectsInvalidDimensions()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => MapSection.CreateHexGrid(0, 1, 1, 1, HexOrientation.PointyTop));
             Assert.Throws<ArgumentOutOfRangeException>(() => MapSection.CreateHexGrid(1, 0, 1, 1, HexOrientation.PointyTop));
@@ -98,8 +103,9 @@ namespace HawkNet.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => MapSection.CreateHexGrid(1, 1, 1, 0, HexOrientation.PointyTop));
         }
 
+        /// <summary>Verifies that section grid coordinates resolve to the expected tile.</summary>
         [Fact]
-        public void TryGetTileAtGridPosition_FindsTilesBySectionGrid()
+        public void TryGetTileAtGridPositionFindsTilesBySectionGrid()
         {
             MapSection section = MapSection.CreateGrid(width: 2, depth: 2, tileSizeX: 10, tileSizeY: 10);
 
@@ -111,8 +117,9 @@ namespace HawkNet.Tests
             Assert.Null(missing);
         }
 
+        /// <summary>Verifies that rectangular edge neighbors have a stable order.</summary>
         [Fact]
-        public void GetNeighborTiles_ReturnsRectangleEdgeNeighborsInStableOrder()
+        public void GetNeighborTilesReturnsRectangleEdgeNeighborsInStableOrder()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 3, tileSizeX: 10, tileSizeY: 10);
 
@@ -137,8 +144,9 @@ namespace HawkNet.Tests
                 (0, 1));
         }
 
+        /// <summary>Verifies that rectangular edge and diagonal neighbors have a stable order.</summary>
         [Fact]
-        public void GetNeighborTiles_ReturnsRectangleEdgeAndCornerNeighborsInStableOrder()
+        public void GetNeighborTilesReturnsRectangleEdgeAndCornerNeighborsInStableOrder()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 3, tileSizeX: 10, tileSizeY: 10);
 
@@ -159,8 +167,9 @@ namespace HawkNet.Tests
                 (0, 0));
         }
 
+        /// <summary>Verifies that a missing grid cell has no neighbors.</summary>
         [Fact]
-        public void GetNeighborTiles_ReturnsEmptyForMissingGridPosition()
+        public void GetNeighborTilesReturnsEmptyForMissingGridPosition()
         {
             MapSection section = MapSection.CreateGrid(width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10);
 
@@ -169,8 +178,9 @@ namespace HawkNet.Tests
             Assert.Empty(neighbors);
         }
 
+        /// <summary>Verifies that an axial coordinate resolves to its hex tile.</summary>
         [Fact]
-        public void TryGetHexTileAtCoordinate_FindsHexTilesByAxialCoordinate()
+        public void TryGetHexTileAtCoordinateFindsHexTilesByAxialCoordinate()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 2,
@@ -187,8 +197,9 @@ namespace HawkNet.Tests
             Assert.Null(missing);
         }
 
+        /// <summary>Verifies that hex neighbors follow a stable axial order.</summary>
         [Fact]
-        public void GetNeighborTiles_ReturnsHexAxialNeighborsInStableOrder()
+        public void GetNeighborTilesReturnsHexAxialNeighborsInStableOrder()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 3,
@@ -210,8 +221,9 @@ namespace HawkNet.Tests
                 new HexCoord(1, 2));
         }
 
+        /// <summary>Verifies that movement modifiers combine with a minimum cost of one.</summary>
         [Fact]
-        public void MovementCost_CombinesMovementAttributesAndClampsToOne()
+        public void MovementCostCombinesMovementAttributesAndClampsToOne()
         {
             var tile = new MapRectTile();
 
@@ -228,8 +240,9 @@ namespace HawkNet.Tests
             Assert.Equal(2, tile.MovementCost);
         }
 
+        /// <summary>Verifies that a blocking attribute gives the tile a movement cost of minus one.</summary>
         [Fact]
-        public void MovementCost_ReturnsNegativeOneWhenTileHasBlockingAttribute()
+        public void MovementCostReturnsNegativeOneWhenTileHasBlockingAttribute()
         {
             var tile = new MapRectTile();
 
@@ -240,8 +253,9 @@ namespace HawkNet.Tests
             Assert.Equal(-1, tile.MovementCost);
         }
 
+        /// <summary>Verifies that rectangle edge pathfinding takes movement costs into account.</summary>
         [Fact]
-        public void TryFindPath_ReturnsRectangleEdgePathUsingMovementCosts()
+        public void TryFindPathReturnsRectangleEdgePathUsingMovementCosts()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 3, tileSizeX: 10, tileSizeY: 10);
             Assert.True(section.TryGetTileAtGridPosition(0, 1, out MapTile? expensive));
@@ -261,8 +275,9 @@ namespace HawkNet.Tests
                 (0, 2));
         }
 
+        /// <summary>Verifies that rectangular paths avoid blocked tiles.</summary>
         [Fact]
-        public void TryFindPath_RoutesAroundBlockedRectangleTiles()
+        public void TryFindPathRoutesAroundBlockedRectangleTiles()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 3, tileSizeX: 10, tileSizeY: 10);
             Assert.True(section.TryGetTileAtGridPosition(0, 1, out MapTile? blocked));
@@ -283,8 +298,9 @@ namespace HawkNet.Tests
                 (0, 2));
         }
 
+        /// <summary>Verifies that pathfinding fails when the goal tile is blocked.</summary>
         [Fact]
-        public void TryFindPath_ReturnsFalseWhenGoalIsBlocked()
+        public void TryFindPathReturnsFalseWhenGoalIsBlocked()
         {
             MapSection section = MapSection.CreateGrid(width: 2, depth: 1, tileSizeX: 10, tileSizeY: 10);
             Assert.True(section.TryGetTileAtGridPosition(0, 0, out MapTile? start));
@@ -297,8 +313,9 @@ namespace HawkNet.Tests
             Assert.Empty(path);
         }
 
+        /// <summary>Verifies that rectangular paths may use diagonal neighbors when enabled.</summary>
         [Fact]
-        public void TryFindPath_UsesRectangleCornerNeighborsWhenRequested()
+        public void TryFindPathUsesRectangleCornerNeighborsWhenRequested()
         {
             MapSection section = MapSection.CreateGrid(width: 2, depth: 2, tileSizeX: 10, tileSizeY: 10);
             Assert.True(section.TryGetTileAtGridPosition(0, 0, out MapTile? start));
@@ -314,8 +331,9 @@ namespace HawkNet.Tests
             AssertGridPositions(path, (0, 0), (1, 1));
         }
 
+        /// <summary>Verifies that hex pathfinding follows a route based on axial distance.</summary>
         [Fact]
-        public void TryFindPath_ReturnsHexPathUsingAxialHeuristic()
+        public void TryFindPathReturnsHexPathUsingAxialHeuristic()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 3,
@@ -337,8 +355,9 @@ namespace HawkNet.Tests
                 new HexCoord(2, 1));
         }
 
+        /// <summary>Verifies that hex paths avoid blocked tiles.</summary>
         [Fact]
-        public void TryFindPath_SkipsBlockedHexTiles()
+        public void TryFindPathSkipsBlockedHexTiles()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 3,
@@ -363,8 +382,9 @@ namespace HawkNet.Tests
                 new HexCoord(2, 1));
         }
 
+        /// <summary>Verifies that section pathfinding rejects tiles outside the section.</summary>
         [Fact]
-        public void TryFindPath_ReturnsFalseWhenTilesAreOutsideSection()
+        public void TryFindPathReturnsFalseWhenTilesAreOutsideSection()
         {
             MapSection section = MapSection.CreateGrid(width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10);
             MapTile start = Assert.Single(section.Tiles);
@@ -376,8 +396,9 @@ namespace HawkNet.Tests
             Assert.Empty(path);
         }
 
+        /// <summary>Verifies that the reachable set respects the movement budget.</summary>
         [Fact]
-        public void GetReachableTiles_ReturnsTilesWithinMovementBudget()
+        public void GetReachableTilesReturnsTilesWithinMovementBudget()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 1, tileSizeX: 10, tileSizeY: 10);
             Assert.True(section.TryGetTileAtGridPosition(0, 0, out MapTile? start));
@@ -395,8 +416,9 @@ namespace HawkNet.Tests
             Assert.Equal(1, end!.MovementCost);
         }
 
+        /// <summary>Verifies that blocked tiles are excluded from the reachable set.</summary>
         [Fact]
-        public void GetReachableTiles_ExcludesBlockedTiles()
+        public void GetReachableTilesExcludesBlockedTiles()
         {
             MapSection section = MapSection.CreateGrid(width: 3, depth: 1, tileSizeX: 10, tileSizeY: 10);
             Assert.True(section.TryGetTileAtGridPosition(0, 0, out MapTile? start));
@@ -408,8 +430,9 @@ namespace HawkNet.Tests
             Assert.Empty(reachable);
         }
 
+        /// <summary>Verifies that reachability follows hex adjacency.</summary>
         [Fact]
-        public void GetReachableTiles_UsesHexNeighbors()
+        public void GetReachableTilesUsesHexNeighbors()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 3,
@@ -431,8 +454,9 @@ namespace HawkNet.Tests
                 new HexCoord(1, 2));
         }
 
+        /// <summary>Verifies that hex coordinate conversions and neighbors agree.</summary>
         [Fact]
-        public void HexCoord_ProvidesAxialCubeHelpersAndNeighbors()
+        public void HexCoordProvidesAxialCubeHelpersAndNeighbors()
         {
             var coord = new HexCoord(2, -1);
 
@@ -463,8 +487,9 @@ namespace HawkNet.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => coord.Neighbor(6));
         }
 
+        /// <summary>Verifies that placing a section establishes its tiles' world coordinates.</summary>
         [Fact]
-        public void AddSection_StoresPlacementAndCreatesPlacedTileWorldCoordinates()
+        public void AddSectionStoresPlacementAndCreatesPlacedTileWorldCoordinates()
         {
             MapSection section = MapSection.CreateGrid(width: 1, depth: 1, tileSizeX: 5, tileSizeY: 6);
             var region = new MapRegion
@@ -492,8 +517,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, Assert.Single(section.Tiles).WorldX);
         }
 
+        /// <summary>Verifies that section placement preserves its identity and grid coordinates.</summary>
         [Fact]
-        public void AddSection_StoresStablePlacedSectionIdentityAndSectionGridCoordinates()
+        public void AddSectionStoresStablePlacedSectionIdentityAndSectionGridCoordinates()
         {
             MapSection section = MapSection.CreateGrid(width: 1, depth: 1, tileSizeX: 5, tileSizeY: 6);
             var region = new MapRegion
@@ -519,8 +545,9 @@ namespace HawkNet.Tests
             Assert.Equal(102.5f, Assert.Single(placed.Section.Tiles).WorldCenterX);
         }
 
+        /// <summary>Verifies that fractional local origins are preserved when placing a hex section.</summary>
         [Fact]
-        public void AddSection_PreservesHexGridPlacementWithFractionalLocalOrigins()
+        public void AddSectionPreservesHexGridPlacementWithFractionalLocalOrigins()
         {
             MapSection section = MapSection.CreateHexGrid(
                 width: 2,
@@ -547,8 +574,9 @@ namespace HawkNet.Tests
             Assert.Equal(HexOrientation.PointyTop, tile.Orientation);
         }
 
+        /// <summary>Verifies that a map location retains its section, tile, and cached world coordinates.</summary>
         [Fact]
-        public void MapLocation_StoresSectionTileAndCachedWorldCoordinates()
+        public void MapLocationStoresSectionTileAndCachedWorldCoordinates()
         {
             var location = new MapLocation(
                 regionId: "forest",
@@ -573,8 +601,9 @@ namespace HawkNet.Tests
             Assert.Equal(new SimVector2(42.5f, 77.25f), location.WorldPosition);
         }
 
+        /// <summary>Verifies that simulation vectors can supply the coordinates of a map location.</summary>
         [Fact]
-        public void MapLocation_CanBeCreatedFromSimVectors()
+        public void MapLocationCanBeCreatedFromSimVectors()
         {
             var location = new MapLocation(
                 regionId: "forest",
@@ -591,8 +620,9 @@ namespace HawkNet.Tests
             Assert.Equal(77.25f, location.WorldZ);
         }
 
+        /// <summary>Verifies that entity serialization preserves the world ID and location.</summary>
         [Fact]
-        public void Entity_RoundTripsWithWorldUniqueIdAndLocation()
+        public void EntityRoundTripsWithWorldUniqueIdAndLocation()
         {
             var entity = new Entity
             {
@@ -622,8 +652,9 @@ namespace HawkNet.Tests
             Assert.Equal(77.25f, loaded.Location.WorldZ);
         }
 
+        /// <summary>Verifies that interactable serialization preserves attributes and their typed values.</summary>
         [Fact]
-        public void InteractableEntity_RoundTripsAttributesAndTypedValues()
+        public void InteractableEntityRoundTripsAttributesAndTypedValues()
         {
             var entity = new InteractableEntity
             {
@@ -698,8 +729,9 @@ namespace HawkNet.Tests
             Assert.Equal("Old Rubble", textValue);
         }
 
+        /// <summary>Verifies that floating-point vectors retain their components and support vector arithmetic.</summary>
         [Fact]
-        public void SimVector2_StoresValuesAndSupportsMathHelpers()
+        public void SimVector2StoresValuesAndSupportsMathHelpers()
         {
             var vector = new SimVector2(3, 4);
 
@@ -732,8 +764,9 @@ namespace HawkNet.Tests
             Assert.Equal(SimVector2.Zero, SimVector2.Zero.Normalize());
         }
 
+        /// <summary>Verifies that scalar simulation helpers return the expected numeric results.</summary>
         [Fact]
-        public void SimMathf_ProvidesSharedScalarMathHelpers()
+        public void SimMathfProvidesSharedScalarMathHelpers()
         {
             Assert.Equal(1, SimMathf.Clamp(2, -1, 1));
             Assert.Equal(0, SimMathf.Clamp01(-1));
@@ -746,8 +779,9 @@ namespace HawkNet.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => SimMathf.MoveTowards(0, 1, -1));
         }
 
+        /// <summary>Verifies that integer vectors retain their coordinates and support grid arithmetic.</summary>
         [Fact]
-        public void SimIntVector2_StoresValuesAndSupportsGridMathHelpers()
+        public void SimIntVector2StoresValuesAndSupportsGridMathHelpers()
         {
             var vector = new SimIntVector2(3, -4);
 
@@ -768,8 +802,9 @@ namespace HawkNet.Tests
             Assert.True(vector != new SimIntVector2(3, 4));
         }
 
+        /// <summary>Verifies that vector properties agree with the underlying scalar coordinates.</summary>
         [Fact]
-        public void WorldTypes_ExposeVectorConveniencePropertiesWithoutChangingScalarState()
+        public void WorldTypesExposeVectorConveniencePropertiesWithoutChangingScalarState()
         {
             var tile = new MapRectTile
             {
@@ -808,8 +843,9 @@ namespace HawkNet.Tests
             Assert.Equal(new SimVector2(125, 240), placedTile.WorldCenter);
         }
 
+        /// <summary>Verifies that navigators start with the expected movement and rotation settings.</summary>
         [Fact]
-        public void NavigatorEntity_DefaultsToMovementAndRotationTuning()
+        public void NavigatorEntityDefaultsToMovementAndRotationTuning()
         {
             var navigator = new NavigatorEntity
             {
@@ -833,8 +869,9 @@ namespace HawkNet.Tests
             Assert.IsType<LinearNavigatorMovementRuntimeBehavior>(navigator.MovementRuntimeBehavior);
         }
 
+        /// <summary>Verifies that a derived interactable can supply its own behavior.</summary>
         [Fact]
-        public void InteractableEntity_CanBeInherited()
+        public void InteractableEntityCanBeInherited()
         {
             var interactable = new TestInteractableEntity
             {
@@ -847,8 +884,9 @@ namespace HawkNet.Tests
             interactable.Update(deltaTime: 0.25f);
         }
 
+        /// <summary>Verifies that the world updates interactables in order with the elapsed time.</summary>
         [Fact]
-        public void WorldState_UpdateCallsInteractablesWithDeltaTimeInStableOrder()
+        public void WorldStateUpdateCallsInteractablesWithDeltaTimeInStableOrder()
         {
             var updateOrder = new List<string>();
             var first = new TestUpdatingInteractableEntity("first", updateOrder);
@@ -880,8 +918,9 @@ namespace HawkNet.Tests
             Assert.Single(state.Entities);
         }
 
+        /// <summary>Verifies that derived navigators retain interactable attributes.</summary>
         [Fact]
-        public void NavigatorEntity_CanBeInheritedAndUsesInteractableAttributes()
+        public void NavigatorEntityCanBeInheritedAndUsesInteractableAttributes()
         {
             var navigator = new TestNavigatorEntity
             {
@@ -905,8 +944,9 @@ namespace HawkNet.Tests
             Assert.Equal("local", navigator.PlayerTag);
         }
 
+        /// <summary>Verifies that navigator serialization preserves its movement state, attributes, and location.</summary>
         [Fact]
-        public void NavigatorEntity_JsonRoundTripPreservesMovementDataAttributesAndLocation()
+        public void NavigatorEntityJsonRoundTripPreservesMovementDataAttributesAndLocation()
         {
             var navigator = new NavigatorEntity
             {
@@ -966,8 +1006,9 @@ namespace HawkNet.Tests
             Assert.Equal(10, hp);
         }
 
+        /// <summary>Verifies that the world keeps its map, entities, and interactables in distinct collections.</summary>
         [Fact]
-        public void WorldState_OwnsMapAndSeparateEntityCollections()
+        public void WorldStateOwnsMapAndSeparateEntityCollections()
         {
             var map = new WorldMap
             {
@@ -1013,8 +1054,9 @@ namespace HawkNet.Tests
             Assert.Single(state.Interactables);
         }
 
+        /// <summary>Verifies that entity and interactable lookups resolve the expected IDs.</summary>
         [Fact]
-        public void WorldState_TryGetEntityAndInteractableFindsById()
+        public void WorldStateTryGetEntityAndInteractableFindsById()
         {
             WorldState state = CreateWorldStateWithEntities();
             var navigator = new NavigatorEntity
@@ -1039,8 +1081,9 @@ namespace HawkNet.Tests
             Assert.Null(nonNavigator);
         }
 
+        /// <summary>Verifies that tile queries return only the entities and interactables at that location.</summary>
         [Fact]
-        public void WorldState_GetEntitiesAndInteractablesAtReturnsMatchingTileLocations()
+        public void WorldStateGetEntitiesAndInteractablesAtReturnsMatchingTileLocations()
         {
             WorldState state = CreateWorldStateWithEntities();
 
@@ -1063,8 +1106,9 @@ namespace HawkNet.Tests
             Assert.Empty(state.GetInteractablesAt("desert", "forest-0-0", tileGridX: 0, tileGridZ: 0));
         }
 
+        /// <summary>Verifies that occupancy includes both entities and interactables.</summary>
         [Fact]
-        public void WorldState_GetOccupantsAtReturnsEntitiesAndInteractables()
+        public void WorldStateGetOccupantsAtReturnsEntitiesAndInteractables()
         {
             WorldState state = CreateWorldStateWithEntities();
 
@@ -1081,8 +1125,9 @@ namespace HawkNet.Tests
             Assert.False(state.IsTileOccupied("forest", "forest-0-0", tileGridX: 9, tileGridZ: 9));
         }
 
+        /// <summary>Verifies that blocking checks account for terrain, occupants, and missing tiles.</summary>
         [Fact]
-        public void WorldState_IsTileBlockedChecksTerrainOccupantsAndMissingTiles()
+        public void WorldStateIsTileBlockedChecksTerrainOccupantsAndMissingTiles()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
 
@@ -1102,8 +1147,9 @@ namespace HawkNet.Tests
             Assert.True(state.IsTileBlocked("forest", "forest-0-0", tileGridX: 9, tileGridZ: 9));
         }
 
+        /// <summary>Verifies that world paths avoid tiles blocked by entities.</summary>
         [Fact]
-        public void WorldState_TryFindPathRoutesAroundEntityBlockedTiles()
+        public void WorldStateTryFindPathRoutesAroundEntityBlockedTiles()
         {
             WorldState state = CreateWorldStateForPathing();
             PlacedMapSection section = Assert.Single(Assert.Single(state.Map.Regions).Sections);
@@ -1123,8 +1169,9 @@ namespace HawkNet.Tests
                 (section, 2, 0));
         }
 
+        /// <summary>Verifies that an occupied goal blocks world pathfinding.</summary>
         [Fact]
-        public void WorldState_TryFindPathReturnsFalseWhenGoalIsBlockedByOccupant()
+        public void WorldStateTryFindPathReturnsFalseWhenGoalIsBlockedByOccupant()
         {
             WorldState state = CreateWorldStateForPathing();
             PlacedMapSection section = Assert.Single(Assert.Single(state.Map.Regions).Sections);
@@ -1138,8 +1185,9 @@ namespace HawkNet.Tests
             Assert.Empty(path);
         }
 
+        /// <summary>Verifies that reachability excludes occupied tiles while allowing an occupied starting tile.</summary>
         [Fact]
-        public void WorldState_GetReachableTilesExcludesEntityBlockedTilesButAllowsBlockedStart()
+        public void WorldStateGetReachableTilesExcludesEntityBlockedTilesButAllowsBlockedStart()
         {
             WorldState state = CreateWorldStateForPathing();
             PlacedMapSection section = Assert.Single(Assert.Single(state.Map.Regions).Sections);
@@ -1157,8 +1205,9 @@ namespace HawkNet.Tests
                 (section, 1, 1));
         }
 
+        /// <summary>Verifies that range queries find interactables relative to a map location.</summary>
         [Fact]
-        public void WorldState_GetInteractablesInRangeReturnsTargetsFromMapLocation()
+        public void WorldStateGetInteractablesInRangeReturnsTargetsFromMapLocation()
         {
             WorldState state = CreateWorldStateForPathing();
             Assert.True(state.TryCreateInteractable(
@@ -1183,8 +1232,9 @@ namespace HawkNet.Tests
             Assert.Equal(["far", "near"], rangeThree.Select(interactable => interactable.Id).OrderBy(id => id).ToArray());
         }
 
+        /// <summary>Verifies that range queries find interactables relative to an entity.</summary>
         [Fact]
-        public void WorldState_GetInteractablesInRangeReturnsTargetsFromEntityId()
+        public void WorldStateGetInteractablesInRangeReturnsTargetsFromEntityId()
         {
             WorldState state = CreateWorldStateForPathing();
             Assert.True(state.TryCreateEntity(new Entity { Id = "actor" }, "forest", "forest-0-0", tileGridX: 0, tileGridZ: 0));
@@ -1203,8 +1253,9 @@ namespace HawkNet.Tests
             Assert.Empty(state.GetInteractablesInRange("actor", range: -1));
         }
 
+        /// <summary>Verifies that interaction checks consider distance, valid targets, and target attributes.</summary>
         [Fact]
-        public void WorldState_CanInteractChecksRangeValidityAndTargetableAttributes()
+        public void WorldStateCanInteractChecksRangeValidityAndTargetableAttributes()
         {
             WorldState state = CreateWorldStateForPathing();
             Assert.True(state.TryCreateEntity(new Entity { Id = "actor" }, "forest", "forest-0-0", tileGridX: 0, tileGridZ: 0));
@@ -1243,8 +1294,9 @@ namespace HawkNet.Tests
             Assert.False(state.CanInteract("actor", "usable", range: -1));
         }
 
+        /// <summary>Verifies that world serialization preserves the map, entities, and interactable attributes.</summary>
         [Fact]
-        public void WorldState_JsonRoundTripPreservesMapEntitiesAndInteractableAttributes()
+        public void WorldStateJsonRoundTripPreservesMapEntitiesAndInteractableAttributes()
         {
             WorldState state = CreateWorldStateWithEntities();
 
@@ -1277,8 +1329,9 @@ namespace HawkNet.Tests
             Assert.Contains("\"Runtimes\"", json);
         }
 
+        /// <summary>Verifies that saving and loading restores the world state.</summary>
         [Fact]
-        public async Task WorldState_SaveAndLoadAsyncRoundTripsState()
+        public async Task WorldStateSaveAndLoadAsyncRoundTripsState()
         {
             WorldState state = CreateWorldStateWithEntities();
             Assert.True(state.Players.TryRegisterPlayer(new PlayerProfile { Id = 42, DisplayName = "Duncan" }));
@@ -1310,8 +1363,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that creating an entity places it at the tile center.</summary>
         [Fact]
-        public void WorldState_TryCreateEntityAddsValidEntityAndCachesTileCenter()
+        public void WorldStateTryCreateEntityAddsValidEntityAndCachesTileCenter()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var entity = new Entity
@@ -1338,8 +1392,9 @@ namespace HawkNet.Tests
             Assert.Equal(5, created.Location.WorldZ);
         }
 
+        /// <summary>Verifies that invalid IDs, duplicate IDs, and invalid locations prevent entity creation.</summary>
         [Fact]
-        public void WorldState_TryCreateEntityRejectsInvalidIdsDuplicatesAndLocations()
+        public void WorldStateTryCreateEntityRejectsInvalidIdsDuplicatesAndLocations()
         {
             WorldState state = CreateWorldStateWithEntities();
 
@@ -1352,8 +1407,9 @@ namespace HawkNet.Tests
             Assert.Equal(2, state.Entities.Count);
         }
 
+        /// <summary>Verifies that placing an existing entity updates its location.</summary>
         [Fact]
-        public void WorldState_TryPlaceEntityUpdatesExistingStaticEntityLocation()
+        public void WorldStateTryPlaceEntityUpdatesExistingStaticEntityLocation()
         {
             WorldState state = CreateWorldStateWithEntities();
 
@@ -1367,8 +1423,9 @@ namespace HawkNet.Tests
             Assert.False(state.TryPlaceEntity("entity-001", "forest", "missing", tileGridX: 0, tileGridZ: 0));
         }
 
+        /// <summary>Verifies that creating and placing an interactable updates its cached world position.</summary>
         [Fact]
-        public void WorldState_TryCreateAndPlaceInteractableUpdatesCachedWorldPosition()
+        public void WorldStateTryCreateAndPlaceInteractableUpdatesCachedWorldPosition()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var interactable = new InteractableEntity
@@ -1392,8 +1449,9 @@ namespace HawkNet.Tests
             Assert.False(state.TryMoveInteractable("crate", "forest", "forest-0-0", tileGridX: 9, tileGridZ: 9));
         }
 
+        /// <summary>Verifies that a navigator can move through the shared interactable interface.</summary>
         [Fact]
-        public void WorldState_TryMoveInteractableAllowsNavigatorsThroughSharedInteractableList()
+        public void WorldStateTryMoveInteractableAllowsNavigatorsThroughSharedInteractableList()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var navigator = new NavigatorEntity
@@ -1413,8 +1471,9 @@ namespace HawkNet.Tests
             Assert.Equal(new SimVector2(15, 5), navigator.CurrentWorldPosition);
         }
 
+        /// <summary>Verifies that linear movement follows the waypoints to completion.</summary>
         [Fact]
-        public void NavigatorEntity_LinearMovementMovesDirectlyAlongWaypointsAndCompletes()
+        public void NavigatorEntityLinearMovementMovesDirectlyAlongWaypointsAndCompletes()
         {
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
             MapLocation destination = CreateEntityLocation(tileGridX: 1, tileGridZ: 0);
@@ -1451,8 +1510,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, navigator.RotationVelocity);
         }
 
+        /// <summary>Verifies that steering turns toward a lateral target before moving.</summary>
         [Fact]
-        public void NavigatorEntity_SteeringMovementRotatesBeforeMovingForSideTarget()
+        public void NavigatorEntitySteeringMovementRotatesBeforeMovingForSideTarget()
         {
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
             MapLocation destination = CreateEntityLocation(tileGridX: 1, tileGridZ: 0);
@@ -1487,8 +1547,9 @@ namespace HawkNet.Tests
             Assert.Equal(NavigatorMovementStatus.Moving, navigator.PathState.Status);
         }
 
+        /// <summary>Verifies that changing the movement setting replaces the active movement behavior.</summary>
         [Fact]
-        public void NavigatorEntity_SettingMovementBehaviorTypeSwapsRuntimeBehavior()
+        public void NavigatorEntitySettingMovementBehaviorTypeSwapsRuntimeBehavior()
         {
             var navigator = new NavigatorEntity();
 
@@ -1499,8 +1560,9 @@ namespace HawkNet.Tests
             Assert.IsType<SteeringNavigatorMovementRuntimeBehavior>(navigator.MovementRuntimeBehavior);
         }
 
+        /// <summary>Verifies that an empty path fails and canceling preserves the current position.</summary>
         [Fact]
-        public void NavigatorEntity_SetPathFailsEmptyPathAndCancelKeepsCurrentWorldPosition()
+        public void NavigatorEntitySetPathFailsEmptyPathAndCancelKeepsCurrentWorldPosition()
         {
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
             MapLocation destination = CreateEntityLocation(tileGridX: 1, tileGridZ: 0);
@@ -1532,8 +1594,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, navigator.RotationVelocity);
         }
 
+        /// <summary>Verifies that clearing the path restores the idle state.</summary>
         [Fact]
-        public void NavigatorEntity_ClearPathReturnsToIdle()
+        public void NavigatorEntityClearPathReturnsToIdle()
         {
             MapLocation destination = CreateEntityLocation(tileGridX: 1, tileGridZ: 0);
             var navigator = new NavigatorEntity
@@ -1550,8 +1613,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, navigator.RotationVelocity);
         }
 
+        /// <summary>Verifies that navigation publishes movement start, waypoint, completion, and failure events.</summary>
         [Fact]
-        public void NavigatorEntity_DispatchesMoveEventsForStartedWaypointCompletedAndFailed()
+        public void NavigatorEntityDispatchesMoveEventsForStartedWaypointCompletedAndFailed()
         {
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
             MapLocation middle = CreateEntityLocation(tileGridX: 1, tileGridZ: 0);
@@ -1615,8 +1679,9 @@ namespace HawkNet.Tests
             Assert.Equal("Navigator path cannot be empty.", failed.Payload.FailureReason);
         }
 
+        /// <summary>Verifies that a region query returns the current state before another tick.</summary>
         [Fact]
-        public async Task GameOverlord_RunRequestAsyncReturnsRegionStateImmediately()
+        public async Task GameOverlordRunRequestAsyncReturnsRegionStateImmediately()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var crate = new InteractableEntity
@@ -1686,8 +1751,9 @@ namespace HawkNet.Tests
             Assert.Equal(NavigatorMovementStatus.Moving, navigatorState.MovementStatus);
         }
 
+        /// <summary>Verifies that simulation queries can return failure and empty responses.</summary>
         [Fact]
-        public async Task GameOverlord_RunRequestAsyncReturnsFailureAndEmptyResponses()
+        public async Task GameOverlordRunRequestAsyncReturnsFailureAndEmptyResponses()
         {
             var overlord = new GameOverlord(CreateEmptyWorldStateWithMap());
 
@@ -1710,8 +1776,9 @@ namespace HawkNet.Tests
             Assert.Contains("missing", missingRegion.Failure!.Reason, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Verifies that player registration rejects duplicates and supports removal.</summary>
         [Fact]
-        public void PlayerService_RegistersRejectsDuplicatesAndRemovesPlayers()
+        public void PlayerServiceRegistersRejectsDuplicatesAndRemovesPlayers()
         {
             var service = new PlayerService();
             var profile = new PlayerProfile
@@ -1733,8 +1800,9 @@ namespace HawkNet.Tests
             Assert.False(service.TryRemovePlayer(42));
         }
 
+        /// <summary>Verifies that navigator assignments can be looked up in reverse and removed.</summary>
         [Fact]
-        public void PlayerService_AssignsUnassignsAndReverseLooksUpNavigator()
+        public void PlayerServiceAssignsUnassignsAndReverseLooksUpNavigator()
         {
             var service = new PlayerService();
             Assert.True(service.TryRegisterPlayer(new PlayerProfile { Id = 42, DisplayName = "Duncan" }));
@@ -1754,8 +1822,9 @@ namespace HawkNet.Tests
             Assert.False(service.TryUnassignNavigator(42));
         }
 
+        /// <summary>Verifies that assigning a navigator establishes which entity the player controls.</summary>
         [Fact]
-        public void GameOverlord_AssignPlayerNavigatorTracksControlledNavigator()
+        public void GameOverlordAssignPlayerNavigatorTracksControlledNavigator()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var navigator = new NavigatorEntity
@@ -1778,8 +1847,9 @@ namespace HawkNet.Tests
             Assert.False(overlord.UnassignPlayerNavigator(42));
         }
 
+        /// <summary>Verifies that a move request can use the player's assignment without naming a navigator.</summary>
         [Fact]
-        public async Task GameOverlord_MoveCommandUsesAssignedNavigatorWithoutPayloadNavigatorId()
+        public async Task GameOverlordMoveCommandUsesAssignedNavigatorWithoutPayloadNavigatorId()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -1815,8 +1885,9 @@ namespace HawkNet.Tests
             Assert.Equal(42, action.Move.PlayerId);
         }
 
+        /// <summary>Verifies that a supplied navigator ID cannot override the player's assignment.</summary>
         [Fact]
-        public async Task GameOverlord_MoveCommandIgnoresSpoofedNavigatorIdWhenPlayerIsAssigned()
+        public async Task GameOverlordMoveCommandIgnoresSpoofedNavigatorIdWhenPlayerIsAssigned()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -1859,8 +1930,9 @@ namespace HawkNet.Tests
             Assert.Equal("controlled-nav", action.Move!.MoverId);
         }
 
+        /// <summary>Verifies that a move fails when neither an assignment nor a navigator ID is available.</summary>
         [Fact]
-        public async Task GameOverlord_MoveCommandWithoutAssignmentOrNavigatorIdFails()
+        public async Task GameOverlordMoveCommandWithoutAssignmentOrNavigatorIdFails()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var overlord = new GameOverlord(state);
@@ -1887,8 +1959,9 @@ namespace HawkNet.Tests
             Assert.Contains("assigned navigator", action.Move.FailureReason, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Verifies that the next update turns a queued move into a navigator path.</summary>
         [Fact]
-        public async Task GameOverlord_QueuedMoveCommandRunsDuringUpdateAndSetsNavigatorPath()
+        public async Task GameOverlordQueuedMoveCommandRunsDuringUpdateAndSetsNavigatorPath()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -1947,8 +2020,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, action.Tick);
         }
 
+        /// <summary>Verifies that commands enqueued during a world update wait until a later tick.</summary>
         [Fact]
-        public async Task GameOverlord_UpdateAsyncProcessesCommandsCapturedBeforeWorldUpdateOnly()
+        public async Task GameOverlordUpdateAsyncProcessesCommandsCapturedBeforeWorldUpdateOnly()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -1985,8 +2059,9 @@ namespace HawkNet.Tests
             Assert.Equal(1, navigator.PathState.Destination.TileGridX);
         }
 
+        /// <summary>Verifies that an invalid move leaves the navigator path unset.</summary>
         [Fact]
-        public async Task GameOverlord_InvalidMoveCommandDoesNotSetNavigatorPath()
+        public async Task GameOverlordInvalidMoveCommandDoesNotSetNavigatorPath()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -2042,8 +2117,9 @@ namespace HawkNet.Tests
             Assert.Contains("target", secondMove.FailureReason, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Verifies that a malformed move emits a command status action.</summary>
         [Fact]
-        public async Task GameOverlord_MalformedMoveCommandEmitsCommandStatusAction()
+        public async Task GameOverlordMalformedMoveCommandEmitsCommandStatusAction()
         {
             var overlord = new GameOverlord(CreateEmptyWorldStateWithMap());
 
@@ -2067,8 +2143,9 @@ namespace HawkNet.Tests
             Assert.Null(action.Move);
         }
 
+        /// <summary>Verifies that an unsupported command emits a command status action.</summary>
         [Fact]
-        public async Task GameOverlord_UnsupportedCommandTypeEmitsCommandStatusAction()
+        public async Task GameOverlordUnsupportedCommandTypeEmitsCommandStatusAction()
         {
             var overlord = new GameOverlord(CreateEmptyWorldStateWithMap());
             var unsupportedCommandType = (SimCommandType)999;
@@ -2089,8 +2166,9 @@ namespace HawkNet.Tests
             Assert.Contains("unsupported", action.CommandStatus.Reason, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Verifies that moving to the current tile emits a completed movement action.</summary>
         [Fact]
-        public async Task GameOverlord_MoveCommandToCurrentTileEmitsCompletedMoveAction()
+        public async Task GameOverlordMoveCommandToCurrentTileEmitsCompletedMoveAction()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -2128,8 +2206,9 @@ namespace HawkNet.Tests
             Assert.Equal(start.WorldPosition, action.Move.DestinationWorldPosition);
         }
 
+        /// <summary>Verifies that waypoint and completion events produce the corresponding move actions.</summary>
         [Fact]
-        public async Task GameOverlord_DispatchedMoveEventsEmitContinuingAndCompletedMoveActions()
+        public async Task GameOverlordDispatchedMoveEventsEmitContinuingAndCompletedMoveActions()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -2185,8 +2264,9 @@ namespace HawkNet.Tests
             Assert.Equal(new SimVector2(25, 5), completed.Move.DestinationWorldPosition);
         }
 
+        /// <summary>Verifies that a replacement move reports cancellation before starting the new path.</summary>
         [Fact]
-        public async Task GameOverlord_ValidMoveCommandWhileMovingEmitsCanceledThenStarting()
+        public async Task GameOverlordValidMoveCommandWhileMovingEmitsCanceledThenStarting()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -2247,8 +2327,9 @@ namespace HawkNet.Tests
             Assert.Equal(1, navigator.PathState.Destination.TileGridZ);
         }
 
+        /// <summary>Verifies that an invalid replacement move preserves the current path.</summary>
         [Fact]
-        public async Task GameOverlord_InvalidMoveCommandWhileMovingKeepsCurrentPath()
+        public async Task GameOverlordInvalidMoveCommandWhileMovingKeepsCurrentPath()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -2297,8 +2378,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, navigator.PathState.Destination.TileGridZ);
         }
 
+        /// <summary>Verifies that a simulation tick updates the world.</summary>
         [Fact]
-        public async Task GameOverlord_UpdateAsyncCallsWorldUpdate()
+        public async Task GameOverlordUpdateAsyncCallsWorldUpdate()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var updateOrder = new List<string>();
@@ -2314,8 +2396,9 @@ namespace HawkNet.Tests
             Assert.Equal(["updating"], updateOrder);
         }
 
+        /// <summary>Verifies that the tick returns actions emitted while updating the world.</summary>
         [Fact]
-        public async Task GameOverlord_UpdateAsyncReturnsActionsEmittedDuringWorldUpdate()
+        public async Task GameOverlordUpdateAsyncReturnsActionsEmittedDuringWorldUpdate()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var overlord = new GameOverlord(state);
@@ -2355,8 +2438,9 @@ namespace HawkNet.Tests
             Assert.Equal(2, overlord.CurrentTick);
         }
 
+        /// <summary>Verifies that broadcast and region actions retain their emission order.</summary>
         [Fact]
-        public async Task GameOverlord_UpdateAsyncReturnsBroadcastAndRegionActionsInEmissionOrder()
+        public async Task GameOverlordUpdateAsyncReturnsBroadcastAndRegionActionsInEmissionOrder()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
             var overlord = new GameOverlord(state);
@@ -2402,8 +2486,9 @@ namespace HawkNet.Tests
             Assert.Equal(0, actions[1].Tick);
         }
 
+        /// <summary>Verifies that action serialization preserves routing information and payload.</summary>
         [Fact]
-        public void SimAction_JsonRoundTripPreservesRoutingAndPayload()
+        public void SimActionJsonRoundTripPreservesRoutingAndPayload()
         {
             var action = new SimAction
             {
@@ -2435,8 +2520,9 @@ namespace HawkNet.Tests
             Assert.DoesNotContain("\"type\":1", json);
         }
 
+        /// <summary>Verifies that move action serialization preserves movement state.</summary>
         [Fact]
-        public void SimAction_MoveActionJsonRoundTripPreservesMovementState()
+        public void SimActionMoveActionJsonRoundTripPreservesMovementState()
         {
             var action = new SimAction
             {
@@ -2496,8 +2582,9 @@ namespace HawkNet.Tests
             Assert.Contains("\"target\":\"region\"", json);
         }
 
+        /// <summary>Verifies that command status serialization preserves its source and status.</summary>
         [Fact]
-        public void SimAction_CommandStatusJsonRoundTripPreservesSourceAndStatus()
+        public void SimActionCommandStatusJsonRoundTripPreservesSourceAndStatus()
         {
             var action = new SimAction
             {
@@ -2530,8 +2617,9 @@ namespace HawkNet.Tests
             Assert.Contains("\"status\":\"rejected\"", json);
         }
 
+        /// <summary>Verifies that requests, commands, and responses round-trip with string enum values.</summary>
         [Fact]
-        public void SimJson_RoundTripsRequestsCommandsAndResponsesWithStringEnums()
+        public void SimJsonRoundTripsRequestsCommandsAndResponsesWithStringEnums()
         {
             var request = new SimRequest
             {
@@ -2572,8 +2660,9 @@ namespace HawkNet.Tests
             Assert.Contains("\"type\":\"failed\"", responseJson);
         }
 
+        /// <summary>Verifies that simulation JSON accepts case differences in client property names.</summary>
         [Fact]
-        public void SimJson_ReadsCaseInsensitiveClientJson()
+        public void SimJsonReadsCaseInsensitiveClientJson()
         {
             const string json = """
                 {
@@ -2595,8 +2684,9 @@ namespace HawkNet.Tests
             Assert.Equal("player-nav", action.Move.MoverId);
         }
 
+        /// <summary>Verifies that world validation detects duplicate IDs and stale locations.</summary>
         [Fact]
-        public void WorldState_ValidationDetectsDuplicateIdsAndStaleLocations()
+        public void WorldStateValidationDetectsDuplicateIdsAndStaleLocations()
         {
             WorldState state = CreateWorldStateWithEntities();
 
@@ -2634,8 +2724,9 @@ namespace HawkNet.Tests
             Assert.False(state.IsInteractableLocationValid(state.Interactables[0]));
         }
 
+        /// <summary>Verifies that typed attribute lookup matches keys and subtypes without regard to case.</summary>
         [Fact]
-        public void InteractableEntity_TypedAttributeHelpersFindCaseInsensitiveMatches()
+        public void InteractableEntityTypedAttributeHelpersFindCaseInsensitiveMatches()
         {
             var interactable = new InteractableEntity
             {
@@ -2682,8 +2773,9 @@ namespace HawkNet.Tests
             Assert.False(wrongBoolean);
         }
 
+        /// <summary>Verifies that pointy-top tile containment follows the hex outline.</summary>
         [Fact]
-        public void HexPointyTopContainment_UsesHexShapeInsteadOfBroadBounds()
+        public void HexPointyTopContainmentUsesHexShapeInsteadOfBroadBounds()
         {
             var tile = new MapHexTile
             {
@@ -2704,8 +2796,9 @@ namespace HawkNet.Tests
             Assert.False(tile.ContainsWorldPosition(-0.001f, 10f));
         }
 
+        /// <summary>Verifies that flat-top tile containment follows the hex outline.</summary>
         [Fact]
-        public void HexFlatTopContainment_UsesHexShapeInsteadOfBroadBounds()
+        public void HexFlatTopContainmentUsesHexShapeInsteadOfBroadBounds()
         {
             var tile = new MapHexTile
             {
@@ -2726,8 +2819,9 @@ namespace HawkNet.Tests
             Assert.False(tile.ContainsWorldPosition(10f, -0.001f));
         }
 
+        /// <summary>Verifies that map serialization preserves sections, tiles, and attribute order.</summary>
         [Fact]
-        public void JsonRoundTrip_PreservesSectionsTilesAndOrderedAttributes()
+        public void JsonRoundTripPreservesSectionsTilesAndOrderedAttributes()
         {
             MapSection section = MapSection.CreateGrid(width: 1, depth: 1, tileSizeX: 4, tileSizeY: 4);
             MapTile tile = Assert.Single(section.Tiles);
@@ -2792,8 +2886,9 @@ namespace HawkNet.Tests
             Assert.Equal([1, -2, -10], loadedTile.Attributes.Select(attribute => attribute.Amount).ToArray());
         }
 
+        /// <summary>Verifies that hex shape and orientation are stored as JSON strings.</summary>
         [Fact]
-        public void JsonRoundTrip_SerializesHexShapeAndOrientationAsStrings()
+        public void JsonRoundTripSerializesHexShapeAndOrientationAsStrings()
         {
             var map = new WorldMap
             {
@@ -2855,8 +2950,9 @@ namespace HawkNet.Tests
             Assert.Equal(new HexCoord(2, -1), loadedTile.Coordinate);
         }
 
+        /// <summary>Verifies that map JSON includes the current geometry version.</summary>
         [Fact]
-        public void JsonRoundTrip_SerializesCurrentGeometryVersion()
+        public void JsonRoundTripSerializesCurrentGeometryVersion()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0);
 
@@ -2867,8 +2963,9 @@ namespace HawkNet.Tests
             Assert.Equal(WorldMap.CurrentGeometryVersion, loaded.GeometryVersion);
         }
 
+        /// <summary>Verifies that a fractional world position resolves to its section, tile, and grid coordinates.</summary>
         [Fact]
-        public void WorldLookup_FindsSectionTileAndGridPositionFromFloatWorldPosition()
+        public void WorldLookupFindsSectionTileAndGridPositionFromFloatWorldPosition()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 3, depth: 2, tileSizeX: 10, tileSizeY: 20, offsetX: 100, offsetZ: 200);
 
@@ -2892,8 +2989,9 @@ namespace HawkNet.Tests
             Assert.Equal(1, gridPosition.GridZ);
         }
 
+        /// <summary>Verifies that a world position resolves to a stable grid location and tile center.</summary>
         [Fact]
-        public void WorldState_TryWorldToMapLocationReturnsStableGridLocationAndTileCenter()
+        public void WorldStateTryWorldToMapLocationReturnsStableGridLocationAndTileCenter()
         {
             WorldState state = CreateEmptyWorldStateWithMap();
 
@@ -2909,8 +3007,9 @@ namespace HawkNet.Tests
             Assert.Equal(5, location.WorldZ);
         }
 
+        /// <summary>Verifies that location lookup uses tile containment and rejects positions outside tiles.</summary>
         [Fact]
-        public void WorldState_TryWorldToMapLocationUsesTileContainmentAndRejectsMissingPosition()
+        public void WorldStateTryWorldToMapLocationUsesTileContainmentAndRejectsMissingPosition()
         {
             WorldState state = CreateWorldStateWithPointyHexMap();
 
@@ -2925,8 +3024,9 @@ namespace HawkNet.Tests
             Assert.False(state.TryWorldToMapLocation(100f, 100f, out _));
         }
 
+        /// <summary>Verifies that section grid coordinates convert to the tile center.</summary>
         [Fact]
-        public void SectionGridToWorldPosition_ReturnsTileCenter()
+        public void SectionGridToWorldPositionReturnsTileCenter()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 3, depth: 2, tileSizeX: 10, tileSizeY: 20, offsetX: 100, offsetZ: 200);
             PlacedMapSection section = Assert.Single(Assert.Single(map.Regions).Sections);
@@ -2937,8 +3037,9 @@ namespace HawkNet.Tests
             Assert.Equal(230f, position.Z);
         }
 
+        /// <summary>Verifies that world bounds include their minima and exclude their maxima.</summary>
         [Fact]
-        public void WorldLookup_UsesMinInclusiveMaxExclusiveBounds()
+        public void WorldLookupUsesMinInclusiveMaxExclusiveBounds()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 2, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0);
 
@@ -2951,8 +3052,9 @@ namespace HawkNet.Tests
             Assert.False(map.TryGetTileAtWorldPosition(20f, 5f, out _));
         }
 
+        /// <summary>Verifies that overlapping hex bounds are resolved using the actual tile outline.</summary>
         [Fact]
-        public void WorldLookup_UsesHexContainmentWhenBroadBoundsOverlap()
+        public void WorldLookupUsesHexContainmentWhenBroadBoundsOverlap()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -2978,8 +3080,9 @@ namespace HawkNet.Tests
             Assert.Equal(new HexCoord(1, 0), Assert.IsType<MapHexTile>(tile).Coordinate);
         }
 
+        /// <summary>Verifies that a placed tile lookup returns both its tile and its section.</summary>
         [Fact]
-        public void TryGetPlacedTileAtWorldPosition_ReturnsSectionAndTile()
+        public void TryGetPlacedTileAtWorldPositionReturnsSectionAndTile()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 2, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 100, offsetZ: 200);
 
@@ -2992,8 +3095,9 @@ namespace HawkNet.Tests
             Assert.Equal(200, placedTile.Tile.WorldZ);
         }
 
+        /// <summary>Verifies that rectangular neighbors span touching section edges.</summary>
         [Fact]
-        public void GetNeighborTiles_ReturnsPlacedNeighborsAcrossTouchingRectangleSections()
+        public void GetNeighborTilesReturnsPlacedNeighborsAcrossTouchingRectangleSections()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -3020,8 +3124,9 @@ namespace HawkNet.Tests
                 && neighbor.Tile.GridZ == 0);
         }
 
+        /// <summary>Verifies that map paths can cross between touching rectangular sections.</summary>
         [Fact]
-        public void TryFindPath_FindsMapLevelPathAcrossTouchingRectangleSections()
+        public void TryFindPathFindsMapLevelPathAcrossTouchingRectangleSections()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -3047,8 +3152,9 @@ namespace HawkNet.Tests
                 (region.Sections[1], 1, 0));
         }
 
+        /// <summary>Verifies that pathfinding rejects world positions outside the tile map.</summary>
         [Fact]
-        public void TryFindPath_ReturnsFalseWhenWorldPositionsDoNotResolveToTiles()
+        public void TryFindPathReturnsFalseWhenWorldPositionsDoNotResolveToTiles()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0);
 
@@ -3061,8 +3167,9 @@ namespace HawkNet.Tests
             Assert.Empty(path);
         }
 
+        /// <summary>Verifies that reachable tiles can span touching sections.</summary>
         [Fact]
-        public void GetReachableTiles_ReturnsMapLevelTilesAcrossTouchingSections()
+        public void GetReachableTilesReturnsMapLevelTilesAcrossTouchingSections()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -3085,8 +3192,9 @@ namespace HawkNet.Tests
                 (region.Sections[1], 1, 0));
         }
 
+        /// <summary>Verifies that paths across sections avoid blocked tiles.</summary>
         [Fact]
-        public void TryFindPath_SkipsBlockedMapLevelTilesAcrossSections()
+        public void TryFindPathSkipsBlockedMapLevelTilesAcrossSections()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -3114,8 +3222,9 @@ namespace HawkNet.Tests
                 (region.Sections[1], 0, 1));
         }
 
+        /// <summary>Verifies that reachability across sections excludes blocked tiles.</summary>
         [Fact]
-        public void GetReachableTiles_ExcludesBlockedMapLevelTilesAcrossSections()
+        public void GetReachableTilesExcludesBlockedMapLevelTilesAcrossSections()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -3136,8 +3245,9 @@ namespace HawkNet.Tests
             AssertPlacedPath(reachable, (region.Sections[0], 0, 0));
         }
 
+        /// <summary>Verifies that reachability from a placed tile accounts for movement costs.</summary>
         [Fact]
-        public void GetReachableTiles_UsesPlacedTileStartAndMovementCosts()
+        public void GetReachableTilesUsesPlacedTileStartAndMovementCosts()
         {
             var map = new WorldMap();
             var region = new MapRegion
@@ -3164,8 +3274,9 @@ namespace HawkNet.Tests
                 (region.Sections[1], 0, 0));
         }
 
+        /// <summary>Verifies that an unknown start or negative budget yields no reachable tiles.</summary>
         [Fact]
-        public void GetReachableTiles_ReturnsEmptyForMissingWorldStartOrNegativeBudget()
+        public void GetReachableTilesReturnsEmptyForMissingWorldStartOrNegativeBudget()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0);
             MapTile tile = Assert.Single(Assert.Single(Assert.Single(map.Regions).Sections).Section.Tiles);
@@ -3175,8 +3286,9 @@ namespace HawkNet.Tests
             Assert.Empty(map.GetReachableTiles(placedTile, movementBudget: -1));
         }
 
+        /// <summary>Verifies that rectangular tiles retain their concrete type after serialization.</summary>
         [Fact]
-        public void RectangleTileJsonRoundTrip_RestoresConcreteTile()
+        public void RectangleTileJsonRoundTripRestoresConcreteTile()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 20, offsetX: 3, offsetZ: 4);
 
@@ -3190,8 +3302,9 @@ namespace HawkNet.Tests
             Assert.Equal(new MapBounds(3, 4, 13, 24), rectTile.Bounds);
         }
 
+        /// <summary>Verifies that legacy width and depth fields populate the current tile size.</summary>
         [Fact]
-        public void LegacyWidthDepthJson_LoadsIntoSize()
+        public void LegacyWidthDepthJsonLoadsIntoSize()
         {
             const string json = """
             {
@@ -3238,8 +3351,9 @@ namespace HawkNet.Tests
             Assert.Equal(new MapBounds(0, 0, 8, 9), tile.Bounds);
         }
 
+        /// <summary>Verifies that serialization preserves blocking attributes and their effect on movement cost.</summary>
         [Fact]
-        public void JsonRoundTrip_PreservesBlockingAttributesAndMovementCost()
+        public void JsonRoundTripPreservesBlockingAttributesAndMovementCost()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0);
             MapTile tile = Assert.Single(Assert.Single(Assert.Single(map.Regions).Sections).Section.Tiles);
@@ -3252,8 +3366,9 @@ namespace HawkNet.Tests
             Assert.Contains(loadedTile.Attributes, attribute => attribute.ModifierKey == "blocking");
         }
 
+        /// <summary>Verifies that legacy hex shape values restore both shape and orientation.</summary>
         [Fact]
-        public void LegacyHexShapeJson_LoadsShapeAndOrientation()
+        public void LegacyHexShapeJsonLoadsShapeAndOrientation()
         {
             const string json = """
             {
@@ -3321,8 +3436,9 @@ namespace HawkNet.Tests
             Assert.Equal(HexOrientation.FlatTop, flatTile.Orientation);
         }
 
+        /// <summary>Verifies that the reader rejects an unsupported future geometry version.</summary>
         [Fact]
-        public void FutureGeometryVersionJson_IsRejected()
+        public void FutureGeometryVersionJsonIsRejected()
         {
             string json = $$"""
             {
@@ -3335,10 +3451,11 @@ namespace HawkNet.Tests
             Assert.Contains("newer than supported version", exception.Message);
         }
 
+        /// <summary>Verifies that hex tiles retain their concrete type after serialization.</summary>
         [Theory]
         [InlineData(HexOrientation.PointyTop)]
         [InlineData(HexOrientation.FlatTop)]
-        public void HexTileJsonRoundTrip_RestoresConcreteTile(HexOrientation orientation)
+        public void HexTileJsonRoundTripRestoresConcreteTile(HexOrientation orientation)
         {
             var map = new WorldMap();
             var section = new MapSection
@@ -3382,8 +3499,9 @@ namespace HawkNet.Tests
             Assert.Equal(new MapBounds(5, 6, 17, 20), tile.Bounds);
         }
 
+        /// <summary>Verifies that placing a tile preserves its type, shape, and size.</summary>
         [Fact]
-        public void PlacedTiles_PreserveConcreteTypeShapeAndSize()
+        public void PlacedTilesPreserveConcreteTypeShapeAndSize()
         {
             var section = new MapSection
             {
@@ -3444,8 +3562,9 @@ namespace HawkNet.Tests
             Assert.Equal(200, hexTile.WorldZ);
         }
 
+        /// <summary>Verifies that overlapping section placements are rejected.</summary>
         [Fact]
-        public void AddSection_RejectsOverlappingPlacement()
+        public void AddSectionRejectsOverlappingPlacement()
         {
             var region = new MapRegion
             {
@@ -3460,8 +3579,9 @@ namespace HawkNet.Tests
             Assert.Equal(2, region.Sections.Count);
         }
 
+        /// <summary>Verifies that overlapping region bounds are rejected.</summary>
         [Fact]
-        public void AddRegion_RejectsOverlappingRegionBounds()
+        public void AddRegionRejectsOverlappingRegionBounds()
         {
             var map = new WorldMap();
             map.AddRegion(CreateRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0));
@@ -3473,8 +3593,9 @@ namespace HawkNet.Tests
             Assert.Equal(2, map.Regions.Count);
         }
 
+        /// <summary>Verifies that tile selection can be toggled and is excluded from saved JSON.</summary>
         [Fact]
-        public void TileSelection_TogglesAndDoesNotPersistInJson()
+        public void TileSelectionTogglesAndDoesNotPersistInJson()
         {
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 1, depth: 1, tileSizeX: 10, tileSizeY: 10, offsetX: 0, offsetZ: 0);
             MapTile tile = Assert.Single(Assert.Single(Assert.Single(map.Regions).Sections).Section.Tiles);
@@ -3490,8 +3611,9 @@ namespace HawkNet.Tests
             Assert.False(tile.IsSelected);
         }
 
+        /// <summary>Verifies that saving and loading a map preserves its contents.</summary>
         [Fact]
-        public async Task SaveAndLoadAsync_RoundTripsWorldMapFile()
+        public async Task SaveAndLoadAsyncRoundTripsWorldMapFile()
         {
             string path = Path.Combine(Path.GetTempPath(), $"clan-iron-map-{Guid.NewGuid():N}.json");
             WorldMap map = CreateMapWithRegion("forest", "Forest", width: 2, depth: 1, tileSizeX: 3, tileSizeY: 4, offsetX: 11, offsetZ: 12);
@@ -3792,8 +3914,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that restoring world state reconnects the player's navigator for movement.</summary>
         [Fact]
-        public async Task GameOverlord_FromWorldStateJsonRestoresPlayerNavigatorAndProcessesMoveCommand()
+        public async Task GameOverlordFromWorldStateJsonRestoresPlayerNavigatorAndProcessesMoveCommand()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -3833,8 +3956,9 @@ namespace HawkNet.Tests
             Assert.Equal(new SimVector2(25, 5), action.Move.DestinationWorldPosition);
         }
 
+        /// <summary>Verifies that a saved world loads into a usable simulation controller.</summary>
         [Fact]
-        public async Task GameOverlord_LoadWorldStateAsyncReturnsReadyOverlord()
+        public async Task GameOverlordLoadWorldStateAsyncReturnsReadyOverlord()
         {
             WorldState state = CreateWorldStateForPathing();
             MapLocation start = CreateEntityLocation(tileGridX: 0, tileGridZ: 0);
@@ -3869,8 +3993,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that the island fixture loads with the expected map and empty entity state.</summary>
         [Fact]
-        public async Task AuthoredRectIslandWorldState_LoadsExpectedMapOnlySnapshot()
+        public async Task AuthoredRectIslandWorldStateLoadsExpectedMapOnlySnapshot()
         {
             WorldState state = await WorldState.LoadAsync(GetWorldDataPath("test_rect_island_worldstate.json"));
 
@@ -3914,8 +4039,9 @@ namespace HawkNet.Tests
             Assert.Equal(new SimVector2(2.5f, 2.5f), center.WorldPosition);
         }
 
+        /// <summary>Verifies that the island fixture supports pathfinding after loading into the simulation.</summary>
         [Fact]
-        public async Task AuthoredRectIslandWorldState_LoadsIntoOverlordAndSupportsInnerPathing()
+        public async Task AuthoredRectIslandWorldStateLoadsIntoOverlordAndSupportsInnerPathing()
         {
             GameOverlord overlord = await GameOverlord.LoadWorldStateAsync(GetWorldDataPath("test_rect_island_worldstate.json"));
 
@@ -3937,8 +4063,9 @@ namespace HawkNet.Tests
             Assert.Empty(blockedPath);
         }
 
+        /// <summary>Verifies that adding a player creates a navigator at an open spawn point.</summary>
         [Fact]
-        public async Task GameOverlord_TryAddPlayerCreatesNavigatorAtOpenSpawner()
+        public async Task GameOverlordTryAddPlayerCreatesNavigatorAtOpenSpawner()
         {
             GameOverlord overlord = await GameOverlord.LoadWorldStateAsync(GetWorldDataPath("test_rect_island_worldstate.json"));
             var profile = new PlayerProfile { Id = 7, DisplayName = "Scout" };
@@ -3958,8 +4085,9 @@ namespace HawkNet.Tests
             Assert.Same(navigator, assignedNavigator);
         }
 
+        /// <summary>Verifies that a duplicate player or unavailable spawn point leaves the world intact.</summary>
         [Fact]
-        public async Task GameOverlord_TryAddPlayerFailsWithoutMutationForDuplicateOrClosedSpawner()
+        public async Task GameOverlordTryAddPlayerFailsWithoutMutationForDuplicateOrClosedSpawner()
         {
             GameOverlord overlord = await GameOverlord.LoadWorldStateAsync(GetWorldDataPath("test_rect_island_worldstate.json"));
             Assert.True(overlord.TryAddPlayer(new PlayerProfile { Id = 7, DisplayName = "Scout" }, out NavigatorEntity? firstNavigator));
@@ -3984,8 +4112,9 @@ namespace HawkNet.Tests
             Assert.Empty(closedSpawnOverlord.World.Interactables);
         }
 
+        /// <summary>Verifies that removing a player clears runtime state and leaves the navigator in the world.</summary>
         [Fact]
-        public async Task GameOverlord_TryRemovePlayerClearsPlayerRuntimeAndLeavesNavigator()
+        public async Task GameOverlordTryRemovePlayerClearsPlayerRuntimeAndLeavesNavigator()
         {
             GameOverlord overlord = await GameOverlord.LoadWorldStateAsync(GetWorldDataPath("test_rect_island_worldstate.json"));
             Assert.True(overlord.TryAddPlayer(new PlayerProfile { Id = 7, DisplayName = "Scout" }, out NavigatorEntity? navigator));
@@ -3999,8 +4128,9 @@ namespace HawkNet.Tests
             Assert.False(overlord.TryRemovePlayer(7));
         }
 
+        /// <summary>Verifies that a player added to the island fixture can issue a move and receive an action.</summary>
         [Fact]
-        public async Task GameOverlord_LoadedRectIslandCanAddPlayerAndEmitMoveAction()
+        public async Task GameOverlordLoadedRectIslandCanAddPlayerAndEmitMoveAction()
         {
             GameOverlord overlord = await GameOverlord.LoadWorldStateAsync(GetWorldDataPath("test_rect_island_worldstate.json"));
             Assert.True(overlord.TryAddPlayer(new PlayerProfile { Id = 7, DisplayName = "Scout" }, out NavigatorEntity? navigator));
@@ -4059,6 +4189,7 @@ namespace HawkNet.Tests
         {
             private readonly List<string> _updateOrder;
 
+            /// <summary>Creates a test entity that records its update order.</summary>
             public TestUpdatingInteractableEntity(string id, List<string> updateOrder)
             {
                 Id = id;
@@ -4069,6 +4200,7 @@ namespace HawkNet.Tests
 
             public float LastDeltaTime { get; private set; }
 
+            /// <summary>Records the elapsed time and update order for the test.</summary>
             public override void Update(float deltaTime, ISimEventDispatcher events)
             {
                 UpdateCount++;
@@ -4082,6 +4214,7 @@ namespace HawkNet.Tests
             private readonly GameOverlord _overlord;
             private readonly SimCommand _command;
 
+            /// <summary>Creates a test entity that enqueues a command on its first update.</summary>
             public CommandEnqueueingInteractableEntity(string id, GameOverlord overlord, SimCommand command)
             {
                 Id = id;
@@ -4091,6 +4224,7 @@ namespace HawkNet.Tests
 
             public int UpdateCount { get; private set; }
 
+            /// <summary>Enqueues the test command on the first update.</summary>
             public override void Update(float deltaTime)
             {
                 UpdateCount++;
@@ -4105,6 +4239,7 @@ namespace HawkNet.Tests
         {
             public List<SimEvent> Events { get; } = new();
 
+            /// <summary>Records the simulation event for subsequent assertions.</summary>
             public void Dispatch(SimEvent simEvent)
             {
                 Events.Add(simEvent);
@@ -4116,6 +4251,7 @@ namespace HawkNet.Tests
             private readonly GameOverlord _overlord;
             private readonly SimAction _action;
 
+            /// <summary>Creates a test entity that emits an action on its first update.</summary>
             public ActionEmittingInteractableEntity(string id, GameOverlord overlord, SimAction action)
             {
                 Id = id;
@@ -4125,6 +4261,7 @@ namespace HawkNet.Tests
 
             public int UpdateCount { get; private set; }
 
+            /// <summary>Emits the test action on the first update.</summary>
             public override void Update(float deltaTime)
             {
                 UpdateCount++;
@@ -4144,6 +4281,7 @@ namespace HawkNet.Tests
         {
             private readonly List<string> _updateOrder;
 
+            /// <summary>Creates a test entity that records its update order.</summary>
             public TestUpdatingNavigatorEntity(string id, List<string> updateOrder)
             {
                 Id = id;
@@ -4154,6 +4292,7 @@ namespace HawkNet.Tests
 
             public float LastDeltaTime { get; private set; }
 
+            /// <summary>Records the elapsed time and update order for the test.</summary>
             public override void Update(float deltaTime, ISimEventDispatcher events)
             {
                 UpdateCount++;

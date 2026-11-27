@@ -45,6 +45,7 @@ namespace HawkNet.Game.GameState.Lobby
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates the lobby state with its roster, chat, and readiness services.</summary>
 		public ChatLobbyState(
 			IEventDispatcher eventDispatcher,
 			Func<IEnumerable<int>>? getConnectedPlayerIds = null,
@@ -65,6 +66,7 @@ namespace HawkNet.Game.GameState.Lobby
 
 		//---- Public
 		//-----------
+		/// <summary>Activates the state with the supplied entry payload.</summary>
 		public override void Enter(byte[] transitionPayload)
 		{
 			_isActive = true;
@@ -83,6 +85,7 @@ namespace HawkNet.Game.GameState.Lobby
 			_logger.Log("Entered.", nameof(ChatLobbyState));
 		}
 
+		/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 		public override void Update(float deltaTime)
 		{
 			LastDeltaTime = deltaTime;
@@ -90,6 +93,7 @@ namespace HawkNet.Game.GameState.Lobby
 			UpdateCountdown(deltaTime);
 		}
 
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		public override void Exit()
 		{
 			_isActive = false;
@@ -106,6 +110,7 @@ namespace HawkNet.Game.GameState.Lobby
 			_logger.Log("Exited.", nameof(ChatLobbyState));
 		}
 
+		/// <summary>Builds the state entry payload for the specified player.</summary>
 		public byte[] CreatePayloadForPlayer(int playerId, IPayloadCodec codec)
 		{
 			HawkNet.Core.Guard.NotNull(codec);
@@ -483,23 +488,27 @@ namespace HawkNet.Game.GameState.Lobby
 
 		private sealed class DefaultLobbyPlayerIdentityService : IPlayerIdentityService
 		{
+			/// <summary>Returns the player's identity, creating a default identity if needed.</summary>
 			public PlayerIdentity GetOrCreateIdentity(int playerId)
 			{
 				var now = DateTime.UtcNow;
 				return new PlayerIdentity(playerId, GetDisplayName(playerId), now, now);
 			}
 
+			/// <summary>Returns the display name for the specified player.</summary>
 			public string GetDisplayName(int playerId)
 			{
 				return $"Player {playerId}";
 			}
 
+			/// <summary>Returns false because the default identity provider uses fixed display names.</summary>
 			public bool TrySetDisplayName(int playerId, string displayName, out PlayerIdentity identity)
 			{
 				identity = default;
 				return false;
 			}
 
+			/// <summary>Looks up the identity associated with the player ID.</summary>
 			public bool TryGetIdentity(int playerId, out PlayerIdentity identity)
 			{
 				identity = GetOrCreateIdentity(playerId);

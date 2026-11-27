@@ -12,16 +12,18 @@ namespace HawkNet.Tests
 {
 	public class ClanIronSimHawkNetAdapterTests
 	{
+		/// <summary>Verifies that the HawkNet project has no dependency on ClanIronSim.</summary>
 		[Fact]
-		public void HawkNetProject_DoesNotReferenceClanIronSim()
+		public void HawkNetProjectDoesNotReferenceClanIronSim()
 		{
 			string project = File.ReadAllText(Path.Combine(GetRepositoryRoot(), "HawkNet", "HawkNet.csproj"));
 
 			Assert.DoesNotContain("ClanIronSim", project, StringComparison.OrdinalIgnoreCase);
 		}
 
+		/// <summary>Verifies that the match module registers the ClanIron match variant.</summary>
 		[Fact]
-		public void ClanIronSimMatchModule_RegistersClanIronVariant()
+		public void ClanIronSimMatchModuleRegistersClanIronVariant()
 		{
 			var registry = new MatchVariantRegistry();
 			var builder = new TestServerBuilder(registry);
@@ -32,8 +34,9 @@ namespace HawkNet.Tests
 			Assert.IsType<ClanIronSimMatch>(match);
 		}
 
+		/// <summary>Verifies that match initialization loads the world and spawns the connected players.</summary>
 		[Fact]
-		public async Task ClanIronSimMatch_InitializesWorldAndSpawnsConnectedPlayers()
+		public async Task ClanIronSimMatchInitializesWorldAndSpawnsConnectedPlayers()
 		{
 			var context = new TestMatchContext([
 				new MatchPlayer
@@ -66,8 +69,9 @@ namespace HawkNet.Tests
 			Assert.False(match.Overlord.Players.TryGetProfile(8, out _));
 		}
 
+		/// <summary>Verifies that a simulation tick processes a move message and emits its action.</summary>
 		[Fact]
-		public async Task ClanIronSimMatch_ProcessesMoveMessageOnUpdateAndEmitsSimActionMessage()
+		public async Task ClanIronSimMatchProcessesMoveMessageOnUpdateAndEmitsSimActionMessage()
 		{
 			var context = new TestMatchContext([
 				new MatchPlayer
@@ -114,8 +118,9 @@ namespace HawkNet.Tests
 			await match.UnsubscribeAsync();
 		}
 
+		/// <summary>Verifies that a reconnect preserves the player's navigator for subsequent movement.</summary>
 		[Fact]
-		public async Task ClanIronSimMatch_ReconnectKeepsSimPlayerNavigatorForMovement()
+		public async Task ClanIronSimMatchReconnectKeepsSimPlayerNavigatorForMovement()
 		{
 			var context = new TestMatchContext([
 				new MatchPlayer
@@ -161,8 +166,9 @@ namespace HawkNet.Tests
 			await match.UnsubscribeAsync();
 		}
 
+		/// <summary>Verifies that a simulation query returns a response to the requesting player.</summary>
 		[Fact]
-		public async Task ClanIronSimMatch_ProcessesSimRequestAndSendsResponseToPlayer()
+		public async Task ClanIronSimMatchProcessesSimRequestAndSendsResponseToPlayer()
 		{
 			var context = new TestMatchContext([
 				new MatchPlayer
@@ -220,6 +226,7 @@ namespace HawkNet.Tests
 		{
 			private readonly MatchPlayer[] _players;
 
+			/// <summary>Exposes the test players and captures match messages.</summary>
 			public TestMatchContext(MatchPlayer[] players)
 			{
 				_players = players;
@@ -246,16 +253,19 @@ namespace HawkNet.Tests
 			public List<SendPlayerMessageEvent> Sends { get; } = new();
 			public List<BroadcastMessageEvent> Broadcasts { get; } = new();
 
+			/// <summary>Lists the player IDs currently connected to the server.</summary>
 			public IEnumerable<int> GetConnectedPlayerIds()
 			{
 				return _players.Where(player => player.IsConnected).Select(player => player.PlayerId);
 			}
 
+			/// <summary>Completes the simulated transition request immediately.</summary>
 			public Task RequestTransitionAsync(string toStateId, byte[] payload, CancellationToken token = default)
 			{
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Completes the simulated transition request immediately.</summary>
 			public Task CompleteCurrentPhaseAsync(byte[]? payload = null, CancellationToken token = default)
 			{
 				return Task.CompletedTask;
@@ -264,23 +274,27 @@ namespace HawkNet.Tests
 
 		private sealed class TestPlayerIdentityService : IPlayerIdentityService
 		{
+			/// <summary>Returns the player's identity, creating a default identity if needed.</summary>
 			public PlayerIdentity GetOrCreateIdentity(int playerId)
 			{
 				DateTime now = DateTime.UtcNow;
 				return new PlayerIdentity(playerId, GetDisplayName(playerId), now, now);
 			}
 
+			/// <summary>Returns the display name for the specified player.</summary>
 			public string GetDisplayName(int playerId)
 			{
 				return $"Player {playerId}";
 			}
 
+			/// <summary>Attempts to update the player's display name and return the resulting identity.</summary>
 			public bool TrySetDisplayName(int playerId, string displayName, out PlayerIdentity identity)
 			{
 				identity = GetOrCreateIdentity(playerId) with { DisplayName = displayName };
 				return true;
 			}
 
+			/// <summary>Looks up the identity associated with the player ID.</summary>
 			public bool TryGetIdentity(int playerId, out PlayerIdentity identity)
 			{
 				identity = GetOrCreateIdentity(playerId);
@@ -292,6 +306,7 @@ namespace HawkNet.Tests
 		{
 			private readonly MatchVariantRegistry _registry;
 
+			/// <summary>Configures the test builder with its match variant registry.</summary>
 			public TestServerBuilder(MatchVariantRegistry registry)
 			{
 				_registry = registry;
@@ -301,6 +316,7 @@ namespace HawkNet.Tests
 			public IEventDispatcher Events { get; } = new EventDispatcher();
 			public IServiceRegistry Services { get; } = new ServiceRegistry();
 
+			/// <summary>Registers the service instance under the requested service type.</summary>
 			public IHawkNetServerBuilder AddService<TService>(TService service)
 				where TService : class
 			{
@@ -308,6 +324,7 @@ namespace HawkNet.Tests
 				return this;
 			}
 
+			/// <summary>Installs the supplied implementation for the service type.</summary>
 			public IHawkNetServerBuilder ReplaceService<TService>(TService service)
 				where TService : class
 			{
@@ -315,37 +332,44 @@ namespace HawkNet.Tests
 				return this;
 			}
 
+			/// <summary>Returns the test builder without installing a module or state.</summary>
 			public IHawkNetServerBuilder RegisterServiceModule(string id, Func<IHawkNetServerModule> factory, Type[] serviceTypes, params string[] dependencies)
 			{
 				return this;
 			}
 
+			/// <summary>Returns the test builder without installing a module or state.</summary>
 			public IHawkNetServerBuilder RegisterServiceModule(string id, string version, Func<IHawkNetServerModule> factory, Type[] serviceTypes, params string[] dependencies)
 			{
 				return this;
 			}
 
+			/// <summary>Returns the test builder without installing a module or state.</summary>
 			public IHawkNetServerBuilder RegisterGameStateModule(string id, Func<IHawkNetServerModule> factory, string[] gameStateIds, params string[] dependencies)
 			{
 				return this;
 			}
 
+			/// <summary>Returns the test builder without installing a module or state.</summary>
 			public IHawkNetServerBuilder RegisterGameStateModule(string id, string version, Func<IHawkNetServerModule> factory, string[] gameStateIds, params string[] dependencies)
 			{
 				return this;
 			}
 
+			/// <summary>Configures this builder with the supplied module.</summary>
 			public IHawkNetServerBuilder AddModule(IHawkNetServerModule module)
 			{
 				module.Configure(this);
 				return this;
 			}
 
+			/// <summary>Returns the test builder without installing a module or state.</summary>
 			public IHawkNetServerBuilder AddGameState(string id, Func<IHawkNetServerContext, IGameState> factory)
 			{
 				return this;
 			}
 
+			/// <summary>Registers a factory for the named match variant.</summary>
 			public IHawkNetServerBuilder RegisterMatchVariant(string id, Func<IGameMatchContext, IGameMatch> factory)
 			{
 				_registry.Register(id, factory);

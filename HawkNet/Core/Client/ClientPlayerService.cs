@@ -5,6 +5,7 @@
 
 namespace HawkNet.Core.Client
 {
+	/// <summary>Pairs the local player's ID with their display name.</summary>
 	public readonly record struct ClientPlayerData(
 		int PlayerId,
 		string DisplayName);
@@ -37,6 +38,7 @@ namespace HawkNet.Core.Client
 
 		//---- Ctor
 		//---------
+		/// <summary>Starts tracking the local player's connection and reconnection events.</summary>
 		public ClientPlayerService(IEventDispatcher eventDispatcher)
 		{
 			_eventDispatcher = eventDispatcher ?? throw new ArgumentNullException(nameof(eventDispatcher));
@@ -46,6 +48,7 @@ namespace HawkNet.Core.Client
 
 		//---- Public
 		//-----------
+		/// <summary>Updates the local player's name and publishes a name change event.</summary>
 		public async Task ChangeDisplayNameAsync(string displayName, CancellationToken token = default)
 		{
 			string normalizedName = NormalizeDisplayName(displayName);
@@ -67,6 +70,7 @@ namespace HawkNet.Core.Client
 				token);
 		}
 
+		/// <summary>Removes the service's event subscriptions.</summary>
 		public void Dispose()
 		{
 			if(_disposed)
@@ -84,28 +88,33 @@ namespace HawkNet.Core.Client
 			_disposed = true;
 		}
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Marks the service as ready for use.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Ready;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Stops the service and releases its active resources.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			Dispose();
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Disposes the service when it is unregistered.</summary>
 		public void UnregisterServices()
 		{
 			Dispose();

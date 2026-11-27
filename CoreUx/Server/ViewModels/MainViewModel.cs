@@ -16,6 +16,7 @@ public sealed class MainViewModel : ObservableObject
     private object _currentViewModel;
     private ErrorPopupViewModel? _errorPopup;
 
+    /// <summary>Configures the server screens, navigation, and loading transitions.</summary>
     public MainViewModel()
         : this(
             ScreenFlowConfigLoader.LoadOrDefault(),
@@ -24,11 +25,13 @@ public sealed class MainViewModel : ObservableObject
     {
     }
 
+    /// <summary>Configures the server screens, navigation, and loading transitions.</summary>
     public MainViewModel(ScreenFlowConfig flowConfig)
         : this(flowConfig, ServerConfigLoader.LoadOrDefault(), new MockServerLauncher())
     {
     }
 
+    /// <summary>Configures the server screens, navigation, and loading transitions.</summary>
     public MainViewModel(
         ScreenFlowConfig flowConfig,
         GameHostConfig serverConfig,
@@ -42,6 +45,7 @@ public sealed class MainViewModel : ObservableObject
     {
     }
 
+    /// <summary>Configures the server screens, navigation, and loading transitions.</summary>
     public MainViewModel(
         ScreenFlowConfig flowConfig,
         GameHostConfig serverConfig,
@@ -82,6 +86,7 @@ public sealed class MainViewModel : ObservableObject
 
     public event EventHandler? FindLobbyRequested;
 
+    /// <summary>Opens the tool and gives it a callback to return to the home screen.</summary>
     public void OpenTool(ICoreUxTool tool)
     {
         ArgumentNullException.ThrowIfNull(tool);

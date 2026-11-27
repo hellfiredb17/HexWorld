@@ -5,8 +5,9 @@ namespace HawkNet.Tests
 {
 	public class LoadingScreenViewModelTests
 	{
+		/// <summary>Verifies that the loading screen retains its custom text and initially hides an unspecified image.</summary>
 		[Fact]
-		public void Constructor_StoresCustomTextAndDefaultsImageToHidden()
+		public void ConstructorStoresCustomTextAndDefaultsImageToHidden()
 		{
 			var viewModel = new LoadingScreenViewModel(
 				"Loading Match",

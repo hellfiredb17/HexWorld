@@ -16,7 +16,7 @@ namespace ClanIronSim.CoreUx.Client;
 
 public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
 {
-    private const string DefaultRegionId = "rect island";
+    private const string _defaultRegionId = "rect island";
     private readonly HawkNetClient? _client;
     private readonly ILogger _logger;
     private readonly List<IDisposable> _subscriptions = new();
@@ -24,6 +24,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
     private SimWorldState? _staticWorld;
     private bool _disposed;
 
+    /// <summary>Connects the match view to the client's simulation messages.</summary>
     public ClanIronClientMatchRuntime(HawkNetClient? client, ILogger? logger = null)
     {
         _client = client;
@@ -42,6 +43,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
 
     public event EventHandler<WorldEntitySnapshot>? WorldEntityChanged;
 
+    /// <summary>Returns the current match snapshot for the view.</summary>
     public Task<ClientMatchSnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
         try
@@ -56,13 +58,14 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         }
     }
 
+    /// <summary>Requests the current world state for the specified region.</summary>
     public async Task RequestWorldStateAsync(string regionId, CancellationToken token = default)
     {
         try
         {
             ThrowIfDisposed();
             EnsureStaticWorldLoaded();
-            string requestedRegionId = string.IsNullOrWhiteSpace(regionId) ? DefaultRegionId : regionId;
+            string requestedRegionId = string.IsNullOrWhiteSpace(regionId) ? _defaultRegionId : regionId;
             _logger.Log($"Requesting ClanIron world state region='{requestedRegionId}'.", nameof(ClanIronClientMatchRuntime));
             SimRequest request = new()
             {
@@ -84,6 +87,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         }
     }
 
+    /// <summary>Requests movement to the destination in world coordinates.</summary>
     public async Task SendMoveCommandAsync(WorldPoint destination, CancellationToken token = default)
     {
         try
@@ -112,12 +116,14 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         }
     }
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     public Task SendMessageAsync(string message, CancellationToken token = default)
     {
         ThrowIfDisposed();
         return GetClient().ChatService.SendMessageAsync(message, token);
     }
 
+    /// <summary>Sends a game command with its identifier and payload.</summary>
     public Task SendCommandAsync(string commandId, string payloadText, CancellationToken token = default)
     {
         ThrowIfDisposed();
@@ -128,6 +134,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         return GetClient().Services.Get<ClientMatchService>().SendCommandAsync(commandId, payload, token);
     }
 
+    /// <summary>Removes the runtime's client event subscriptions.</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -190,7 +197,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         if (world is null)
         {
             EnsureStaticWorldLoaded();
-            world = CreateWorldSnapshot(DefaultRegionId, Array.Empty<SimInteractableState>());
+            world = CreateWorldSnapshot(_defaultRegionId, Array.Empty<SimInteractableState>());
         }
 
         return new ClientMatchSnapshot

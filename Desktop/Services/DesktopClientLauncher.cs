@@ -7,8 +7,8 @@ namespace HawkNet.Desktop.Services;
 
 public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
 {
-    private static readonly TimeSpan StateEntryTimeout = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan StateEntryPollInterval = TimeSpan.FromMilliseconds(25);
+    private static readonly TimeSpan _stateEntryTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan _stateEntryPollInterval = TimeSpan.FromMilliseconds(25);
     private readonly string _configPath;
     private readonly ILogger _logger;
     private readonly List<IDisposable> _subscriptions = new();
@@ -16,6 +16,7 @@ public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
     private int _stateApplyVersion;
     private bool _isDisconnecting;
 
+    /// <summary>Configures the client launcher with its profile path and logger.</summary>
     public DesktopClientLauncher(string? configPath = null, ILogger? logger = null)
     {
         _configPath = configPath ?? Path.Combine(AppContext.BaseDirectory, "Config", "game-client.json");
@@ -32,6 +33,7 @@ public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
 
     public string? CurrentStateId { get; private set; }
 
+    /// <summary>Connects the client to the configured server.</summary>
     public async Task ConnectAsync(GameClientConfig config, CancellationToken token = default)
     {
         if (_activeClient is not null)
@@ -79,6 +81,7 @@ public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
         }
     }
 
+    /// <summary>Closes the current connection.</summary>
     public async Task DisconnectAsync(CancellationToken token = default)
     {
         if (_activeClient is null)
@@ -282,7 +285,7 @@ public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
         string stateId,
         CancellationToken token)
     {
-        DateTime deadlineUtc = DateTime.UtcNow + StateEntryTimeout;
+        DateTime deadlineUtc = DateTime.UtcNow + _stateEntryTimeout;
         while (!token.IsCancellationRequested && DateTime.UtcNow < deadlineUtc)
         {
             if (string.Equals(client.GameStateManager.ActiveStateId, stateId, StringComparison.OrdinalIgnoreCase))
@@ -290,7 +293,7 @@ public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
                 return;
             }
 
-            await Task.Delay(StateEntryPollInterval, token).ConfigureAwait(false);
+            await Task.Delay(_stateEntryPollInterval, token).ConfigureAwait(false);
         }
     }
 }

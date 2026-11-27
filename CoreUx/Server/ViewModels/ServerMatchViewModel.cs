@@ -28,11 +28,13 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
 	private WorldRegionDescriptor? _selectedRegion;
 	private bool _connectedPlayersOnly;
 
+    /// <summary>Creates the server match view and subscribes to runtime changes.</summary>
     public ServerMatchViewModel()
         : this(new MockServerMatchRuntime())
     {
     }
 
+    /// <summary>Creates the server match view and subscribes to runtime changes.</summary>
     public ServerMatchViewModel(IServerMatchRuntime runtime)
     {
         _runtime = runtime;
@@ -146,13 +148,20 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
 		get => _selectedRegion;
 		set
 		{
-			if (SetProperty(ref _selectedRegion, value) && SelectRegionCommand is AsyncRelayCommand command) command.RaiseCanExecuteChanged();
+			if (SetProperty(ref _selectedRegion, value) && SelectRegionCommand is AsyncRelayCommand command)
+			{
+				command.RaiseCanExecuteChanged();
+			}
 		}
 	}
 	public bool ConnectedPlayersOnly
 	{
 		get => _connectedPlayersOnly;
-		set { if (SetProperty(ref _connectedPlayersOnly, value)) RefreshFilteredPlayers(); }
+		set { if (SetProperty(ref _connectedPlayersOnly, value))
+			{
+				RefreshFilteredPlayers();
+			}
+		}
 	}
 
     public TimeSpan GameTime
@@ -312,6 +321,7 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
         ? string.Empty
         : $"{Distance(World.SelectedEntity.RenderWorldX, World.SelectedEntity.RenderWorldZ, World.SelectedEntity.WorldX, World.SelectedEntity.WorldZ):0.###}";
 
+    /// <summary>Refreshes the displayed match details and players from the payload.</summary>
     public void ApplyPayload(MatchPayload payload)
     {
         VariantId = payload.VariantId;
@@ -324,6 +334,7 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
         OnMatchStatsChanged();
     }
 
+    /// <summary>Updates the current match from the supplied phase change.</summary>
     public void ApplyPhaseChange(MatchPhaseChangeResponse phaseChange)
     {
         ApplyPayload(new MatchPayload
@@ -337,6 +348,7 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
         });
     }
 
+    /// <summary>Refreshes the player list from the supplied roster.</summary>
     public void ApplyPlayers(IEnumerable<MatchPlayer> players)
     {
         Players.Clear();
@@ -351,6 +363,7 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
         OnMatchStatsChanged();
     }
 
+    /// <summary>Replaces the displayed conversation with the supplied entries in timestamp order.</summary>
     public void ApplyChatHistory(IEnumerable<ChatEntry> entries)
     {
         ChatMessages.Clear();
@@ -360,6 +373,7 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Adds a chat entry to the displayed conversation.</summary>
     public void AddChatMessage(ChatEntry entry)
     {
         ChatMessages.Add(new ChatMessageViewModel(
@@ -480,7 +494,11 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
     {
 		_monitor = snapshot.Monitor;
 		Regions.Clear();
-		foreach (WorldRegionDescriptor region in snapshot.Regions) Regions.Add(region);
+		foreach (WorldRegionDescriptor region in snapshot.Regions)
+		{
+			Regions.Add(region);
+		}
+
 		SelectedRegion = Regions.FirstOrDefault(region => string.Equals(region.Id, snapshot.World?.RegionId, StringComparison.OrdinalIgnoreCase)) ?? Regions.FirstOrDefault();
 		OnPropertyChanged(nameof(ServerStateText));
 		OnPropertyChanged(nameof(ServerHealthText));
@@ -519,12 +537,19 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
 	private void AddRuntimeEvent(string message)
 	{
 		RuntimeEvents.Insert(0, $"{DateTime.Now:T}  {message}");
-		while (RuntimeEvents.Count > 100) RuntimeEvents.RemoveAt(RuntimeEvents.Count - 1);
+		while (RuntimeEvents.Count > 100)
+		{
+			RuntimeEvents.RemoveAt(RuntimeEvents.Count - 1);
+		}
 	}
 
 	private async Task SelectRegionAsync(CancellationToken token)
 	{
-		if (SelectedRegion is null) return;
+		if (SelectedRegion is null)
+		{
+			return;
+		}
+
 		await _runtime.SelectRegionAsync(SelectedRegion.Id, token);
 		AddRuntimeEvent($"Viewing region {SelectedRegion.DisplayName}");
 	}
@@ -573,6 +598,7 @@ public sealed class ServerMatchViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedCorrectionErrorText));
     }
 
+    /// <summary>Detaches the view model from runtime updates.</summary>
     public void Dispose()
     {
         _runtime.SnapshotChanged -= OnSnapshotChanged;

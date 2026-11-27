@@ -19,6 +19,7 @@ public sealed class ClientMainViewModel : ObservableObject
     private object _currentViewModel;
     private ErrorPopupViewModel? _errorPopup;
 
+    /// <summary>Initializes client navigation, connection setup, and available tools.</summary>
     public ClientMainViewModel()
         : this(
             new GameClientConfig(),
@@ -29,6 +30,7 @@ public sealed class ClientMainViewModel : ObservableObject
     {
     }
 
+    /// <summary>Initializes client navigation, connection setup, and available tools.</summary>
     public ClientMainViewModel(
         GameClientConfig config,
         IClientLauncher clientLauncher,
@@ -75,6 +77,7 @@ public sealed class ClientMainViewModel : ObservableObject
 
     public event EventHandler? CreateServerRequested;
 
+    /// <summary>Opens the tool and gives it a callback to return to the home screen.</summary>
     public void OpenTool(ICoreUxTool tool)
     {
         ArgumentNullException.ThrowIfNull(tool);

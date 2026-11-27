@@ -19,11 +19,13 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
     private bool _hasLoadedSnapshot;
     private bool _manualMatchStartRequested;
 
+    /// <summary>Creates the lobby view model and subscribes it to runtime updates.</summary>
     public ChatLobbyViewModel()
         : this(new MockChatLobbyRuntime())
     {
     }
 
+    /// <summary>Creates the lobby view model and subscribes it to runtime updates.</summary>
     public ChatLobbyViewModel(IChatLobbyRuntime runtime)
     {
         _runtime = runtime;
@@ -110,6 +112,7 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _countdownText, value);
     }
 
+    /// <summary>Refreshes the player list from the supplied roster.</summary>
     public void ApplyPlayers(IEnumerable<ChatLobbyPlayer> players)
     {
         Members.Clear();
@@ -123,6 +126,7 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
         OnLobbyCountsChanged();
     }
 
+    /// <summary>Replaces the displayed conversation with the supplied entries in timestamp order.</summary>
     public void ApplyChatHistory(IEnumerable<ChatEntry> entries)
     {
         ChatMessages.Clear();
@@ -136,6 +140,7 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Adds a chat entry to the displayed conversation.</summary>
     public void AddChatMessage(ChatEntry entry)
     {
         var message = new ChatMessageViewModel(
@@ -147,6 +152,7 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
         StatusMessage = $"{message.SenderLabel} sent a message.";
     }
 
+    /// <summary>Updates lobby readiness from the supplied player states.</summary>
     public void ApplyReadyState(ChatLobbyReadyStateResponse readyState)
     {
         foreach (ChatLobbyReadyPlayer readyPlayer in readyState.Players)
@@ -161,6 +167,7 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
         OnLobbyCountsChanged();
     }
 
+    /// <summary>Updates the lobby countdown from the supplied status.</summary>
     public void ApplyCountdown(ChatLobbyCountdownResponse? countdown)
     {
         if (countdown is null || countdown.Status == ChatLobbyCountdownStatus.None)
@@ -302,6 +309,7 @@ public sealed class ChatLobbyViewModel : ObservableObject, IDisposable
         MatchStarted?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Detaches the view model from runtime updates.</summary>
     public void Dispose()
     {
         _runtime.SnapshotChanged -= OnSnapshotChanged;

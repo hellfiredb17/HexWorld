@@ -9,8 +9,9 @@ namespace HawkNet.Tests
 {
 	public class ChatLobbyStateTests
 	{
+		/// <summary>Verifies that entering the lobby subscribes to connection changes.</summary>
 		[Fact]
-		public async Task Enter_SubscribesToConnectionEvents()
+		public async Task EnterSubscribesToConnectionEvents()
 		{
 			var dispatcher = new EventDispatcher();
 			using var state = new ChatLobbyState(dispatcher);
@@ -23,8 +24,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new[] { 1, 2 }, state.ConnectedPlayers.OrderBy(id => id));
 		}
 
+		/// <summary>Verifies that entering the lobby loads players already connected.</summary>
 		[Fact]
-		public void Enter_LoadsCurrentConnectedPlayers()
+		public void EnterLoadsCurrentConnectedPlayers()
 		{
 			var dispatcher = new EventDispatcher();
 			using var state = new ChatLobbyState(dispatcher, () => new[] { 3, 5 });
@@ -34,8 +36,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new[] { 3, 5 }, state.ConnectedPlayers.OrderBy(id => id));
 		}
 
+		/// <summary>Verifies that a reconnect restores lobby membership.</summary>
 		[Fact]
-		public async Task Reconnect_AddsPlayerBackToLobby()
+		public async Task ReconnectAddsPlayerBackToLobby()
 		{
 			var dispatcher = new EventDispatcher();
 			using var state = new ChatLobbyState(dispatcher);
@@ -47,8 +50,9 @@ namespace HawkNet.Tests
 			Assert.Contains(4, state.ConnectedPlayers);
 		}
 
+		/// <summary>Verifies that losing or closing a connection removes the player from the lobby.</summary>
 		[Fact]
-		public async Task ConnectionLostAndDisconnected_RemovePlayer()
+		public async Task ConnectionLostAndDisconnectedRemovePlayer()
 		{
 			var dispatcher = new EventDispatcher();
 			using var state = new ChatLobbyState(dispatcher);
@@ -65,8 +69,9 @@ namespace HawkNet.Tests
 			Assert.DoesNotContain(7, state.ConnectedPlayers);
 		}
 
+		/// <summary>Verifies that lobby updates record the tick count and elapsed time.</summary>
 		[Fact]
-		public void Update_TracksTickInformation()
+		public void UpdateTracksTickInformation()
 		{
 			var dispatcher = new EventDispatcher();
 			using var state = new ChatLobbyState(dispatcher);
@@ -77,8 +82,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0.033f, state.LastDeltaTime);
 		}
 
+		/// <summary>Verifies that leaving the lobby clears its state and event subscriptions.</summary>
 		[Fact]
-		public async Task Exit_UnsubscribesAndClearsState()
+		public async Task ExitUnsubscribesAndClearsState()
 		{
 			var dispatcher = new EventDispatcher();
 			using var state = new ChatLobbyState(dispatcher);
@@ -92,8 +98,9 @@ namespace HawkNet.Tests
 			Assert.Empty(state.ConnectedPlayers);
 		}
 
+		/// <summary>Verifies that the lobby receives messages logged by the chat service.</summary>
 		[Fact]
-		public async Task ChatServiceLoggedMessages_AreHandledByLobby()
+		public async Task ChatServiceLoggedMessagesAreHandledByLobby()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, new ChatSettings());
@@ -108,8 +115,9 @@ namespace HawkNet.Tests
 			Assert.Equal("hello lobby", state.LastChatEntry.Value.Message);
 		}
 
+		/// <summary>Verifies that the joining player's payload includes the roster and chat history.</summary>
 		[Fact]
-		public async Task CreatePayloadForPlayer_IncludesPlayersAndChatHistory()
+		public async Task CreatePayloadForPlayerIncludesPlayersAndChatHistory()
 		{
 			var dispatcher = new EventDispatcher();
 			var identityService = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -135,8 +143,9 @@ namespace HawkNet.Tests
 			Assert.Equal("hello lobby", entry.Message);
 		}
 
+		/// <summary>Verifies that a ready request preserves its opaque payload and broadcasts the new state.</summary>
 		[Fact]
-		public async Task ReadyRequest_StoresOpaquePayloadAndBroadcastsReadyState()
+		public async Task ReadyRequestStoresOpaquePayloadAndBroadcastsReadyState()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -176,8 +185,9 @@ namespace HawkNet.Tests
 			Assert.Equal(100f, message.ReadyPercentage);
 		}
 
+		/// <summary>Verifies that changes in player connections broadcast the updated roster.</summary>
 		[Fact]
-		public async Task PlayerConnectionChanges_BroadcastPlayerState()
+		public async Task PlayerConnectionChangesBroadcastPlayerState()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -205,8 +215,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Player 7", player.DisplayName);
 		}
 
+		/// <summary>Verifies that the lobby rounds the readiness threshold up before starting the countdown.</summary>
 		[Fact]
-		public async Task ReadyThreshold_UsesRoundUpAndStartsCountdown()
+		public async Task ReadyThresholdUsesRoundUpAndStartsCountdown()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -249,8 +260,9 @@ namespace HawkNet.Tests
 			Assert.Equal(countdownCount, countdowns.Count);
 		}
 
+		/// <summary>Verifies that readiness dropping below the threshold cancels the countdown.</summary>
 		[Fact]
-		public async Task Countdown_CancelsWhenReadinessDropsBelowThreshold()
+		public async Task CountdownCancelsWhenReadinessDropsBelowThreshold()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -283,8 +295,9 @@ namespace HawkNet.Tests
 			Assert.Contains(countdowns, countdown => countdown.Status == ChatLobbyCountdownStatus.Canceled);
 		}
 
+		/// <summary>Verifies that finishing the countdown requests the configured transition.</summary>
 		[Fact]
-		public async Task CountdownCompletion_RequestsConfiguredTransition()
+		public async Task CountdownCompletionRequestsConfiguredTransition()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -315,8 +328,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, transitionPayload.ReadyPlayerCount);
 		}
 
+		/// <summary>Verifies that the countdown advances using accumulated tick time.</summary>
 		[Fact]
-		public async Task CountdownCompletion_UsesAccumulatedDeltaTime()
+		public async Task CountdownCompletionUsesAccumulatedDeltaTime()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -350,8 +364,9 @@ namespace HawkNet.Tests
 			Assert.Equal("match", transition.Value.ToStateId);
 		}
 
+		/// <summary>Verifies that an invalid ready request is ignored without broadcasting.</summary>
 		[Fact]
-		public async Task InvalidReadyRequest_DoesNotCrashOrBroadcast()
+		public async Task InvalidReadyRequestDoesNotCrashOrBroadcast()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -377,8 +392,9 @@ namespace HawkNet.Tests
 			Assert.False(broadcasted);
 		}
 
+		/// <summary>Verifies that an oversized ready payload is discarded before storage or broadcast.</summary>
 		[Fact]
-		public async Task OversizedReadyPayload_DoesNotStoreOrBroadcast()
+		public async Task OversizedReadyPayloadDoesNotStoreOrBroadcast()
 		{
 			var dispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();

@@ -37,11 +37,13 @@ public sealed class ConnectionSetupViewModel : ObservableObject
     private int _udpMaximumRetries = 6;
     private int _udpAcknowledgementDelayMilliseconds = 20;
 
+    /// <summary>Initializes the connection form and its launch and discovery commands.</summary>
     public ConnectionSetupViewModel()
         : this(new GameClientConfig(), new MockClientLauncher(), new MockClientServerDiscovery())
     {
     }
 
+    /// <summary>Initializes the connection form and its launch and discovery commands.</summary>
     public ConnectionSetupViewModel(
         GameClientConfig config,
         IClientLauncher clientLauncher,
@@ -176,8 +178,11 @@ public sealed class ConnectionSetupViewModel : ObservableObject
 		get => _protocol;
 		set
         {
-            if (SetProperty(ref _protocol, value)) OnPropertyChanged(nameof(IsUdpSelected));
-        }
+            if (SetProperty(ref _protocol, value))
+			{
+				OnPropertyChanged(nameof(IsUdpSelected));
+			}
+		}
 	}
 
     public bool IsUdpSelected => Protocol == TransportProtocol.Udp;
@@ -190,6 +195,7 @@ public sealed class ConnectionSetupViewModel : ObservableObject
     public int UdpMaximumRetries { get => _udpMaximumRetries; set => SetProperty(ref _udpMaximumRetries, value); }
     public int UdpAcknowledgementDelayMilliseconds { get => _udpAcknowledgementDelayMilliseconds; set => SetProperty(ref _udpAcknowledgementDelayMilliseconds, value); }
 
+    /// <summary>Builds a configuration using the values entered in the settings form.</summary>
     public GameClientConfig ToConfig()
     {
         return _sourceConfig with
@@ -355,12 +361,35 @@ public sealed class ConnectionSetupViewModel : ObservableObject
     private static void ValidateConfig(GameClientConfig config)
     {
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(config.Server.Host)) errors.Add("Server host cannot be empty.");
-        if (config.Server.Port is < 1 or > 65535) errors.Add("Server port must be between 1 and 65535.");
-        if (config.Networking.ReceiveBufferSize <= 0) errors.Add("Receive buffer size must be greater than zero.");
-        if (config.Networking.SendBufferSize <= 0) errors.Add("Send buffer size must be greater than zero.");
-        if (config.Networking.HeartbeatIntervalSeconds <= 0) errors.Add("Heartbeat interval must be greater than zero.");
-        errors.AddRange(UdpDeliveryConfiguration.Validate(config.Networking.UdpDelivery));
-        if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
-    }
+        if (string.IsNullOrWhiteSpace(config.Server.Host))
+		{
+			errors.Add("Server host cannot be empty.");
+		}
+
+		if (config.Server.Port is < 1 or > 65535)
+		{
+			errors.Add("Server port must be between 1 and 65535.");
+		}
+
+		if (config.Networking.ReceiveBufferSize <= 0)
+		{
+			errors.Add("Receive buffer size must be greater than zero.");
+		}
+
+		if (config.Networking.SendBufferSize <= 0)
+		{
+			errors.Add("Send buffer size must be greater than zero.");
+		}
+
+		if (config.Networking.HeartbeatIntervalSeconds <= 0)
+		{
+			errors.Add("Heartbeat interval must be greater than zero.");
+		}
+
+		errors.AddRange(UdpDeliveryConfiguration.Validate(config.Networking.UdpDelivery));
+        if (errors.Count > 0)
+		{
+			throw new InvalidOperationException(string.Join(" ", errors));
+		}
+	}
 }

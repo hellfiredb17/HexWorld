@@ -8,6 +8,7 @@ public sealed class NullSimEventDispatcher : ISimEventDispatcher
     {
     }
 
+    /// <summary>Discards the simulation event.</summary>
     public void Dispatch(SimEvent simEvent)
     {
     }

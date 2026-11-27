@@ -10,8 +10,9 @@ namespace HawkNet.Tests
 {
 	public class GameHostStateTests
 	{
+		/// <summary>Verifies that starting the host enters its configured game state.</summary>
 		[Fact]
-		public async Task BeginAsync_EntersConfiguredActiveState()
+		public async Task BeginAsyncEntersConfiguredActiveState()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -43,8 +44,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a custom server module can register a service during construction.</summary>
 		[Fact]
-		public void Create_AllowsCustomServerModuleToRegisterService()
+		public void CreateAllowsCustomServerModuleToRegisterService()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -66,8 +68,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that simulation ticks update the host's active game state.</summary>
 		[Fact]
-		public async Task UpdateLoop_UpdatesActiveState()
+		public async Task UpdateLoopUpdatesActiveState()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port, tickRateHz: 20);
@@ -98,8 +101,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that stopping the host exits and disposes the active state.</summary>
 		[Fact]
-		public async Task StopAsync_ExitsAndDisposesActiveState()
+		public async Task StopAsyncExitsAndDisposesActiveState()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -124,8 +128,9 @@ namespace HawkNet.Tests
 			Assert.Null(host.ActiveGameState);
 		}
 
+		/// <summary>Verifies that a successful transition changes state and publishes completion.</summary>
 		[Fact]
-		public async Task TransitionRequest_TransitionsStateAndDispatchesCompletedEvent()
+		public async Task TransitionRequestTransitionsStateAndDispatchesCompletedEvent()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port, transitionToSecond: true);
@@ -183,8 +188,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a missing transition publishes failure and preserves the active state.</summary>
 		[Fact]
-		public async Task TransitionRequest_MissingTransitionDispatchesFailedEventAndKeepsActiveState()
+		public async Task TransitionRequestMissingTransitionDispatchesFailedEventAndKeepsActiveState()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -232,8 +238,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a state transition sends the change payload to connected players.</summary>
 		[Fact]
-		public async Task TransitionRequest_SendsGameStateChangePayloadToConnectedPlayers()
+		public async Task TransitionRequestSendsGameStateChangePayloadToConnectedPlayers()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port, transitionToSecond: true);
@@ -383,28 +390,33 @@ namespace HawkNet.Tests
 			public float LastDeltaTime { get; private set; }
 			public byte[] EnterPayload { get; private set; } = Array.Empty<byte>();
 
+			/// <summary>Creates a test state attached to the supplied event dispatcher.</summary>
 			public TestState(IEventDispatcher eventDispatcher)
 				: base(eventDispatcher)
 			{
 			}
 
+			/// <summary>Activates the state with the supplied entry payload.</summary>
 			public override void Enter(byte[] transitionPayload)
 			{
 				EnterCalled = true;
 				EnterPayload = transitionPayload;
 			}
 
+			/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 			public override void Update(float deltaTime)
 			{
 				LastDeltaTime = deltaTime;
 				UpdateCount++;
 			}
 
+			/// <summary>Leaves the current state and releases its active state data.</summary>
 			public override void Exit()
 			{
 				ExitCalled = true;
 			}
 
+			/// <summary>Records that the test state was disposed.</summary>
 			public override void Dispose()
 			{
 				DisposeCalled = true;
@@ -414,23 +426,28 @@ namespace HawkNet.Tests
 
 		private sealed class PayloadState : GameState, IGameStatePayloadProvider
 		{
+			/// <summary>Creates a test state attached to the supplied event dispatcher.</summary>
 			public PayloadState(IEventDispatcher eventDispatcher)
 				: base(eventDispatcher)
 			{
 			}
 
+			/// <summary>Completes the test state's entry callback.</summary>
 			public override void Enter(byte[] transitionPayload)
 			{
 			}
 
+			/// <summary>Completes the test state's tick callback.</summary>
 			public override void Update(float deltaTime)
 			{
 			}
 
+			/// <summary>Completes the test state's exit callback.</summary>
 			public override void Exit()
 			{
 			}
 
+			/// <summary>Builds the state entry payload for the specified player.</summary>
 			public byte[] CreatePayloadForPlayer(int playerId, IPayloadCodec codec)
 			{
 				return codec.Encode(new TestStatePayload
@@ -449,12 +466,14 @@ namespace HawkNet.Tests
 
 		private sealed class TestServerModule : IHawkNetServerModule
 		{
+			/// <summary>Registers the module's contributions with the supplied builder.</summary>
 			public void Configure(IHawkNetServerBuilder builder)
 			{
 				builder.AddService(new TestServerService("custom-server"));
 			}
 		}
 
+		/// <summary>Identifies the service instance installed by a test module.</summary>
 		private sealed record TestServerService(string Name);
 	}
 }

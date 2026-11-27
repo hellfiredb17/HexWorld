@@ -4,6 +4,7 @@ using HawkNet.Core.Shared;
 
 namespace HawkNet.Core.Server;
 
+/// <summary>Captures an inbound packet with its player, ordering, state epoch, and arrival time.</summary>
 public readonly record struct InboundServerCommand(
 	long Sequence,
 	long ConnectionSequence,
@@ -13,6 +14,7 @@ public readonly record struct InboundServerCommand(
 	byte[] Payload,
 	DateTime ReceivedAtUtc);
 
+/// <summary>Reports inbox capacity, backlog, admissions, rejections, and queue latency.</summary>
 public readonly record struct ServerInboxMetricsSnapshot(
 	int Depth,
 	int Capacity,
@@ -25,16 +27,21 @@ public readonly record struct ServerInboxMetricsSnapshot(
 public interface IServerInbox
 {
 	ServerInboxMetricsSnapshot Metrics { get; }
+	/// <summary>Adds work to the server inbox if capacity is available.</summary>
 	bool TryEnqueue(InboundServerCommand command);
 }
 
 public interface IServerExecutionScheduler : IServerInbox
 {
+	/// <summary>Returns the next server-wide sequence number.</summary>
 	long NextSequence();
+	/// <summary>Returns the next sequence number for this player's connection.</summary>
 	long NextConnectionSequence(int playerId);
+	/// <summary>Queues work on the server and completes when the work finishes or fails.</summary>
 	Task ScheduleAsync(Func<CancellationToken, Task> work, CancellationToken token = default);
 }
 
+/// <summary>Pairs queued server work with its command and enqueue timestamp.</summary>
 internal sealed record ServerExecutionWorkItem(
 	InboundServerCommand? Command,
 	Func<CancellationToken, Task> Work,
@@ -53,9 +60,14 @@ public sealed class ServerExecutionScheduler : IServerExecutionScheduler
 	private long _lastLatencyTicks;
 	private long _maxLatencyTicks;
 
+	/// <summary>Creates a server inbox with the specified capacity.</summary>
 	public ServerExecutionScheduler(int capacity)
 	{
-		if (capacity <= 0) throw new ArgumentOutOfRangeException(nameof(capacity));
+		if (capacity <= 0)
+		{
+			throw new ArgumentOutOfRangeException(nameof(capacity));
+		}
+
 		_capacity = capacity;
 	}
 
@@ -64,7 +76,11 @@ public sealed class ServerExecutionScheduler : IServerExecutionScheduler
 		get
 		{
 			int depth;
-			lock (_lock) depth = _queue.Count;
+			lock (_lock)
+			{
+				depth = _queue.Count;
+			}
+
 			return new ServerInboxMetricsSnapshot(
 				depth,
 				_capacity,
@@ -76,14 +92,21 @@ public sealed class ServerExecutionScheduler : IServerExecutionScheduler
 		}
 	}
 
+	/// <summary>Returns the next server-wide sequence number.</summary>
 	public long NextSequence() => Interlocked.Increment(ref _sequence);
 
+	/// <summary>Returns the next sequence number for this player's connection.</summary>
 	public long NextConnectionSequence(int playerId) =>
 		_connectionSequences.AddOrUpdate(playerId, 1, (_, current) => current + 1);
 
+	/// <summary>Queues work on the server and completes when the work finishes or fails.</summary>
 	public Task ScheduleAsync(Func<CancellationToken, Task> work, CancellationToken token = default)
 	{
-		if (work is null) throw new ArgumentNullException(nameof(work));
+		if (work is null)
+		{
+			throw new ArgumentNullException(nameof(work));
+		}
+
 		var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 		if (!TryEnqueue(async schedulerToken =>
 		{
@@ -93,11 +116,20 @@ public sealed class ServerExecutionScheduler : IServerExecutionScheduler
 				completion.TrySetResult(true);
 			}
 			catch (Exception exception) { completion.TrySetException(exception); }
-		})) throw new InvalidOperationException("The server command queue is full.");
-		if (token.CanBeCanceled) token.Register(() => completion.TrySetCanceled(token));
+		}))
+		{
+			throw new InvalidOperationException("The server command queue is full.");
+		}
+
+		if (token.CanBeCanceled)
+		{
+			token.Register(() => completion.TrySetCanceled(token));
+		}
+
 		return completion.Task;
 	}
 
+	/// <summary>Adds work to the server inbox if capacity is available.</summary>
 	public bool TryEnqueue(InboundServerCommand command) =>
 		TryEnqueueCore(new ServerExecutionWorkItem(command, _ => Task.CompletedTask, Stopwatch.GetTimestamp()));
 
@@ -134,7 +166,11 @@ public sealed class ServerExecutionScheduler : IServerExecutionScheduler
 			}
 			_queue.Enqueue(item);
 			Interlocked.Increment(ref _accepted);
-			if (_queue.Count > _highWaterMark) _highWaterMark = _queue.Count;
+			if (_queue.Count > _highWaterMark)
+			{
+				_highWaterMark = _queue.Count;
+			}
+
 			return true;
 		}
 	}
@@ -160,7 +196,10 @@ public sealed class ServerExecutionScheduler : IServerExecutionScheduler
 		do
 		{
 			current = Interlocked.Read(ref _maxLatencyTicks);
-			if (ticks <= current) return;
+			if (ticks <= current)
+			{
+				return;
+			}
 		}
 		while (Interlocked.CompareExchange(ref _maxLatencyTicks, ticks, current) != current);
 	}

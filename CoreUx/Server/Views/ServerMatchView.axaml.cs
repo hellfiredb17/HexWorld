@@ -5,6 +5,7 @@ namespace HawkNet.CoreUx.Server.Views;
 
 public partial class ServerMatchView : UserControl
 {
+    /// <summary>Initializes the controls for the server match view.</summary>
     public ServerMatchView()
     {
         InitializeComponent();

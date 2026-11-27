@@ -18,16 +18,24 @@ public sealed partial class OperatorDirectoryView : UserControl
     public event Action? TileCreatorRequested;
     public event Action? FindLobbyRequested;
 
+    /// <summary>Creates the operator sign-in and instance directory view.</summary>
     public OperatorDirectoryView() : this(OperatorBackendFactory.CreateBackend) { }
 
+    /// <summary>Creates the operator sign-in and instance directory view.</summary>
     public OperatorDirectoryView(Func<IOperatorBackend> createBackend)
     {
         InitializeComponent();
         _createBackend = createBackend;
         Loaded += async (_, _) =>
         {
-            if (_session is null) EmailBox.Focus();
-            else await RunAsync(LoadRowsAsync);
+            if (_session is null)
+            {
+                EmailBox.Focus();
+            }
+            else
+            {
+                await RunAsync(LoadRowsAsync);
+            }
         };
     }
 
@@ -92,7 +100,10 @@ public sealed partial class OperatorDirectoryView : UserControl
             Dashboard.IsVisible = true;
             await LoadRowsAsync();
         });
-        if (_session is not null) SignedIn?.Invoke();
+        if (_session is not null)
+        {
+            SignedIn?.Invoke();
+        }
     }
 
     private async Task LoadRowsAsync()

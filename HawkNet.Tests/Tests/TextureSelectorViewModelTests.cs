@@ -7,8 +7,9 @@ namespace HawkNet.Tests;
 
 public sealed class TextureSelectorViewModelTests
 {
+    /// <summary>Verifies that the texture scan filters and sorts materials while keeping the empty choice first.</summary>
     [Fact]
-    public async Task DirectoryScan_FiltersSortsAndKeepsNoneFirst()
+    public async Task DirectoryScanFiltersSortsAndKeepsNoneFirst()
     {
         using var temp = new TemporaryDirectory();
         temp.Touch("zeta.webp");
@@ -27,8 +28,9 @@ public sealed class TextureSelectorViewModelTests
         Assert.Null(adapter.AppliedPaths.Single());
     }
 
+    /// <summary>Verifies that selecting or clearing a material immediately updates its preview.</summary>
     [Fact]
-    public async Task SelectingMaterialAndNone_UpdatesPreviewImmediately()
+    public async Task SelectingMaterialAndNoneUpdatesPreviewImmediately()
     {
         using var temp = new TemporaryDirectory();
         string texturePath = temp.Touch("forest.png");
@@ -45,8 +47,9 @@ public sealed class TextureSelectorViewModelTests
         Assert.Null(viewModel.SelectedTexturePath);
     }
 
+    /// <summary>Verifies that a failed preview restores the previous texture selection.</summary>
     [Fact]
-    public async Task PreviewFailure_RestoresPreviousSelection()
+    public async Task PreviewFailureRestoresPreviousSelection()
     {
         using var temp = new TemporaryDirectory();
         string texturePath = temp.Touch("broken.png");
@@ -62,8 +65,9 @@ public sealed class TextureSelectorViewModelTests
         Assert.Contains("Preview update failed", viewModel.StatusMessage);
     }
 
+    /// <summary>Verifies that a saved relative texture path resolves after loading.</summary>
     [Fact]
-    public async Task SaveAndLoad_RoundTripsRelativeTexturePath()
+    public async Task SaveAndLoadRoundTripsRelativeTexturePath()
     {
         using var temp = new TemporaryDirectory();
         string texturePath = temp.Touch("forest_ground.png");
@@ -94,8 +98,9 @@ public sealed class TextureSelectorViewModelTests
         Assert.True(second.HasFilePath);
     }
 
+    /// <summary>Verifies that malformed material data reports an error and preserves the current state.</summary>
     [Fact]
-    public async Task MalformedDocument_ReportsErrorWithoutReplacingCurrentState()
+    public async Task MalformedDocumentReportsErrorWithoutReplacingCurrentState()
     {
         using var temp = new TemporaryDirectory();
         string malformed = System.IO.Path.Combine(temp.Path, "bad.material");
@@ -111,8 +116,9 @@ public sealed class TextureSelectorViewModelTests
         Assert.Contains("Load failed", viewModel.StatusMessage);
     }
 
+    /// <summary>Verifies that a missing saved texture clears the selection and displays a warning.</summary>
     [Fact]
-    public async Task MissingSavedTexture_SelectsNoneAndReportsWarning()
+    public async Task MissingSavedTextureSelectsNoneAndReportsWarning()
     {
         using var temp = new TemporaryDirectory();
         string materialPath = System.IO.Path.Combine(temp.Path, "missing.material");
@@ -134,8 +140,9 @@ public sealed class TextureSelectorViewModelTests
         Assert.Null(adapter.AppliedPaths.Single());
     }
 
+    /// <summary>Verifies that the close command asks the texture selector to close.</summary>
     [Fact]
-    public void CloseCommand_RaisesCloseRequest()
+    public void CloseCommandRaisesCloseRequest()
     {
         using var viewModel = new TextureSelectorViewModel(new TextureSelectorContext(new RecordingPreviewAdapter()));
         int raised = 0;
@@ -154,6 +161,7 @@ public sealed class TextureSelectorViewModelTests
 
         public string? RejectedPath { get; init; }
 
+        /// <summary>Records the requested preview texture unless the test rejects it.</summary>
         public ValueTask ApplyTextureAsync(string? texturePath, CancellationToken cancellationToken = default)
         {
             if (RejectedPath is not null && string.Equals(RejectedPath, texturePath, StringComparison.OrdinalIgnoreCase))
@@ -168,6 +176,7 @@ public sealed class TextureSelectorViewModelTests
 
     private sealed class TemporaryDirectory : IDisposable
     {
+        /// <summary>Creates an isolated directory for the test's files.</summary>
         public TemporaryDirectory()
         {
             Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"hawknet-texture-selector-{Guid.NewGuid():N}");
@@ -176,6 +185,7 @@ public sealed class TextureSelectorViewModelTests
 
         public string Path { get; }
 
+        /// <summary>Creates a file in the test directory and returns its path.</summary>
         public string Touch(string name)
         {
             string path = System.IO.Path.Combine(Path, name);
@@ -183,6 +193,7 @@ public sealed class TextureSelectorViewModelTests
             return path;
         }
 
+        /// <summary>Removes the test directory and all files created under it.</summary>
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }
 }

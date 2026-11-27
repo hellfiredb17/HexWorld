@@ -16,11 +16,13 @@ namespace HawkNet.Core.Server
 		RateLimit
 	}
 
+	/// <summary>Captures the sample count, mean duration, and maximum duration.</summary>
 	public readonly record struct TimingDiagnosticsSnapshot(
 		long Count,
 		double AverageMilliseconds,
 		double MaxMilliseconds);
 
+	/// <summary>Summarizes chat acceptance, rejections, payload sizes, and processing time.</summary>
 	public readonly record struct ChatDiagnosticsSnapshot(
 		long AcceptedMessages,
 		long EmptyMessagesIgnored,
@@ -31,10 +33,12 @@ namespace HawkNet.Core.Server
 		int MaxPayloadBytes,
 		TimingDiagnosticsSnapshot Processing);
 
+	/// <summary>Associates a disconnect reason with its observed count.</summary>
 	public readonly record struct ConnectionCloseReasonDiagnosticsSnapshot(
 		ConnectionCloseReason Reason,
 		long Count);
 
+	/// <summary>Captures server activity, sessions, traffic, and timing metrics at a point in time.</summary>
 	public readonly record struct ServerDiagnosticsSnapshot(
 		DateTime TimestampUtc,
 		TimeSpan Uptime,
@@ -85,6 +89,7 @@ namespace HawkNet.Core.Server
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates a diagnostics collector backed by the supplied server metric providers.</summary>
 		public ServerDiagnostics(
 			DiagnosticsSettings settings,
 			ILogger? logger = null,
@@ -107,6 +112,7 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Starts periodic diagnostics logging when enabled in the settings.</summary>
 		public Task StartAsync()
 		{
 			if(!_settings.EnableConsoleLogging || _logTask is { IsCompleted: false })
@@ -119,6 +125,7 @@ namespace HawkNet.Core.Server
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Stops periodic diagnostics logging.</summary>
 		public async Task StopAsync()
 		{
 			var logCts = _logCts;
@@ -149,6 +156,7 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Captures current server traffic, connection, and timing statistics.</summary>
 		public ServerDiagnosticsSnapshot GetSnapshot()
 		{
 			long acceptedMessages = Interlocked.Read(ref _acceptedChatMessages);
@@ -180,21 +188,25 @@ namespace HawkNet.Core.Server
 				_getUdpDeliveryMetrics());
 		}
 
+		/// <summary>Records the time spent routing an inbound packet.</summary>
 		public void RecordInboundRoute(TimeSpan duration)
 		{
 			_inboundRouteTiming.Record(duration);
 		}
 
+		/// <summary>Records the duration of an outbound send.</summary>
 		public void RecordOutboundSend(TimeSpan duration)
 		{
 			_outboundSendTiming.Record(duration);
 		}
 
+		/// <summary>Increments the count of failed outbound sends.</summary>
 		public void RecordOutboundSendFailure()
 		{
 			Interlocked.Increment(ref _outboundSendFailures);
 		}
 
+		/// <summary>Records the size and processing time of an accepted chat message.</summary>
 		public void RecordChatAccepted(int payloadBytes, TimeSpan duration)
 		{
 			int safePayloadBytes = Math.Max(0, payloadBytes);
@@ -204,6 +216,7 @@ namespace HawkNet.Core.Server
 			_chatProcessingTiming.Record(duration);
 		}
 
+		/// <summary>Records the rejection reason, size, and processing time of a chat message.</summary>
 		public void RecordChatRejected(ChatDiagnosticsRejectionReason reason, int payloadBytes, TimeSpan duration)
 		{
 			switch(reason)
@@ -222,11 +235,13 @@ namespace HawkNet.Core.Server
 			_chatProcessingTiming.Record(duration);
 		}
 
+		/// <summary>Increments the disconnect count for the supplied reason.</summary>
 		public void RecordDisconnect(ConnectionCloseReason reason)
 		{
 			_disconnectsByReason.AddOrUpdate(reason, 1, (_, count) => count + 1);
 		}
 
+		/// <summary>Increments the count of malformed packet reads.</summary>
 		public void RecordMalformedPacketRead()
 		{
 			Interlocked.Increment(ref _malformedPacketReads);
@@ -286,6 +301,7 @@ namespace HawkNet.Core.Server
 			private long _totalTimestampTicks;
 			private long _maxTimestampTicks;
 
+			/// <summary>Adds the duration to the timing statistics.</summary>
 			public void Record(TimeSpan duration)
 			{
 				long timestampTicks = Math.Max(0, duration.Ticks) * Stopwatch.Frequency / TimeSpan.TicksPerSecond;
@@ -294,6 +310,7 @@ namespace HawkNet.Core.Server
 				UpdateMax(ref _maxTimestampTicks, timestampTicks);
 			}
 
+			/// <summary>Returns the accumulated timing statistics.</summary>
 			public TimingDiagnosticsSnapshot GetSnapshot()
 			{
 				long count = Interlocked.Read(ref _count);

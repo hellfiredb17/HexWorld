@@ -23,6 +23,7 @@ public sealed class MapTilePreviewControl : Control
 
     static MapTilePreviewControl() => AffectsRender<MapTilePreviewControl>(ShapeProperty, OrientationProperty, TileWidthProperty, TileHeightProperty);
 
+    /// <summary>Loads the artwork used to render the tile preview.</summary>
     public MapTilePreviewControl()
     {
         using Stream stream = AssetLoader.Open(new Uri("avares://ClanIronSim.CoreUx/Assets/forest-floor-tile.png"));
@@ -53,6 +54,7 @@ public sealed class MapTilePreviewControl : Control
         InvalidateVisual();
     }
 
+    /// <summary>Draws a preview of the tile with its current dimensions and shape.</summary>
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -65,8 +67,15 @@ public sealed class MapTilePreviewControl : Control
         double gridLeft = centerX - (Math.Floor(centerX / cell) * cell);
         double gridTop = centerY - (Math.Floor(centerY / cell) * cell);
         var gridPen = new Pen(new SolidColorBrush(Color.Parse("#31414C")), 1);
-        for (double x = gridLeft; x <= bounds.Width; x += cell) context.DrawLine(gridPen, new Point(x, 0), new Point(x, bounds.Height));
-        for (double y = gridTop; y <= bounds.Height; y += cell) context.DrawLine(gridPen, new Point(0, y), new Point(bounds.Width, y));
+        for (double x = gridLeft; x <= bounds.Width; x += cell)
+        {
+            context.DrawLine(gridPen, new Point(x, 0), new Point(x, bounds.Height));
+        }
+
+        for (double y = gridTop; y <= bounds.Height; y += cell)
+        {
+            context.DrawLine(gridPen, new Point(0, y), new Point(bounds.Width, y));
+        }
 
         double tileWidth = Math.Clamp(TileWidth * _zoom, .1d, visibleUnits - .2d) * cell;
         double tileHeight = Math.Clamp(TileHeight * _zoom, .1d, visibleUnits - .2d) * cell;
@@ -145,14 +154,22 @@ public sealed class MapTilePreviewControl : Control
 
     private Geometry CreateTileGeometry(Rect rect)
     {
-        if (Shape == MapTileShape.Rectangle) return new RectangleGeometry(rect);
+        if (Shape == MapTileShape.Rectangle)
+        {
+            return new RectangleGeometry(rect);
+        }
+
         Point[] points = Orientation == HexOrientation.PointyTop
             ? new[] { new Point(rect.Center.X, rect.Top), new Point(rect.Right, rect.Top + rect.Height * .25), new Point(rect.Right, rect.Bottom - rect.Height * .25), new Point(rect.Center.X, rect.Bottom), new Point(rect.Left, rect.Bottom - rect.Height * .25), new Point(rect.Left, rect.Top + rect.Height * .25) }
             : new[] { new Point(rect.Left + rect.Width * .25, rect.Top), new Point(rect.Right - rect.Width * .25, rect.Top), new Point(rect.Right, rect.Center.Y), new Point(rect.Right - rect.Width * .25, rect.Bottom), new Point(rect.Left + rect.Width * .25, rect.Bottom), new Point(rect.Left, rect.Center.Y) };
         var geometry = new StreamGeometry();
         using StreamGeometryContext drawing = geometry.Open();
         drawing.BeginFigure(points[0], true);
-        foreach (Point point in points.Skip(1)) drawing.LineTo(point);
+        foreach (Point point in points.Skip(1))
+        {
+            drawing.LineTo(point);
+        }
+
         drawing.EndFigure(true);
         return geometry;
     }

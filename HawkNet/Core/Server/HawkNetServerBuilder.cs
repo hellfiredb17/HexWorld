@@ -11,18 +11,22 @@ namespace HawkNet.Core.Server
 		IEventDispatcher Events { get; }
 		IServiceRegistry Services { get; }
 
+		/// <summary>Registers the service instance under the requested service type.</summary>
 		IHawkNetServerBuilder AddService<TService>(TService service)
 			where TService : class;
 
+		/// <summary>Installs the supplied implementation for the service type.</summary>
 		IHawkNetServerBuilder ReplaceService<TService>(TService service)
 			where TService : class;
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		IHawkNetServerBuilder RegisterServiceModule(
 			string id,
 			Func<IHawkNetServerModule> factory,
 			Type[] serviceTypes,
 			params string[] dependencies);
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		IHawkNetServerBuilder RegisterServiceModule(
 			string id,
 			string version,
@@ -30,12 +34,14 @@ namespace HawkNet.Core.Server
 			Type[] serviceTypes,
 			params string[] dependencies);
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		IHawkNetServerBuilder RegisterGameStateModule(
 			string id,
 			Func<IHawkNetServerModule> factory,
 			string[] gameStateIds,
 			params string[] dependencies);
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		IHawkNetServerBuilder RegisterGameStateModule(
 			string id,
 			string version,
@@ -43,12 +49,17 @@ namespace HawkNet.Core.Server
 			string[] gameStateIds,
 			params string[] dependencies);
 
+		/// <summary>Configures this builder with the supplied module.</summary>
 		IHawkNetServerBuilder AddModule(IHawkNetServerModule module);
+		/// <summary>Registers a factory for the named game state.</summary>
 		IHawkNetServerBuilder AddGameState(string id, Func<IHawkNetServerContext, IGameState> factory);
+		/// <summary>Registers a factory for the named match variant.</summary>
 		IHawkNetServerBuilder RegisterMatchVariant(string id, Func<IGameMatchContext, IGameMatch> factory);
+		/// <summary>Returns module options for the named section, using the supplied defaults if the section is absent.</summary>
 		TOptions GetOptions<TOptions>(string sectionId, TOptions defaults) where TOptions : class => defaults;
 	}
 
+	/// <summary>Describes a versioned service module, its factory, service types, and dependencies.</summary>
 	public sealed record HawkNetServerServiceModuleDescriptor(
 		string Id,
 		string Version,
@@ -56,6 +67,7 @@ namespace HawkNet.Core.Server
 		Type[] ServiceTypes,
 		string[] Dependencies);
 
+	/// <summary>Describes a versioned game state module, its factory, state IDs, and dependencies.</summary>
 	public sealed record HawkNetServerGameStateModuleDescriptor(
 		string Id,
 		string Version,
@@ -65,6 +77,7 @@ namespace HawkNet.Core.Server
 
 	public interface IHawkNetServerModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		void Configure(IHawkNetServerBuilder builder);
 	}
 
@@ -77,9 +90,12 @@ namespace HawkNet.Core.Server
 		IPlayerIdentityService? PlayerIdentityService { get; }
 		ChatService? ChatService { get; }
 		IServiceRegistry Services { get; }
+		/// <summary>Returns the registered service of the requested type or throws if it is missing.</summary>
 		T GetRequired<T>() where T : class => Services.Get<T>();
+		/// <summary>Returns true and supplies the registered service if its type is available.</summary>
 		bool TryGet<T>(out T service) where T : class => Services.TryGet(out service);
 
+		/// <summary>Lists the player IDs currently connected to the server.</summary>
 		IEnumerable<int> GetConnectedPlayerIds();
 	}
 
@@ -96,6 +112,7 @@ namespace HawkNet.Core.Server
 		private readonly MatchVariantRegistry _matchVariants = new();
 		private readonly ConfigService _configService;
 
+		/// <summary>Prepares the server service and game state registries for configuration.</summary>
 		public HawkNetServerBuilder(
 			GameHostConfig config,
 			IEventDispatcher events,
@@ -134,6 +151,7 @@ namespace HawkNet.Core.Server
 				})
 				.ToArray();
 
+		/// <summary>Registers the service instance under the requested service type.</summary>
 		public IHawkNetServerBuilder AddService<TService>(TService service)
 			where TService : class
 		{
@@ -146,6 +164,7 @@ namespace HawkNet.Core.Server
 			return this;
 		}
 
+		/// <summary>Installs the supplied implementation for the service type.</summary>
 		public IHawkNetServerBuilder ReplaceService<TService>(TService service)
 			where TService : class
 		{
@@ -154,6 +173,7 @@ namespace HawkNet.Core.Server
 			return this;
 		}
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		public IHawkNetServerBuilder RegisterServiceModule(
 			string id,
 			Func<IHawkNetServerModule> factory,
@@ -163,6 +183,7 @@ namespace HawkNet.Core.Server
 			return RegisterServiceModule(id, HandshakeProtocol.CurrentModuleVersion, factory, serviceTypes, dependencies);
 		}
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		public IHawkNetServerBuilder RegisterServiceModule(
 			string id,
 			string version,
@@ -190,6 +211,7 @@ namespace HawkNet.Core.Server
 			return this;
 		}
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		public IHawkNetServerBuilder RegisterGameStateModule(
 			string id,
 			Func<IHawkNetServerModule> factory,
@@ -199,6 +221,7 @@ namespace HawkNet.Core.Server
 			return RegisterGameStateModule(id, HandshakeProtocol.CurrentModuleVersion, factory, gameStateIds, dependencies);
 		}
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		public IHawkNetServerBuilder RegisterGameStateModule(
 			string id,
 			string version,
@@ -226,6 +249,7 @@ namespace HawkNet.Core.Server
 			return this;
 		}
 
+		/// <summary>Configures this builder with the supplied module.</summary>
 		public IHawkNetServerBuilder AddModule(IHawkNetServerModule module)
 		{
 			HawkNet.Core.Guard.NotNull(module);
@@ -233,6 +257,7 @@ namespace HawkNet.Core.Server
 			return this;
 		}
 
+		/// <summary>Registers a factory for the named game state.</summary>
 		public IHawkNetServerBuilder AddGameState(string id, Func<IHawkNetServerContext, IGameState> factory)
 		{
 			if(string.IsNullOrWhiteSpace(id))
@@ -245,15 +270,21 @@ namespace HawkNet.Core.Server
 			return this;
 		}
 
+		/// <summary>Registers a factory for the named match variant.</summary>
 		public IHawkNetServerBuilder RegisterMatchVariant(string id, Func<IGameMatchContext, IGameMatch> factory)
 		{
 			_matchVariants.Register(id, factory);
 			return this;
 		}
 
+		/// <summary>Returns module options for the named section, using the supplied defaults if the section is absent.</summary>
 		public TOptions GetOptions<TOptions>(string sectionId, TOptions defaults) where TOptions : class
 		{
-			if (string.IsNullOrWhiteSpace(sectionId)) throw new ArgumentException("Options section id cannot be empty.", nameof(sectionId));
+			if (string.IsNullOrWhiteSpace(sectionId))
+			{
+				throw new ArgumentException("Options section id cannot be empty.", nameof(sectionId));
+			}
+
 			TOptions options = defaults;
 			if (Config.ModuleOptions.TryGetValue(sectionId.Trim(), out JsonElement element))
 			{
@@ -265,6 +296,7 @@ namespace HawkNet.Core.Server
 			return options;
 		}
 
+		/// <summary>Validates and activates the modules selected in the server configuration.</summary>
 		public void EnableConfiguredModules()
 		{
 			string[] serviceModuleIds = NormalizeModuleIds(Config.Modules.Services);
@@ -309,16 +341,31 @@ namespace HawkNet.Core.Server
 
 			void Visit(string id)
 			{
-				if (visited.Contains(id)) return;
+				if (visited.Contains(id))
+				{
+					return;
+				}
+
 				if (!visiting.Add(id))
+				{
 					throw new InvalidOperationException($"Module dependency cycle detected at '{id}'.");
-				foreach (string dependency in dependencies(id).Where(configuredSet.Contains)) Visit(dependency);
+				}
+
+				foreach (string dependency in dependencies(id).Where(configuredSet.Contains))
+				{
+					Visit(dependency);
+				}
+
 				visiting.Remove(id);
 				visited.Add(id);
 				result.Add(id);
 			}
 
-			foreach (string id in configured) Visit(id);
+			foreach (string id in configured)
+			{
+				Visit(id);
+			}
+
 			return result;
 		}
 
@@ -452,6 +499,7 @@ namespace HawkNet.Core.Server
 	{
 		private readonly Func<IEnumerable<int>> _connectedPlayers;
 
+		/// <summary>Exposes server events, services, logging, and the connected player roster to modules.</summary>
 		public HawkNetServerContext(
 			IEventDispatcher events,
 			ILogger logger,
@@ -471,31 +519,38 @@ namespace HawkNet.Core.Server
 		public IPlayerIdentityService? PlayerIdentityService => Services.TryGet<IPlayerIdentityService>(out var value) ? value : null;
 		public ChatService? ChatService => Services.TryGet<ChatService>(out var value) ? value : null;
 		public IServiceRegistry Services { get; }
+		/// <summary>Returns the registered service of the requested type or throws if it is missing.</summary>
 		public T GetRequired<T>() where T : class => Services.Get<T>();
+		/// <summary>Returns true and supplies the registered service if its type is available.</summary>
 		public bool TryGet<T>(out T service) where T : class => Services.TryGet(out service);
 
+		/// <summary>Lists the player IDs currently connected to the server.</summary>
 		public IEnumerable<int> GetConnectedPlayerIds()
 		{
 			return _connectedPlayers();
 		}
 	}
 
+	/// <summary>Associates a game state ID with its factory.</summary>
 	internal readonly record struct ServerGameStateRegistration(
 		string Id,
 		Func<IHawkNetServerContext, IGameState> Factory);
 
 	public static class HawkNetServer
 	{
+		/// <summary>Builds a game host with the configured services and game states.</summary>
 		public static GameHost Create(Action<IHawkNetServerBuilder> configure)
 		{
 			return Create("Config/game-server.json", configure);
 		}
 
+		/// <summary>Builds a game host with the configured services and game states.</summary>
 		public static GameHost Create(string configPath, Action<IHawkNetServerBuilder>? configure = null)
 		{
 			return new GameHost(configPath, configure);
 		}
 
+		/// <summary>Builds a game host with the configured services and game states.</summary>
 		public static GameHost Create(GameHostConfig config, Action<IHawkNetServerBuilder>? configure = null)
 		{
 			return new GameHost(config, configure);
@@ -557,6 +612,7 @@ namespace HawkNet.Core.Server
 		private readonly MatchVariantRegistry _matchVariants;
 		private readonly ILogger _logger;
 
+		/// <summary>Bundles the host's core services for registration.</summary>
 		public ServerCoreModule(
 			ConfigService configService,
 			EventDispatcher eventDispatcher,
@@ -575,6 +631,7 @@ namespace HawkNet.Core.Server
 			_logger = logger;
 		}
 
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetServerBuilder builder)
 		{
 			builder
@@ -593,6 +650,7 @@ namespace HawkNet.Core.Server
 
 	internal sealed class ServerPlayerIdentityModule : IHawkNetServerModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetServerBuilder builder)
 		{
 			var playerIdentityService = new PlayerIdentityService(
@@ -608,6 +666,7 @@ namespace HawkNet.Core.Server
 
 	internal sealed class ServerDiagnosticsModule : IHawkNetServerModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetServerBuilder builder)
 		{
 			var diagnostics = new ServerDiagnostics(
@@ -626,6 +685,7 @@ namespace HawkNet.Core.Server
 
 	internal sealed class ServerChatServiceModule : IHawkNetServerModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetServerBuilder builder)
 		{
 			builder.Services.TryGet<ServerDiagnostics>(out var diagnostics);
@@ -643,6 +703,7 @@ namespace HawkNet.Core.Server
 
 	internal sealed class ServerChatLobbyModule : IHawkNetServerModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetServerBuilder builder)
 		{
 			builder.AddGameState("chat_lobby", context =>
@@ -659,6 +720,7 @@ namespace HawkNet.Core.Server
 
 	internal sealed class ServerMatchModule : IHawkNetServerModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetServerBuilder builder)
 		{
 			builder.AddGameState("match", context =>

@@ -11,6 +11,7 @@ public sealed class DesktopClientChatLobbyRuntime : IClientChatLobbyRuntime
     private readonly List<IDisposable> _subscriptions = new();
     private bool _disposed;
 
+    /// <summary>Connects the desktop lobby to the client's event stream.</summary>
     public DesktopClientChatLobbyRuntime(HawkNetClient? client)
     {
         _client = client;
@@ -25,26 +26,31 @@ public sealed class DesktopClientChatLobbyRuntime : IClientChatLobbyRuntime
 
     public event EventHandler<ChatLobbyCountdownResponse>? CountdownChanged;
 
+    /// <summary>Returns the current lobby roster, chat history, and readiness snapshot.</summary>
     public Task<ClientChatLobbySnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
         return Task.FromResult(CreateSnapshot());
     }
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     public Task SendMessageAsync(string message, CancellationToken token = default)
     {
         return GetLobby().SendChatMessageAsync(message, token);
     }
 
+    /// <summary>Requests a new display name for the local player.</summary>
     public Task ChangeDisplayNameAsync(string displayName, CancellationToken token = default)
     {
         return GetLobby().ChangeDisplayNameAsync(displayName, token);
     }
 
+    /// <summary>Sends the local player's ready status to the lobby.</summary>
     public Task SetReadyAsync(bool isReady, CancellationToken token = default)
     {
         return GetLobby().SetReadyAsync(isReady, Array.Empty<byte>(), token);
     }
 
+    /// <summary>Removes the runtime's client event subscriptions.</summary>
     public void Dispose()
     {
         if (_disposed)

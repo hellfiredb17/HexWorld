@@ -7,6 +7,7 @@ public sealed partial class LayerSelectionWindow : Window
     private LayerSelectionView? _selector;
     private bool _closeCommitted;
 
+    /// <summary>Initializes the controls for the layer selection window.</summary>
     public LayerSelectionWindow()
     {
         InitializeComponent();
@@ -14,12 +15,14 @@ public sealed partial class LayerSelectionWindow : Window
         Closed += OnClosed;
     }
 
+    /// <summary>Opens the layer selection window with the supplied editing context.</summary>
     public LayerSelectionWindow(LayerSelectionContext context) : this() => Initialize(context);
 
     public LayerSelectionDefinition? CurrentLayer => _selector?.CurrentLayer;
 
     public event EventHandler<LayerUpdatedEventArgs>? Updated;
 
+    /// <summary>Binds the view to the supplied editing context.</summary>
     public void Initialize(LayerSelectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

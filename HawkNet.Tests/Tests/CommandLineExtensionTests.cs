@@ -11,8 +11,9 @@ namespace HawkNet.Tests;
 
 public sealed class CommandLineExtensionTests
 {
+    /// <summary>Verifies that extensions and commands are returned in a deterministic order.</summary>
     [Fact]
-    public void ExtensionsAndCommands_AreDeterministicallyOrdered()
+    public void ExtensionsAndCommandsAreDeterministicallyOrdered()
     {
         var later = new FakeExtension("later", 20, new FakeCommand("z", 20));
         var earlier = new FakeExtension("earlier", 10, new FakeCommand("a", 10));
@@ -24,16 +25,18 @@ public sealed class CommandLineExtensionTests
         Assert.Equal(["a", "z"], commands.Values.Select(command => command.Name));
     }
 
+    /// <summary>Verifies that duplicate extension IDs and command names are rejected.</summary>
     [Fact]
-    public void DuplicateExtensionAndCommandIds_AreRejected()
+    public void DuplicateExtensionAndCommandIdsAreRejected()
     {
         Assert.Throws<InvalidOperationException>(() => CliExtensionRegistry.Resolve([new FakeExtension("same", 1), new FakeExtension("SAME", 2)]));
         var extensions = CliExtensionRegistry.Resolve([new FakeExtension("one", 1, new FakeCommand("same", 1)), new FakeExtension("two", 2, new FakeCommand("SAME", 2))]);
         Assert.Throws<InvalidOperationException>(() => CliExtensionRegistry.ResolveCommands([], extensions));
     }
 
+    /// <summary>Verifies that an unknown game message uses the generic display fallback.</summary>
     [Fact]
-    public void UnknownGameMessage_UsesGenericFallback()
+    public void UnknownGameMessageUsesGenericFallback()
     {
         string output = ClientCliRunner.FormatGameMessage(
             new ClientGameStateMessageReceivedEvent("custom.event", [1, 2, 3]),
@@ -42,8 +45,9 @@ public sealed class CommandLineExtensionTests
         Assert.Equal("[game] message id=custom.event bytes=3", output);
     }
 
+    /// <summary>Verifies that the ClanIron extension supplies its move command and message inspector.</summary>
     [Fact]
-    public void ClanIronExtension_ContributesMoveCommandAndInspector()
+    public void ClanIronExtensionContributesMoveCommandAndInspector()
     {
         var extension = new ClanIronCliExtension();
 
@@ -52,8 +56,9 @@ public sealed class CommandLineExtensionTests
         Assert.IsType<ClanIronGameMessageInspector>(Assert.Single(extension.CreateMessageInspectors()));
     }
 
+    /// <summary>Verifies that the move command encodes the expected game message.</summary>
     [Fact]
-    public void ClanIronMoveCommand_SerializesExpectedGameMessage()
+    public void ClanIronMoveCommandSerializesExpectedGameMessage()
     {
         var codec = new JsonPayloadCodec();
 
@@ -69,8 +74,9 @@ public sealed class CommandLineExtensionTests
         Assert.Equal(-3f, command.PlayerMoveToWorldPosition?.WorldPosition.Z);
     }
 
+    /// <summary>Verifies that the ClanIron inspector formats a recognized game response.</summary>
     [Fact]
-    public void ClanIronInspector_FormatsKnownResponse()
+    public void ClanIronInspectorFormatsKnownResponse()
     {
         var response = SimResponse.Empty();
         var gameEvent = new ClientGameStateMessageReceivedEvent(
@@ -83,19 +89,23 @@ public sealed class CommandLineExtensionTests
         Assert.Contains("response type=SimEmpty", message);
     }
 
+    /// <summary>Supplies ordered commands for CLI extension tests.</summary>
     private sealed class FakeExtension(string id, int order, params IClientConsoleCommand[] commands) : IHawkNetCliExtension
     {
         public string Id { get; } = id;
         public int Order { get; } = order;
+        /// <summary>Returns the commands this extension adds to the client console.</summary>
         public IEnumerable<IClientConsoleCommand> CreateClientCommands() => commands;
     }
 
+    /// <summary>Defines a named command with a predictable sort order for tests.</summary>
     private sealed class FakeCommand(string name, int order) : IClientConsoleCommand
     {
         public string Name { get; } = name;
         public string Usage => Name;
         public string Description => Name;
         public int Order { get; } = order;
+        /// <summary>Completes the test command immediately.</summary>
         public Task ExecuteAsync(ClientConsoleContext context, string arguments, CancellationToken token) => Task.CompletedTask;
     }
 }

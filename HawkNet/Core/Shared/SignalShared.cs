@@ -100,6 +100,7 @@ namespace HawkNet.Core.Shared
 			return total;
 		}
 
+		/// <summary>Reads into the buffer until the requested byte count is reached or the read ends.</summary>
 		public static async Task<int> ReadExactAsync(Stream stream, byte[] buffer, int offset, int count, CancellationToken token)
 		{
 			int total = 0;
@@ -163,6 +164,7 @@ namespace HawkNet.Core.Shared
 			};
 		}
 
+		/// <summary>Reads one length-prefixed packet and returns its header, payload, or failure details.</summary>
 		public static async Task<ReadNetworkPacketResult> ReadNetworkStream(Stream stream)
 		{
 			// Read packet length (2 bytes)
@@ -218,16 +220,27 @@ namespace HawkNet.Core.Shared
 		/// <summary>Parses one complete HawkNet packet carried by a datagram transport.</summary>
 		public static ReadNetworkPacketResult ReadNetworkDatagram(byte[] datagram)
 		{
-			if (datagram is null) throw new ArgumentNullException(nameof(datagram));
+			if (datagram is null)
+			{
+				throw new ArgumentNullException(nameof(datagram));
+			}
+
 			if (datagram.Length < LengthPrefixSize)
+			{
 				return CreateFailedReadResult("Datagram is shorter than the packet length prefix.");
+			}
 
 			ushort packetLength = (ushort)((datagram[0] << 8) | datagram[1]);
 			if (!IsValidPacketLength(packetLength, out string errorMsg))
+			{
 				return CreateFailedReadResult(errorMsg);
+			}
+
 			if (datagram.Length != LengthPrefixSize + packetLength)
+			{
 				return CreateFailedReadResult(
-					$"Datagram length {datagram.Length} does not match framed packet length {LengthPrefixSize + packetLength}.");
+								$"Datagram length {datagram.Length} does not match framed packet length {LengthPrefixSize + packetLength}.");
+			}
 
 			byte[] payload = new byte[packetLength - HeaderSize];
 			Array.Copy(datagram, LengthPrefixSize + HeaderSize, payload, 0, payload.Length);
@@ -267,6 +280,7 @@ namespace HawkNet.Core.Shared
 			return packet;
 		}
 
+		/// <summary>Builds a framed packet of the specified type with an empty payload.</summary>
 		public static byte[] BuildHeaderOnlyPacket(PacketType packetType)
 		{
 			return BuildPacket(packetType, Array.Empty<byte>());

@@ -9,8 +9,9 @@ namespace HawkNet.Tests
 {
 	public class ChatLobbyViewModelTests
 	{
+		/// <summary>Verifies that the roster sorts by display name and breaks ties by player ID.</summary>
 		[Fact]
-		public void ApplyPlayers_SortsMembersByDisplayNameAscendingThenPlayerId()
+		public void ApplyPlayersSortsMembersByDisplayNameAscendingThenPlayerId()
 		{
 			var viewModel = new ChatLobbyViewModel(new MockChatLobbyRuntime(new ChatLobbySnapshot()));
 
@@ -29,8 +30,9 @@ namespace HawkNet.Tests
 			Assert.Equal("[1][alpha]", viewModel.Members[0].DisplayLabel);
 		}
 
+		/// <summary>Verifies that readiness updates are applied to existing lobby members.</summary>
 		[Fact]
-		public void ApplyReadyState_UpdatesExistingMemberReadiness()
+		public void ApplyReadyStateUpdatesExistingMemberReadiness()
 		{
 			var viewModel = new ChatLobbyViewModel(new MockChatLobbyRuntime(new ChatLobbySnapshot()));
 			viewModel.ApplyPlayers(
@@ -51,8 +53,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, viewModel.ReadyPlayerCount);
 		}
 
+		/// <summary>Verifies that the displayed chat history is ordered by timestamp.</summary>
 		[Fact]
-		public void ApplyChatHistory_SortsMessagesByTimestamp()
+		public void ApplyChatHistorySortsMessagesByTimestamp()
 		{
 			var viewModel = new ChatLobbyViewModel(new MockChatLobbyRuntime(new ChatLobbySnapshot()));
 			var later = DateTime.UtcNow;
@@ -67,8 +70,9 @@ namespace HawkNet.Tests
 			Assert.Equal(["first", "second"], viewModel.ChatMessages.Select(message => message.Message).ToArray());
 		}
 
+		/// <summary>Verifies that server messages use the admin label and player messages identify the sender.</summary>
 		[Fact]
-		public void ChatMessages_UseAdminLabelForServerMessagesAndPlayerIdLabelsForPlayers()
+		public void ChatMessagesUseAdminLabelForServerMessagesAndPlayerIdLabelsForPlayers()
 		{
 			var admin = new ChatMessageViewModel(0, "Server", DateTime.UtcNow, "admin message");
 			var player = new ChatMessageViewModel(42, "Nova", DateTime.UtcNow, "player message");
@@ -78,8 +82,9 @@ namespace HawkNet.Tests
 			Assert.NotSame(admin.SenderBrush, player.SenderBrush);
 		}
 
+		/// <summary>Verifies that sending a pending message clears the input after success.</summary>
 		[Fact]
-		public async Task SendMessageCommand_SendsPendingMessageAndClearsInput()
+		public async Task SendMessageCommandSendsPendingMessageAndClearsInput()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot());
 			var viewModel = new ChatLobbyViewModel(runtime)
@@ -95,8 +100,9 @@ namespace HawkNet.Tests
 			Assert.Equal(string.Empty, viewModel.PendingMessage);
 		}
 
+		/// <summary>Verifies that the initial lobby view reflects the injected runtime snapshot.</summary>
 		[Fact]
-		public async Task Constructor_AppliesInjectedRuntimeSnapshot()
+		public async Task ConstructorAppliesInjectedRuntimeSnapshot()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot
 			{
@@ -130,8 +136,9 @@ namespace HawkNet.Tests
 			Assert.Equal("real snapshot", Assert.Single(viewModel.ChatMessages).Message);
 		}
 
+		/// <summary>Verifies that a countdown change updates the displayed countdown.</summary>
 		[Fact]
-		public async Task CountdownChanges_UpdateCountdownText()
+		public async Task CountdownChangesUpdateCountdownText()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot());
 			var viewModel = new ChatLobbyViewModel(runtime);
@@ -150,8 +157,9 @@ namespace HawkNet.Tests
 			Assert.Equal("No countdown", viewModel.CountdownText);
 		}
 
+		/// <summary>Verifies that a failed send preserves the message for retry.</summary>
 		[Fact]
-		public async Task SendMessageCommand_KeepsPendingMessageWhenRuntimeFails()
+		public async Task SendMessageCommandKeepsPendingMessageWhenRuntimeFails()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot())
 			{
@@ -170,8 +178,9 @@ namespace HawkNet.Tests
 			Assert.Contains("offline", viewModel.StatusMessage);
 		}
 
+		/// <summary>Verifies that the loading request waits for the runtime to start the match.</summary>
 		[Fact]
-		public async Task StartMatchCommand_RaisesLoadingRequestThatWaitsForRuntime()
+		public async Task StartMatchCommandRaisesLoadingRequestThatWaitsForRuntime()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot());
 			var viewModel = new ChatLobbyViewModel(runtime);
@@ -186,8 +195,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, runtime.StartMatchRequestCount);
 		}
 
+		/// <summary>Verifies that an incoming snapshot refreshes lobby membership and status.</summary>
 		[Fact]
-		public async Task RuntimeSnapshotChanges_UpdateMembersAndStatus()
+		public async Task RuntimeSnapshotChangesUpdateMembersAndStatus()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot());
 			var viewModel = new ChatLobbyViewModel(runtime);
@@ -205,8 +215,9 @@ namespace HawkNet.Tests
 			Assert.Equal("[9][Nine] joined.", viewModel.StatusMessage);
 		}
 
+		/// <summary>Verifies that incoming chat updates the conversation and its status.</summary>
 		[Fact]
-		public async Task RuntimeChatMessages_UpdateChatAndStatus()
+		public async Task RuntimeChatMessagesUpdateChatAndStatus()
 		{
 			var runtime = new MockChatLobbyRuntime(new ChatLobbySnapshot());
 			var viewModel = new ChatLobbyViewModel(runtime);
@@ -218,8 +229,9 @@ namespace HawkNet.Tests
 			Assert.Equal("[7][Seven] sent a message.", viewModel.StatusMessage);
 		}
 
+		/// <summary>Verifies that the stop command asks the host to stop the server.</summary>
 		[Fact]
-		public async Task StopServerCommand_RaisesStopServerRequest()
+		public async Task StopServerCommandRaisesStopServerRequest()
 		{
 			var viewModel = new ChatLobbyViewModel(new MockChatLobbyRuntime(new ChatLobbySnapshot()));
 			int requests = 0;

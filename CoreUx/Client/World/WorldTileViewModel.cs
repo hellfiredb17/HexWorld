@@ -7,6 +7,7 @@ public sealed class WorldTileViewModel : ObservableObject
     private bool _isHovered;
     private bool _isSelected;
 
+    /// <summary>Creates a displayed map tile from its snapshot.</summary>
     public WorldTileViewModel(WorldTileSnapshot snapshot)
     {
         Id = snapshot.Id;

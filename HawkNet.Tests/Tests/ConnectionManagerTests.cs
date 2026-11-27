@@ -11,8 +11,9 @@ namespace HawkNet.Tests
 {
     public class ConnectionManagerTests
     {
+        /// <summary>Verifies that startup returns promptly and subsequently accepts a client.</summary>
         [Fact]
-        public async Task StartAsync_ReturnsQuickly_AndAcceptsClientAfterStartup()
+        public async Task StartAsyncReturnsQuicklyAndAcceptsClientAfterStartup()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -29,8 +30,9 @@ namespace HawkNet.Tests
             await manager.StopAsync();
         }
 
+        /// <summary>Verifies that stopping the listener prevents new connections.</summary>
         [Fact]
-        public async Task StopAsync_StopsAcceptingNewClients()
+        public async Task StopAsyncStopsAcceptingNewClients()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -43,8 +45,9 @@ namespace HawkNet.Tests
                 () => client.ConnectAsync(IPAddress.Loopback, port));
         }
 
+        /// <summary>Verifies that the connection manager logs and rejects unsupported TLS configuration.</summary>
         [Fact]
-        public void Constructor_LogsAndRejectsTlsConfiguration()
+        public void ConstructorLogsAndRejectsTlsConfiguration()
         {
             var logger = new CapturingLogger();
             var config = CreateConfig(GetAvailablePort(), useTls: true);
@@ -55,8 +58,9 @@ namespace HawkNet.Tests
             Assert.Contains(logger.Warnings, warning => warning.Contains("TLS is configured but is not supported yet"));
         }
 
+        /// <summary>Verifies that host startup returns after starting the connection manager.</summary>
         [Fact]
-        public async Task GameHost_BeginAsync_ReturnsAfterStartingConnectionManager()
+        public async Task GameHostBeginAsyncReturnsAfterStartingConnectionManager()
         {
             int port = GetAvailablePort();
             string configPath = CreateTempConfig(port);
@@ -79,8 +83,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that received packets identify the assigned player.</summary>
         [Fact]
-        public async Task PacketReceived_IncludesAssignedPlayerId()
+        public async Task PacketReceivedIncludesAssignedPlayerId()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -115,8 +120,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that packets on a reconnected session retain the original player ID.</summary>
         [Fact]
-        public async Task ReconnectedSession_PacketReceived_UsesOriginalPlayerId()
+        public async Task ReconnectedSessionPacketReceivedUsesOriginalPlayerId()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -169,8 +175,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a player ID alone cannot resume a session.</summary>
         [Fact]
-        public async Task ReconnectRequest_WithOnlyPlayerId_DoesNotReconnectSession()
+        public async Task ReconnectRequestWithOnlyPlayerIdDoesNotReconnectSession()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -210,8 +217,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that an invalid reconnect token cannot resume a session.</summary>
         [Fact]
-        public async Task ReconnectRequest_WithInvalidToken_DoesNotReconnectSession()
+        public async Task ReconnectRequestWithInvalidTokenDoesNotReconnectSession()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -255,8 +263,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that connection confirmation supplies the player ID and reconnect token.</summary>
         [Fact]
-        public async Task GameHost_ConnectionConfirmation_IncludesPlayerIdAndReconnectToken()
+        public async Task GameHostConnectionConfirmationIncludesPlayerIdAndReconnectToken()
         {
             int port = GetAvailablePort();
             string configPath = CreateTempConfig(port);
@@ -292,8 +301,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a heartbeat updates activity without raising a gameplay packet event.</summary>
         [Fact]
-        public async Task Heartbeat_UpdatesLastActive_WithoutRaisingPacketReceived()
+        public async Task HeartbeatUpdatesLastActiveWithoutRaisingPacketReceived()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -330,8 +340,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that inbound packet counters distinguish packet types.</summary>
         [Fact]
-        public async Task PacketCounters_RecordInboundPacketsByType()
+        public async Task PacketCountersRecordInboundPacketsByType()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -373,8 +384,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that outbound packet counts reflect the number of recipients.</summary>
         [Fact]
-        public async Task PacketCounters_RecordOutboundPacketsByRecipient()
+        public async Task PacketCountersRecordOutboundPacketsByRecipient()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -408,8 +420,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a display-name packet is routed with the sender's player ID.</summary>
         [Fact]
-        public async Task DisplayNameUpdatePacket_RoutesWithPlayerId()
+        public async Task DisplayNameUpdatePacketRoutesWithPlayerId()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(IPAddress.Loopback, port);
@@ -444,8 +457,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that invalid packets below the configured limit leave the client connected.</summary>
         [Fact]
-        public async Task InvalidPackets_BelowConfiguredLimit_DoNotDisconnectClient()
+        public async Task InvalidPacketsBelowConfiguredLimitDoNotDisconnectClient()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, maxInvalidPacketsPerConnection: 2));
@@ -483,8 +497,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that reaching the invalid packet limit disconnects the client.</summary>
         [Fact]
-        public async Task InvalidPackets_AtConfiguredLimit_DisconnectClient()
+        public async Task InvalidPacketsAtConfiguredLimitDisconnectClient()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, maxInvalidPacketsPerConnection: 2));
@@ -519,8 +534,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that exceeding the packet rate limit disconnects the client.</summary>
         [Fact]
-        public async Task PacketRateLimit_WhenExceeded_DisconnectsClient()
+        public async Task PacketRateLimitWhenExceededDisconnectsClient()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -558,8 +574,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a malformed packet on an established session records a protocol disconnect.</summary>
         [Fact]
-        public async Task MalformedPacket_AfterSessionCreated_DisconnectsWithProtocolErrorAndRecordsDiagnostics()
+        public async Task MalformedPacketAfterSessionCreatedDisconnectsWithProtocolErrorAndRecordsDiagnostics()
         {
             int port = GetAvailablePort();
             var diagnostics = new ServerDiagnostics(new DiagnosticsSettings());
@@ -593,8 +610,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a heartbeat renews the connection deadline.</summary>
         [Fact]
-        public async Task HeartbeatWatchdog_KeepsConnectionAliveWhenHeartbeatResetsDeadline()
+        public async Task HeartbeatWatchdogKeepsConnectionAliveWhenHeartbeatResetsDeadline()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -629,8 +647,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a silent connection closes while its session remains available.</summary>
         [Fact]
-        public async Task HeartbeatWatchdog_DisconnectsSilentConnectionWithoutRemovingSession()
+        public async Task HeartbeatWatchdogDisconnectsSilentConnectionWithoutRemovingSession()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -665,8 +684,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a disconnected session is removed after its timeout.</summary>
         [Fact]
-        public async Task HeartbeatWatchdog_DisconnectedSessionIsRemovedAfterSessionTimeout()
+        public async Task HeartbeatWatchdogDisconnectedSessionIsRemovedAfterSessionTimeout()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -701,8 +721,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a reconnect gets a new deadline and supersedes the old connection.</summary>
         [Fact]
-        public async Task HeartbeatWatchdog_ReconnectUsesFreshDeadlineAndOldConnectionCannotClearSession()
+        public async Task HeartbeatWatchdogReconnectUsesFreshDeadlineAndOldConnectionCannotClearSession()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -759,8 +780,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that reconnecting before expiry prevents removal of the session.</summary>
         [Fact]
-        public async Task ReconnectBeforeSessionTimeout_PreventsTimeoutRemoval()
+        public async Task ReconnectBeforeSessionTimeoutPreventsTimeoutRemoval()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -806,8 +828,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that a replaced connection cannot route packets for the session.</summary>
         [Fact]
-        public async Task ReplacedConnection_CannotRoutePacketsForSession()
+        public async Task ReplacedConnectionCannotRoutePacketsForSession()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(
@@ -851,8 +874,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that the configured starting value determines the first player ID.</summary>
         [Fact]
-        public async Task NextPlayerIdStart_ConfiguresFirstAssignedPlayerId()
+        public async Task NextPlayerIdStartConfiguresFirstAssignedPlayerId()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, nextPlayerIdStart: 5000));
@@ -876,8 +900,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that the player limit prevents additional sessions.</summary>
         [Fact]
-        public async Task MaxPlayers_RejectsNewSessionsAfterLimit()
+        public async Task MaxPlayersRejectsNewSessionsAfterLimit()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, maxPlayers: 1));
@@ -914,8 +939,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that concurrent handshakes respect the player limit.</summary>
         [Fact]
-        public async Task MaxPlayers_ConcurrentHandshakes_DoNotExceedLimit()
+        public async Task MaxPlayersConcurrentHandshakesDoNotExceedLimit()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, maxPlayers: 1));
@@ -954,8 +980,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that the connection limit prevents additional concurrent connections.</summary>
         [Fact]
-        public async Task MaxConcurrentConnections_RejectsConnectionsAfterLimit()
+        public async Task MaxConcurrentConnectionsRejectsConnectionsAfterLimit()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, maxConcurrentConnections: 1));
@@ -983,8 +1010,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that the address allowlist rejects a remote address outside its ranges.</summary>
         [Fact]
-        public async Task AllowedIPs_RejectsRemoteAddressNotInAllowList()
+        public async Task AllowedIPsRejectsRemoteAddressNotInAllowList()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, allowedIPs: new[] { "192.0.2.1" }));
@@ -1009,8 +1037,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that session cleanup follows the configured heartbeat interval.</summary>
         [Fact]
-        public async Task SessionTimeout_UsesConfiguredHeartbeatIntervalForCleanupCadence()
+        public async Task SessionTimeoutUsesConfiguredHeartbeatIntervalForCleanupCadence()
         {
             int port = GetAvailablePort();
             var manager = new ConnectionManager(CreateConfig(port, sessionTimeoutSeconds: 0, heartbeatIntervalSeconds: 1));
@@ -1039,8 +1068,9 @@ namespace HawkNet.Tests
             }
         }
 
+        /// <summary>Verifies that packet framing produces the expected wire layout.</summary>
         [Fact]
-        public void BuildPacket_ReturnsExpectedFormat()
+        public void BuildPacketReturnsExpectedFormat()
         {
             var relay = new ConnectionManager(IPAddress.Loopback, 0);
             var payload = Encoding.UTF8.GetBytes("hello");
@@ -1055,8 +1085,9 @@ namespace HawkNet.Tests
             Assert.Equal(payload, extracted);
         }
 
+        /// <summary>Verifies that sending to a player writes the packet to that client's stream.</summary>
         [Fact]
-        public async Task MessageDispatcher_SendToPlayerAsync_WritesPacketToClientStream()
+        public async Task MessageDispatcherSendToPlayerAsyncWritesPacketToClientStream()
         {
             // Arrange: start temporary listener to create a connected pair
             var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -1123,8 +1154,12 @@ namespace HawkNet.Tests
             while (total < count)
             {
                 int read = await stream.ReadAsync(buffer, offset + total, count - total);
-                if (read == 0) throw new InvalidOperationException("Remote closed connection while reading.");
-                total += read;
+                if (read == 0)
+				{
+					throw new InvalidOperationException("Remote closed connection while reading.");
+				}
+
+				total += read;
             }
         }
 
@@ -1249,19 +1284,23 @@ namespace HawkNet.Tests
 
         private sealed class TestState : GameState
         {
+            /// <summary>Creates a test state attached to the supplied event dispatcher.</summary>
             public TestState(IEventDispatcher eventDispatcher)
                 : base(eventDispatcher)
             {
             }
 
+            /// <summary>Completes the test state's entry callback.</summary>
             public override void Enter(byte[] transitionPayload)
             {
             }
 
+            /// <summary>Completes the test state's tick callback.</summary>
             public override void Update(float deltaTime)
             {
             }
 
+            /// <summary>Completes the test state's exit callback.</summary>
             public override void Exit()
             {
             }
@@ -1271,23 +1310,28 @@ namespace HawkNet.Tests
         {
             public List<string> Warnings { get; } = new();
 
+            /// <summary>Discards this log entry.</summary>
             public void Log(string message, string? tag = null)
             {
             }
 
+            /// <summary>Discards this log entry.</summary>
             public void DebugLog(string message, string? tag = null)
             {
             }
 
+            /// <summary>Records the warning for the test.</summary>
             public void Warning(string message, string? tag = null)
             {
                 Warnings.Add(message);
             }
 
+            /// <summary>Discards this log entry.</summary>
             public void Error(string message, string? tag = null)
             {
             }
 
+            /// <summary>Discards this log entry.</summary>
             public void Exception(Exception exception, string? message = null, string? tag = null)
             {
             }

@@ -14,9 +14,12 @@ public interface IChatLobbyRuntime : IDisposable
 
     event EventHandler? MatchStarted;
 
+    /// <summary>Returns the current lobby roster, chat history, and readiness snapshot.</summary>
     Task<ChatLobbySnapshot> LoadSnapshotAsync(CancellationToken token = default);
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     Task SendMessageAsync(string message, CancellationToken token = default);
 
+    /// <summary>Requests a transition from the lobby to the match.</summary>
     Task StartMatchAsync(CancellationToken token = default);
 }

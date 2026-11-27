@@ -9,8 +9,9 @@ namespace HawkNet.Tests
 {
 	public class MessageDispatcherTests
 	{
+		/// <summary>Verifies that sending to a connected player writes a packet to that connection.</summary>
 		[Fact]
-		public async Task SendToPlayerAsync_WritesPacketToConnectedPlayer()
+		public async Task SendToPlayerAsyncWritesPacketToConnectedPlayer()
 		{
 			await using var pair = await ConnectedClientPair.CreateAsync(playerId: 1);
 			var dispatcher = new MessageDispatcher(pair.ConnectionManager);
@@ -24,8 +25,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, result.Payload);
 		}
 
+		/// <summary>Verifies that sending to an unknown player skips delivery.</summary>
 		[Fact]
-		public async Task SendToPlayerAsync_SkipsMissingPlayer()
+		public async Task SendToPlayerAsyncSkipsMissingPlayer()
 		{
 			var manager = new ConnectionManager(IPAddress.Loopback, 0);
 			var dispatcher = new MessageDispatcher(manager);
@@ -33,8 +35,9 @@ namespace HawkNet.Tests
 			await dispatcher.SendToPlayerAsync(999, PacketType.ChatMessage, Encoding.UTF8.GetBytes("missing"));
 		}
 
+		/// <summary>Verifies that sending to a disconnected session skips delivery.</summary>
 		[Fact]
-		public async Task SendToPlayerAsync_SkipsDisconnectedSession()
+		public async Task SendToPlayerAsyncSkipsDisconnectedSession()
 		{
 			var manager = new ConnectionManager(IPAddress.Loopback, 0);
 			manager.RegisterSession(new PlayerSession
@@ -48,8 +51,9 @@ namespace HawkNet.Tests
 			await dispatcher.SendToPlayerAsync(1, PacketType.ChatMessage, Encoding.UTF8.GetBytes("disconnected"));
 		}
 
+		/// <summary>Verifies that broadcast reaches every connected player.</summary>
 		[Fact]
-		public async Task BroadcastAsync_WritesPacketToAllConnectedPlayers()
+		public async Task BroadcastAsyncWritesPacketToAllConnectedPlayers()
 		{
 			await using var firstPair = await ConnectedClientPair.CreateAsync(playerId: 1);
 			await using var secondPair = await ConnectedClientPair.CreateAsync(firstPair.ConnectionManager, playerId: 2);
@@ -69,8 +73,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, secondResult.Payload);
 		}
 
+		/// <summary>Verifies that broadcast skips disconnected sessions.</summary>
 		[Fact]
-		public async Task BroadcastAsync_SkipsDisconnectedSessions()
+		public async Task BroadcastAsyncSkipsDisconnectedSessions()
 		{
 			await using var pair = await ConnectedClientPair.CreateAsync(playerId: 1);
 			pair.ConnectionManager.RegisterSession(new PlayerSession
@@ -90,8 +95,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, result.Payload);
 		}
 
+		/// <summary>Verifies that a targeted send reaches only connected players in the recipient list.</summary>
 		[Fact]
-		public async Task SendToPlayersAsync_WritesPacketOnlyToSelectedConnectedPlayers()
+		public async Task SendToPlayersAsyncWritesPacketOnlyToSelectedConnectedPlayers()
 		{
 			await using var firstPair = await ConnectedClientPair.CreateAsync(playerId: 1);
 			await using var secondPair = await ConnectedClientPair.CreateAsync(firstPair.ConnectionManager, playerId: 2);
@@ -129,11 +135,13 @@ namespace HawkNet.Tests
 				_serverConnection = serverConnection;
 			}
 
+			/// <summary>Creates a connected loopback pair for exchanging test packets.</summary>
 			public static Task<ConnectedClientPair> CreateAsync(int playerId)
 			{
 				return CreateAsync(new ConnectionManager(IPAddress.Loopback, 0), playerId);
 			}
 
+			/// <summary>Creates a connected loopback pair for exchanging test packets.</summary>
 			public static async Task<ConnectedClientPair> CreateAsync(ConnectionManager connectionManager, int playerId)
 			{
 				var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -157,6 +165,7 @@ namespace HawkNet.Tests
 				return new ConnectedClientPair(connectionManager, client, serverTcpClient, serverConnection);
 			}
 
+			/// <summary>Closes both ends of the test connection.</summary>
 			public async ValueTask DisposeAsync()
 			{
 				await _serverConnection.DisconnectAsync();

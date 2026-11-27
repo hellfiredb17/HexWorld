@@ -19,6 +19,7 @@ namespace HawkNet.Core.Client
 		private ChatLobbyCountdownResponse? _countdown;
 		private bool _isActive;
 
+		/// <summary>Connects the client lobby state to chat, player identity, and packet delivery.</summary>
 		public ClientChatLobbyState(
 			IEventDispatcher eventDispatcher,
 			GameClient client,
@@ -89,12 +90,14 @@ namespace HawkNet.Core.Client
 			Subscribe<ClientChatLobbyPlayerStateReceivedEvent>(OnPlayerStateReceived);
 		}
 
+		/// <summary>Records the elapsed time and tick count for the active client state.</summary>
 		public override void Update(float deltaTime)
 		{
 			LastDeltaTime = deltaTime;
 			UpdateCount++;
 		}
 
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		public override void Exit()
 		{
 			_isActive = false;
@@ -110,16 +113,19 @@ namespace HawkNet.Core.Client
 			ReadyPercentage = 0f;
 		}
 
+		/// <summary>Sends a chat message from the local player.</summary>
 		public Task SendChatMessageAsync(string message, CancellationToken token = default)
 		{
 			return _chatService.SendMessageAsync(message, token);
 		}
 
+		/// <summary>Requests a new display name for the local player.</summary>
 		public Task ChangeDisplayNameAsync(string displayName, CancellationToken token = default)
 		{
 			return _playerService.ChangeDisplayNameAsync(displayName, token);
 		}
 
+		/// <summary>Sends the local player's ready status to the lobby.</summary>
 		public Task SetReadyAsync(bool isReady, byte[] payload, CancellationToken token = default)
 		{
 			var request = new ChatLobbyReadyRequest

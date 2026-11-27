@@ -2,6 +2,7 @@ namespace HawkNet.CommandLine;
 
 public static class CommandLineProgram
 {
+    /// <summary>Dispatches the selected console mode and returns the process exit code.</summary>
     public static async Task<int> RunAsync(
         string[] args,
         IEnumerable<IHawkNetCliExtension>? extensions = null,

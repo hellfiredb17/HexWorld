@@ -4,6 +4,7 @@ namespace HawkNet.CoreUx.Common.ViewModels;
 
 public sealed class ErrorPopupViewModel
 {
+    /// <summary>Creates an error presentation with its details and dismiss command.</summary>
     public ErrorPopupViewModel(
         string title,
         string message,

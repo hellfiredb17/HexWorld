@@ -2,6 +2,7 @@ namespace ClanIronSim.World;
 
 public sealed class MapHexTile : MapTile
 {
+    /// <summary>Creates a tile with hexagonal geometry.</summary>
     public MapHexTile()
     {
         Shape = MapTileShape.Hex;
@@ -17,6 +18,7 @@ public sealed class MapHexTile : MapTile
 
     public override MapBounds Bounds => new(WorldX, WorldZ, WorldX + SizeX, WorldZ + SizeY);
 
+    /// <summary>Tests whether the world position falls inside the tile.</summary>
     public override bool ContainsWorldPosition(float worldX, float worldZ)
     {
         if (SizeX <= 0 || SizeY <= 0 || !Bounds.Contains(worldX, worldZ))

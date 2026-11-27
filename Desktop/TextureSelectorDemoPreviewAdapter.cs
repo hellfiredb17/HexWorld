@@ -10,6 +10,7 @@ internal sealed class TextureSelectorDemoPreviewAdapter : ITexturePreviewAdapter
 {
     private readonly MapTilePreviewControl _preview;
 
+    /// <summary>Creates a preview for the requested tile dimensions and model.</summary>
     public TextureSelectorDemoPreviewAdapter(double tileWidth = 3.8, double tileHeight = 3.4, TileModel model = TileModel.HexFlat)
     {
         _preview = new MapTilePreviewControl
@@ -24,6 +25,7 @@ internal sealed class TextureSelectorDemoPreviewAdapter : ITexturePreviewAdapter
 
     public Control PreviewControl => _preview;
 
+    /// <summary>Applies the selected texture to the preview.</summary>
     public ValueTask ApplyTextureAsync(string? texturePath, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -31,5 +33,6 @@ internal sealed class TextureSelectorDemoPreviewAdapter : ITexturePreviewAdapter
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>Clears the texture displayed in the preview.</summary>
     public void Dispose() => _preview.SetTexturePath(null);
 }

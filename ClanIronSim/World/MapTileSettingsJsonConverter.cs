@@ -6,6 +6,7 @@ namespace ClanIronSim.World;
 
 internal sealed class MapTileSettingsJsonConverter : JsonConverter<MapTileSettings>
 {
+    /// <summary>Reads tile settings and resolves the shape and hex orientation.</summary>
     public override MapTileSettings Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using JsonDocument document = JsonDocument.ParseValue(ref reader);
@@ -20,6 +21,7 @@ internal sealed class MapTileSettingsJsonConverter : JsonConverter<MapTileSettin
         };
     }
 
+    /// <summary>Writes the tile settings using their shape and dimensions.</summary>
     public override void Write(Utf8JsonWriter writer, MapTileSettings value, JsonSerializerOptions options)
     {
         writer.WriteStartObject();
@@ -44,9 +46,9 @@ internal sealed class MapTileSettingsJsonConverter : JsonConverter<MapTileSettin
                     new SettingsShapeReadResult(MapTileShape.Rectangle, HexOrientation.PointyTop),
                 string value when string.Equals(value, nameof(MapTileShape.Hex), StringComparison.OrdinalIgnoreCase) =>
                     new SettingsShapeReadResult(MapTileShape.Hex, HexOrientation.PointyTop),
-                string value when string.Equals(value, LegacyHexPointyTop, StringComparison.OrdinalIgnoreCase) =>
+                string value when string.Equals(value, _legacyHexPointyTop, StringComparison.OrdinalIgnoreCase) =>
                     new SettingsShapeReadResult(MapTileShape.Hex, HexOrientation.PointyTop),
-                string value when string.Equals(value, LegacyHexFlatTop, StringComparison.OrdinalIgnoreCase) =>
+                string value when string.Equals(value, _legacyHexFlatTop, StringComparison.OrdinalIgnoreCase) =>
                     new SettingsShapeReadResult(MapTileShape.Hex, HexOrientation.FlatTop),
                 _ => throw new JsonException("Unsupported map tile settings shape.")
             };
@@ -136,11 +138,12 @@ internal sealed class MapTileSettingsJsonConverter : JsonConverter<MapTileSettin
         return false;
     }
 
-    private const string LegacyHexPointyTop = "HexPointyTop";
-    private const string LegacyHexFlatTop = "HexFlatTop";
+    private const string _legacyHexPointyTop = "HexPointyTop";
+    private const string _legacyHexFlatTop = "HexFlatTop";
 
     private readonly struct SettingsShapeReadResult
     {
+        /// <summary>Records the decoded tile shape and hex orientation.</summary>
         public SettingsShapeReadResult(MapTileShape shape, HexOrientation orientation)
         {
             Shape = shape;

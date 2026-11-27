@@ -26,6 +26,7 @@ namespace HawkNet.Core.Server
 		public ClientConnection? Connection { get; internal set; } // current connection, null if disconnected
 	}
 
+	/// <summary>Captures when a player session was last active and whether it is connected.</summary>
 	public readonly record struct PlayerSessionSnapshot(
 		int PlayerId,
 		DateTime LastActive,
@@ -212,6 +213,7 @@ namespace HawkNet.Core.Server
 			_logger.Log("Stopped.", nameof(ConnectionManager));
 		}
 
+		/// <summary>Builds reconnect data if a session exists for the player.</summary>
 		public bool TryBuildReconnectPayload(int playerId, [NotNullWhen(true)] out byte[]? payload)
 		{
 			lock(_sessionsLock)
@@ -227,6 +229,7 @@ namespace HawkNet.Core.Server
 			return false;
 		}
 
+		/// <summary>Returns a copy of the player's reconnect token if the session exists.</summary>
 		public bool TryBuildReconnectToken(int playerId, [NotNullWhen(true)] out byte[]? reconnectToken)
 		{
 			lock(_sessionsLock)
@@ -242,6 +245,7 @@ namespace HawkNet.Core.Server
 			return false;
 		}
 
+		/// <summary>Captures the player's session details if the session exists.</summary>
 		public bool TryGetSessionSnapshot(int playerId, out PlayerSessionSnapshot snapshot)
 		{
 			lock(_sessionsLock)
@@ -260,6 +264,7 @@ namespace HawkNet.Core.Server
 			return false;
 		}
 
+		/// <summary>Returns whether the player's session currently has a connection.</summary>
 		public bool IsPlayerConnected(int playerId)
 		{
 			lock(_sessionsLock)
@@ -268,6 +273,7 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Returns the current session snapshots ordered by player ID.</summary>
 		public IReadOnlyList<PlayerSessionSnapshot> GetSessionSnapshots()
 		{
 			lock (_sessionsLock)
@@ -278,6 +284,7 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Disconnects the player with the supplied reason if currently connected.</summary>
 		public Task DisconnectPlayerAsync(int playerId, ConnectionCloseReason reason)
 		{
 			return TryGetConnectedConnection(playerId, out ClientConnection? connection)
@@ -431,7 +438,10 @@ namespace HawkNet.Core.Server
 					_logger.Warning("Connection rejected: max concurrent connections reached.", nameof(ConnectionManager));
 					return false;
 				}
-				if (Interlocked.CompareExchange(ref _activeConnections, current + 1, current) == current) return true;
+				if (Interlocked.CompareExchange(ref _activeConnections, current + 1, current) == current)
+				{
+					return true;
+				}
 			}
 		}
 

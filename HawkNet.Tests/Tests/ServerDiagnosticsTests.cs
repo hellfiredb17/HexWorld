@@ -10,8 +10,9 @@ namespace HawkNet.Tests
 {
 	public class ServerDiagnosticsTests
 	{
+		/// <summary>Verifies that diagnostics include packet counts, sizes, and a breakdown by type.</summary>
 		[Fact]
-		public void GetSnapshot_IncludesPacketCountsSizesAndTypeBreakdown()
+		public void GetSnapshotIncludesPacketCountsSizesAndTypeBreakdown()
 		{
 			var packetCounters = new PacketCounters();
 			packetCounters.RecordInbound(PacketType.ChatMessage, 10);
@@ -41,8 +42,9 @@ namespace HawkNet.Tests
 			Assert.Equal(30, input.MaxOutboundPacketBytes);
 		}
 
+		/// <summary>Verifies that chat diagnostics record accepted and rejected messages, sizes, and processing times.</summary>
 		[Fact]
-		public async Task ChatService_RecordsAcceptedRejectedSizesAndProcessingTimings()
+		public async Task ChatServiceRecordsAcceptedRejectedSizesAndProcessingTimings()
 		{
 			var dispatcher = new EventDispatcher();
 			var diagnostics = new ServerDiagnostics(new DiagnosticsSettings());
@@ -74,8 +76,9 @@ namespace HawkNet.Tests
 			Assert.True(chat.Processing.MaxMilliseconds >= 0);
 		}
 
+		/// <summary>Verifies that sending a message records its outbound timing.</summary>
 		[Fact]
-		public async Task MessageDispatcher_RecordsOutboundSendTiming()
+		public async Task MessageDispatcherRecordsOutboundSendTiming()
 		{
 			var manager = new ConnectionManager(IPAddress.Loopback, 0);
 			var diagnostics = new ServerDiagnostics(
@@ -93,8 +96,9 @@ namespace HawkNet.Tests
 			Assert.True(snapshot.OutboundSend.MaxMilliseconds >= 0);
 		}
 
+		/// <summary>Verifies that diagnostics include disconnect reasons and update loop metrics.</summary>
 		[Fact]
-		public void GetSnapshot_IncludesDisconnectReasonCountsAndUpdateLoopMetrics()
+		public void GetSnapshotIncludesDisconnectReasonCountsAndUpdateLoopMetrics()
 		{
 			var updateMetrics = new UpdateLoopMetricsSnapshot(
 				FixedDelta: 0.02f,
@@ -127,8 +131,9 @@ namespace HawkNet.Tests
 			Assert.Equal(2, snapshot.MalformedPacketReads);
 		}
 
+		/// <summary>Verifies that console diagnostics default to disabled with a thirty-second interval.</summary>
 		[Fact]
-		public void DiagnosticsSettings_DefaultsDisableConsoleLoggingAndUseThirtySecondInterval()
+		public void DiagnosticsSettingsDefaultsDisableConsoleLoggingAndUseThirtySecondInterval()
 		{
 			var settings = new DiagnosticsSettings();
 			var diagnostics = new ServerDiagnostics(new DiagnosticsSettings { LogIntervalSeconds = -10 });
@@ -138,8 +143,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, diagnostics.LogIntervalSeconds);
 		}
 
+		/// <summary>Verifies that enabled diagnostics write a summary to the log.</summary>
 		[Fact]
-		public async Task StartAsync_WhenEnabled_LogsDiagnosticsSummary()
+		public async Task StartAsyncWhenEnabledLogsDiagnosticsSummary()
 		{
 			var logger = new CapturingLogger();
 			var diagnostics = new ServerDiagnostics(
@@ -170,8 +176,9 @@ namespace HawkNet.Tests
 				&& message.Message.Contains("Connected=1"));
 		}
 
+		/// <summary>Verifies that disabled diagnostics leave the background logger stopped.</summary>
 		[Fact]
-		public async Task StartAsync_WhenDisabled_DoesNotStartBackgroundLogging()
+		public async Task StartAsyncWhenDisabledDoesNotStartBackgroundLogging()
 		{
 			var logger = new CapturingLogger();
 			var diagnostics = new ServerDiagnostics(
@@ -211,23 +218,28 @@ namespace HawkNet.Tests
 
 			public IReadOnlyList<(string Message, string? Tag)> Messages => _messages;
 
+			/// <summary>Records the message and tag for the test.</summary>
 			public void Log(string message, string? tag = null)
 			{
 				_messages.Add((message, tag));
 			}
 
+			/// <summary>Discards this log entry.</summary>
 			public void DebugLog(string message, string? tag = null)
 			{
 			}
 
+			/// <summary>Discards this log entry.</summary>
 			public void Warning(string message, string? tag = null)
 			{
 			}
 
+			/// <summary>Discards this log entry.</summary>
 			public void Error(string message, string? tag = null)
 			{
 			}
 
+			/// <summary>Discards this log entry.</summary>
 			public void Exception(Exception exception, string? message = null, string? tag = null)
 			{
 			}
@@ -250,6 +262,7 @@ namespace HawkNet.Tests
 				_serverConnection = serverConnection;
 			}
 
+			/// <summary>Creates a connected loopback pair for exchanging test packets.</summary>
 			public static async Task<ConnectedClientPair> CreateAsync(ConnectionManager connectionManager, int playerId)
 			{
 				var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -273,6 +286,7 @@ namespace HawkNet.Tests
 				return new ConnectedClientPair(client, serverTcpClient, serverConnection);
 			}
 
+			/// <summary>Closes both ends of the test connection.</summary>
 			public async ValueTask DisposeAsync()
 			{
 				await _serverConnection.DisconnectAsync();

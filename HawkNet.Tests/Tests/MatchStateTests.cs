@@ -8,8 +8,9 @@ namespace HawkNet.Tests
 {
 	public class MatchStateTests
 	{
+		/// <summary>Verifies that match entry decodes the lobby ready payload and initializes the match.</summary>
 		[Fact]
-		public async Task Enter_DecodesLobbyReadyPayloadAndInitializesBaseMatch()
+		public async Task EnterDecodesLobbyReadyPayloadAndInitializesBaseMatch()
 		{
 			var harness = CreateHarness(
 				new MatchSettings
@@ -59,8 +60,9 @@ namespace HawkNet.Tests
 			Assert.Equal(TimeSpan.Zero, harness.UpdateLoop.GetTrackTime("match_phase"));
 		}
 
+		/// <summary>Verifies that zero-duration phases run in their configured order.</summary>
 		[Fact]
-		public async Task Enter_RunsConfiguredZeroDurationLifecycleInOrder()
+		public async Task EnterRunsConfiguredZeroDurationLifecycleInOrder()
 		{
 			var match = new RecordingMatch();
 			var harness = CreateHarness(
@@ -87,8 +89,9 @@ namespace HawkNet.Tests
 				match.Calls);
 		}
 
+		/// <summary>Verifies that the base match tracks late joins, disconnections, and chat.</summary>
 		[Fact]
-		public async Task GameMatchBase_TracksLateJoinsDisconnectsAndChat()
+		public async Task GameMatchBaseTracksLateJoinsDisconnectsAndChat()
 		{
 			var match = new RecordingMatch();
 			var harness = CreateHarness(
@@ -125,8 +128,9 @@ namespace HawkNet.Tests
 			Assert.Contains(match.Calls, call => call == "disconnected:1");
 		}
 
+		/// <summary>Verifies that the player's entry payload contains the current match snapshot.</summary>
 		[Fact]
-		public async Task CreatePayloadForPlayer_ReturnsCurrentMatchSnapshot()
+		public async Task CreatePayloadForPlayerReturnsCurrentMatchSnapshot()
 		{
 			var harness = CreateHarness(
 				new MatchSettings
@@ -158,8 +162,9 @@ namespace HawkNet.Tests
 			Assert.Contains(payload.Players, player => player.PlayerId == 5);
 		}
 
+		/// <summary>Verifies that a completed match requests its configured next state.</summary>
 		[Fact]
-		public async Task CompletedMatch_RequestsConfiguredTransitionState()
+		public async Task CompletedMatchRequestsConfiguredTransitionState()
 		{
 			var harness = CreateHarness(new MatchSettings
 			{
@@ -191,8 +196,9 @@ namespace HawkNet.Tests
 			Assert.Equal("chat_lobby", transition.Value.ToStateId);
 		}
 
+		/// <summary>Verifies that an infinite phase waits for explicit completion.</summary>
 		[Fact]
-		public async Task InfinitePhase_WaitsUntilManualCompletion()
+		public async Task InfinitePhaseWaitsUntilManualCompletion()
 		{
 			var harness = CreateHarness(new MatchSettings
 			{
@@ -229,8 +235,9 @@ namespace HawkNet.Tests
 			Assert.False(state.IsComplete);
 		}
 
+		/// <summary>Verifies that phase changes publish both start and end events.</summary>
 		[Fact]
-		public async Task MatchState_DispatchesPhaseStartedAndEndedEvents()
+		public async Task MatchStateDispatchesPhaseStartedAndEndedEvents()
 		{
 			var harness = CreateHarness(new MatchSettings
 			{
@@ -276,8 +283,9 @@ namespace HawkNet.Tests
 			Assert.Equal("match", ended.Value.Payload.PhaseId);
 		}
 
+		/// <summary>Verifies that entering a match phase sends an admin chat message.</summary>
 		[Fact]
-		public async Task EnterPhase_SendsAdminChatMessage()
+		public async Task EnterPhaseSendsAdminChatMessage()
 		{
 			var harness = CreateHarness(new MatchSettings
 			{
@@ -345,6 +353,7 @@ namespace HawkNet.Tests
 			return new MatchHarness(dispatcher, codec, updateLoop, chatService, state);
 		}
 
+		/// <summary>Groups the runtime components used to exercise match transitions.</summary>
 		private sealed record MatchHarness(
 			EventDispatcher Dispatcher,
 			IPayloadCodec Codec,
@@ -374,36 +383,42 @@ namespace HawkNet.Tests
 			public int ChatMessageCount { get; private set; }
 			public int MatchCommandCount { get; private set; }
 
+			/// <summary>Initializes the service for use.</summary>
 			public override async Task InitializeAsync(IGameMatchContext context, MatchPayload payload, CancellationToken token = default)
 			{
 				Calls.Add("initialize");
 				await base.InitializeAsync(context, payload, token);
 			}
 
+			/// <summary>Attaches the match's handlers to runtime events.</summary>
 			public override async Task SubscribeAsync(CancellationToken token = default)
 			{
 				Calls.Add("subscribe");
 				await base.SubscribeAsync(token);
 			}
 
+			/// <summary>Records the lifecycle callback for the match test.</summary>
 			public override Task PreMatchAsync(CancellationToken token = default)
 			{
 				Calls.Add("pre_match");
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Records the lifecycle callback for the match test.</summary>
 			public override Task BeginMatchAsync(CancellationToken token = default)
 			{
 				Calls.Add("begin_match");
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Records the lifecycle callback for the match test.</summary>
 			public override Task EndMatchAsync(CancellationToken token = default)
 			{
 				Calls.Add("end_match");
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Records the lifecycle callback for the match test.</summary>
 			public override Task PostMatchAsync(CancellationToken token = default)
 			{
 				Calls.Add("post_match");

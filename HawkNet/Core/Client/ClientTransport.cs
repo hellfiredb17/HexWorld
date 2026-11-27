@@ -8,10 +8,15 @@ namespace HawkNet.Core.Client
 	{
 		bool IsConnected { get; }
 
+		/// <summary>Connects the client to the configured server.</summary>
 		Task ConnectAsync(CancellationToken token = default);
+		/// <summary>Closes the current connection.</summary>
 		Task DisconnectAsync(CancellationToken token = default);
+		/// <summary>Sends a framed packet over the connection.</summary>
 		Task SendAsync(byte[] packet, CancellationToken token = default);
+		/// <summary>Sends a framed packet over the connection.</summary>
 		Task SendAsync(byte[] packet, DeliveryOptions delivery, CancellationToken token = default) => SendAsync(packet, token);
+		/// <summary>Reads the next framed packet and returns its read result.</summary>
 		Task<ReadNetworkPacketResult> ReadPacketAsync(CancellationToken token = default);
 	}
 
@@ -21,6 +26,7 @@ namespace HawkNet.Core.Client
 		private TcpClient? _client;
 		private TcpTransportConnection? _connection;
 
+		/// <summary>Creates a TCP transport for the configured server endpoint.</summary>
 		public TcpClientTransport(GameClientConfig config)
 		{
 			_config = config ?? throw new ArgumentNullException(nameof(config));
@@ -28,6 +34,7 @@ namespace HawkNet.Core.Client
 
 		public bool IsConnected => _connection?.IsConnected == true;
 
+		/// <summary>Connects the client to the configured server.</summary>
 		public async Task ConnectAsync(CancellationToken token = default)
 		{
 			if(IsConnected)
@@ -51,6 +58,7 @@ namespace HawkNet.Core.Client
 			_connection = new TcpTransportConnection(_client);
 		}
 
+		/// <summary>Closes the current connection.</summary>
 		public async Task DisconnectAsync(CancellationToken token = default)
 		{
 			if(_connection is not null)
@@ -64,6 +72,7 @@ namespace HawkNet.Core.Client
 			await Task.CompletedTask;
 		}
 
+		/// <summary>Sends a framed packet over the connection.</summary>
 		public Task SendAsync(byte[] packet, CancellationToken token = default)
 		{
 			return _connection is null
@@ -71,8 +80,10 @@ namespace HawkNet.Core.Client
 				: _connection.SendAsync(packet, token);
 		}
 
+		/// <summary>Sends a framed packet over the connection.</summary>
 		public Task SendAsync(byte[] packet, DeliveryOptions delivery, CancellationToken token = default) => SendAsync(packet, token);
 
+		/// <summary>Reads the next framed packet and returns its read result.</summary>
 		public Task<ReadNetworkPacketResult> ReadPacketAsync(CancellationToken token = default)
 		{
 			return _connection is null
@@ -80,6 +91,7 @@ namespace HawkNet.Core.Client
 				: _connection.ReadPacketAsync(token);
 		}
 
+		/// <summary>Closes the transport connection and releases its resources.</summary>
 		public async ValueTask DisposeAsync()
 		{
 			await DisconnectAsync();
@@ -97,6 +109,7 @@ namespace HawkNet.Core.Client
 		private UdpDeliveryMetricsSnapshot _lastMetrics;
 		private int _connected;
 
+		/// <summary>Creates a UDP transport with the configured endpoint and delivery settings.</summary>
 		public UdpClientTransport(GameClientConfig config)
 		{
 			_config = config ?? throw new ArgumentNullException(nameof(config));
@@ -104,9 +117,14 @@ namespace HawkNet.Core.Client
 
 		public bool IsConnected => Volatile.Read(ref _connected) == 1 && _client is not null;
 
+		/// <summary>Connects the client to the configured server.</summary>
 		public Task ConnectAsync(CancellationToken token = default)
 		{
-			if (IsConnected) return Task.CompletedTask;
+			if (IsConnected)
+			{
+				return Task.CompletedTask;
+			}
+
 			token.ThrowIfCancellationRequested();
 			IPAddress remoteAddress = ResolveRemoteAddress(_config.Server.Host);
 			var client = new UdpClient(remoteAddress.AddressFamily);
@@ -123,6 +141,7 @@ namespace HawkNet.Core.Client
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Closes the current connection.</summary>
 		public async Task DisconnectAsync(CancellationToken token = default)
 		{
 			Volatile.Write(ref _connected, 0);
@@ -149,13 +168,19 @@ namespace HawkNet.Core.Client
 			_receiveCts = null;
 		}
 
+		/// <summary>Sends a framed packet over the connection.</summary>
 		public Task SendAsync(byte[] packet, CancellationToken token = default)
 		{
             ReadNetworkPacketResult parsed = SignalShared.ReadNetworkDatagram(packet);
-            if (!parsed.Success) throw new ArgumentException("The UDP transport requires one valid framed HawkNet packet.", nameof(packet));
-            return SendAsync(packet, PacketDeliveryPolicy.GetDefault(parsed.PacketType), token);
+            if (!parsed.Success)
+			{
+				throw new ArgumentException("The UDP transport requires one valid framed HawkNet packet.", nameof(packet));
+			}
+
+			return SendAsync(packet, PacketDeliveryPolicy.GetDefault(parsed.PacketType), token);
         }
 
+		/// <summary>Sends a framed packet over the connection.</summary>
 		public Task SendAsync(byte[] packet, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			UdpDeliveryPeer peer = _deliveryPeer ?? throw new InvalidOperationException("Not connected to server.");
@@ -174,12 +199,14 @@ namespace HawkNet.Core.Client
 #endif
 		}
 
+		/// <summary>Reads the next framed packet and returns its read result.</summary>
 		public async Task<ReadNetworkPacketResult> ReadPacketAsync(CancellationToken token = default)
 		{
 			UdpDeliveryPeer peer = _deliveryPeer ?? throw new InvalidOperationException("Not connected to server.");
 			return SignalShared.ReadNetworkDatagram(await peer.ReceiveAsync(token).ConfigureAwait(false));
 		}
 
+		/// <summary>Returns a snapshot of the UDP delivery counters and timing measurements.</summary>
 		public UdpDeliveryMetricsSnapshot GetUdpDeliveryMetrics() => _deliveryPeer?.GetUdpDeliveryMetrics() ?? _lastMetrics;
 
 		private async Task ReceiveLoopAsync(CancellationToken token)
@@ -211,6 +238,7 @@ namespace HawkNet.Core.Client
 			_client?.Close();
 		}
 
+		/// <summary>Closes the transport connection and releases its resources.</summary>
 		public async ValueTask DisposeAsync()
 		{
 			await DisconnectAsync();
@@ -218,7 +246,11 @@ namespace HawkNet.Core.Client
 
 		private static IPAddress ResolveRemoteAddress(string host)
 		{
-			if (IPAddress.TryParse(host, out IPAddress? literal)) return literal;
+			if (IPAddress.TryParse(host, out IPAddress? literal))
+			{
+				return literal;
+			}
+
 			IPAddress[] addresses = Dns.GetHostAddresses(host);
 			return addresses.FirstOrDefault(address => address.AddressFamily == AddressFamily.InterNetwork)
 				?? addresses.FirstOrDefault()

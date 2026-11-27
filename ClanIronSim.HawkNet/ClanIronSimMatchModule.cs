@@ -6,16 +6,19 @@ public sealed class ClanIronSimMatchModule : IHawkNetServerModule
 {
     private readonly ClanIronSimMatchSettings _settings;
 
+    /// <summary>Creates a module that registers the configured simulation match.</summary>
     public ClanIronSimMatchModule()
         : this(new ClanIronSimMatchSettings())
     {
     }
 
+    /// <summary>Creates a module that registers the configured simulation match.</summary>
     public ClanIronSimMatchModule(ClanIronSimMatchSettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
+    /// <summary>Registers the ClanIron match variant using the server's module options.</summary>
     public void Configure(IHawkNetServerBuilder builder)
     {
         if (builder is null)

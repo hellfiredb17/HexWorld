@@ -92,7 +92,7 @@ public abstract class MapTile
     {
         get
         {
-            if (Attributes.Any(attribute => string.Equals(attribute.ModifierKey, BlockingAttributeKey, StringComparison.OrdinalIgnoreCase)))
+            if (Attributes.Any(attribute => string.Equals(attribute.ModifierKey, _blockingAttributeKey, StringComparison.OrdinalIgnoreCase)))
             {
                 return -1;
             }
@@ -100,34 +100,38 @@ public abstract class MapTile
             return System.Math.Max(
                 1,
                 1 + Attributes
-                    .Where(attribute => string.Equals(attribute.ModifierKey, MovementCostAttributeKey, StringComparison.OrdinalIgnoreCase))
+                    .Where(attribute => string.Equals(attribute.ModifierKey, _movementCostAttributeKey, StringComparison.OrdinalIgnoreCase))
                     .Sum(attribute => attribute.Amount));
         }
     }
 
     public List<MapAttribute> Attributes { get; set; } = new();
 
+    /// <summary>Appends an attribute to this tile.</summary>
     public void AddAttribute(MapAttribute attribute)
     {
         Attributes.Add(attribute ?? throw new ArgumentNullException(nameof(attribute)));
     }
 
+    /// <summary>Marks this tile as selected.</summary>
     public void Select()
     {
         IsSelected = true;
     }
 
+    /// <summary>Clears the tile's selection flag.</summary>
     public void Unselect()
     {
         IsSelected = false;
     }
 
+    /// <summary>Tests whether the world position falls inside the tile.</summary>
     public abstract bool ContainsWorldPosition(float worldX, float worldZ);
 
     internal abstract MapTile CopyForPlacement(int offsetX, int offsetZ);
 
-    private const string BlockingAttributeKey = "blocking";
-    private const string MovementCostAttributeKey = "movement";
+    private const string _blockingAttributeKey = "blocking";
+    private const string _movementCostAttributeKey = "movement";
 
     protected void CopyBaseTo(MapTile tile, int offsetX, int offsetZ)
     {

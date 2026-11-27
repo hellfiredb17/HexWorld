@@ -7,6 +7,7 @@ public sealed class MatchPlayerViewModel : ObservableObject
 {
     private bool _isConnected;
 
+    /// <summary>Creates a selectable match player entry with its connection status.</summary>
     public MatchPlayerViewModel(int playerId, string displayName, bool isConnected, Action<int>? select = null)
     {
         PlayerId = playerId;

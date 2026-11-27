@@ -10,11 +10,13 @@ public sealed partial class TextureSelectorView : UserControl, IDisposable
 {
     private TextureSelectorViewModel? _viewModel;
 
+    /// <summary>Initializes the controls for the texture selector view.</summary>
     public TextureSelectorView()
     {
         InitializeComponent();
     }
 
+    /// <summary>Opens the texture selector view with the supplied editing context.</summary>
     public TextureSelectorView(TextureSelectorContext context) : this()
     {
         Initialize(context);
@@ -32,6 +34,7 @@ public sealed partial class TextureSelectorView : UserControl, IDisposable
 
     public event EventHandler<TextureSelectionSavedEventArgs>? SelectionSaved;
 
+    /// <summary>Binds the view to the supplied editing context.</summary>
     public void Initialize(TextureSelectorContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -44,16 +47,19 @@ public sealed partial class TextureSelectorView : UserControl, IDisposable
         Initialization = _viewModel.InitializeAsync();
     }
 
+    /// <summary>Loads the editor document from the specified path and reports whether it succeeded.</summary>
     public Task<bool> LoadAsync(string filePath, CancellationToken cancellationToken = default)
     {
         return _viewModel?.LoadAsync(filePath, cancellationToken) ?? Task.FromResult(false);
     }
 
+    /// <summary>Saves the current selection to its existing file and reports whether it succeeded.</summary>
     public Task<bool> SaveAsync(CancellationToken cancellationToken = default)
     {
         return _viewModel?.SaveAsync(cancellationToken) ?? Task.FromResult(false);
     }
 
+    /// <summary>Writes the current document to the supplied path and reports whether it succeeded.</summary>
     public Task<bool> SaveAsAsync(string filePath, CancellationToken cancellationToken = default)
     {
         return _viewModel?.SaveAsAsync(filePath, cancellationToken) ?? Task.FromResult(false);
@@ -115,6 +121,7 @@ public sealed partial class TextureSelectorView : UserControl, IDisposable
         _viewModel = null;
     }
 
+    /// <summary>Detaches the current selector view model.</summary>
     public void Dispose() => DetachViewModel();
 }
 

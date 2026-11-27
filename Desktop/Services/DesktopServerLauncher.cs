@@ -14,6 +14,7 @@ public sealed class DesktopServerLauncher : IServerLauncher
     private readonly Action<IHawkNetServerBuilder>? _configureServer;
     private GameHost? _activeHost;
 
+    /// <summary>Configures the server launcher with a runtime profile path and an optional host customization.</summary>
     public DesktopServerLauncher(
         string? runtimeConfigPath = null,
         Action<IHawkNetServerBuilder>? configureServer = null)
@@ -34,6 +35,7 @@ public sealed class DesktopServerLauncher : IServerLauncher
 
     public string RuntimeConfigPath => _runtimeConfigPath;
 
+    /// <summary>Starts the server with the supplied configuration.</summary>
     public async Task StartAsync(GameHostConfig config, CancellationToken token = default)
     {
         if (_activeHost is not null)
@@ -66,6 +68,7 @@ public sealed class DesktopServerLauncher : IServerLauncher
         }
     }
 
+    /// <summary>Stops the active server.</summary>
     public async Task StopAsync(CancellationToken token = default)
     {
         if (_activeHost is null)

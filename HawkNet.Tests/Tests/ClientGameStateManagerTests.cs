@@ -6,8 +6,9 @@ namespace HawkNet.Tests
 {
 	public class ClientGameStateManagerTests
 	{
+		/// <summary>Verifies that the server's initial state is entered when the client connects.</summary>
 		[Fact]
-		public async Task ConnectedEvent_EntersRegisteredState()
+		public async Task ConnectedEventEntersRegisteredState()
 		{
 			var dispatcher = new EventDispatcher();
 			using var manager = new ClientGameStateManager(dispatcher);
@@ -29,8 +30,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, state.Payload);
 		}
 
+		/// <summary>Verifies that a state change exits the old state and enters the new one.</summary>
 		[Fact]
-		public async Task GameStateChange_ExitsOldStateAndEntersNewState()
+		public async Task GameStateChangeExitsOldStateAndEntersNewState()
 		{
 			var dispatcher = new EventDispatcher();
 			using var manager = new ClientGameStateManager(dispatcher);
@@ -60,8 +62,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new byte[] { 9 }, second.Payload);
 		}
 
+		/// <summary>Verifies that an unknown state ID leaves the active state in place.</summary>
 		[Fact]
-		public async Task UnknownStateChange_LeavesActiveStateUnchanged()
+		public async Task UnknownStateChangeLeavesActiveStateUnchanged()
 		{
 			var dispatcher = new EventDispatcher();
 			using var manager = new ClientGameStateManager(dispatcher);
@@ -82,8 +85,9 @@ namespace HawkNet.Tests
 			Assert.False(state!.ExitCalled);
 		}
 
+		/// <summary>Verifies that the manager forwards updates to the active state.</summary>
 		[Fact]
-		public async Task Update_UpdatesActiveState()
+		public async Task UpdateUpdatesActiveState()
 		{
 			var dispatcher = new EventDispatcher();
 			using var manager = new ClientGameStateManager(dispatcher);
@@ -112,28 +116,33 @@ namespace HawkNet.Tests
 			public float LastDeltaTime { get; private set; }
 			public byte[] Payload { get; private set; } = Array.Empty<byte>();
 
+			/// <summary>Creates a test state attached to the supplied event dispatcher.</summary>
 			public TestClientState(IEventDispatcher eventDispatcher)
 				: base(eventDispatcher)
 			{
 			}
 
+			/// <summary>Activates the state with the supplied entry payload.</summary>
 			public override void Enter(byte[] payload)
 			{
 				EnterCalled = true;
 				Payload = payload;
 			}
 
+			/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 			public override void Update(float deltaTime)
 			{
 				UpdateCount++;
 				LastDeltaTime = deltaTime;
 			}
 
+			/// <summary>Leaves the current state and releases its active state data.</summary>
 			public override void Exit()
 			{
 				ExitCalled = true;
 			}
 
+			/// <summary>Records that the test state was disposed.</summary>
 			public override void Dispose()
 			{
 				DisposeCalled = true;

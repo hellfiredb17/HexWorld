@@ -13,6 +13,7 @@ internal sealed class LayerSelectionViewModel : ObservableObject
     private string _statusMessage;
     private bool _isBusy;
 
+    /// <summary>Prepares the editable layer and preview from the session context.</summary>
     public LayerSelectionViewModel(LayerSelectionContext context)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
@@ -64,6 +65,7 @@ internal sealed class LayerSelectionViewModel : ObservableObject
 
     public event EventHandler? CloseRequested;
 
+    /// <summary>Applies the initial texture to the layer preview.</summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (await ApplyTextureAsync(_context.InitialTexturePath, cancellationToken))
@@ -72,6 +74,7 @@ internal sealed class LayerSelectionViewModel : ObservableObject
         }
     }
 
+    /// <summary>Appends an empty attribute of the default type to the layer.</summary>
     public void AddAttribute()
     {
         Attributes.Add(new LayerAttributeItemViewModel(AttributeTypes[0], string.Empty));
@@ -79,6 +82,7 @@ internal sealed class LayerSelectionViewModel : ObservableObject
         StatusMessage = "Attribute added.";
     }
 
+    /// <summary>Removes the given attribute from the layer.</summary>
     public bool RemoveAttribute(LayerAttributeItemViewModel attribute)
     {
         bool removed = Attributes.Remove(attribute);
@@ -91,6 +95,7 @@ internal sealed class LayerSelectionViewModel : ObservableObject
         return removed;
     }
 
+    /// <summary>Moves the attribute to the requested position in the layer's attribute list.</summary>
     public bool MoveAttribute(LayerAttributeItemViewModel attribute, int targetIndex)
     {
         int oldIndex = Attributes.IndexOf(attribute);
@@ -110,6 +115,7 @@ internal sealed class LayerSelectionViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>Applies the selected texture to the preview.</summary>
     public async Task<bool> ApplyTextureAsync(string? texturePath, CancellationToken cancellationToken = default)
     {
         if (IsBusy)
@@ -141,18 +147,21 @@ internal sealed class LayerSelectionViewModel : ObservableObject
         }
     }
 
+    /// <summary>Publishes the current layer definition with the reason for the update.</summary>
     public void Commit(LayerUpdateReason reason)
     {
         Updated?.Invoke(this, new LayerUpdatedEventArgs(CurrentLayer, reason));
         StatusMessage = reason == LayerUpdateReason.Update ? "Layer updated." : "Layer changes applied.";
     }
 
+    /// <summary>Publishes the final layer definition and requests that the editor close.</summary>
     public void RequestClose()
     {
         Commit(LayerUpdateReason.Close);
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Displays the supplied error as the editor's status message.</summary>
     public void ReportError(string message) => StatusMessage = message;
 
     internal static string NormalizeType(string? type) =>

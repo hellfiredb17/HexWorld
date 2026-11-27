@@ -17,8 +17,10 @@ namespace HawkNet.Tests;
 
 public sealed class OperatorDesktopFlowTests
 {
+    /// <summary>Creates the headless Avalonia application used by the operator flow test.</summary>
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new());
 
+    /// <summary>Verifies that the operator dashboard requires successful authentication.</summary>
     [Fact]
     public async Task OperatorMustAuthenticateBeforeSeeingDashboard()
     {
@@ -89,14 +91,18 @@ public sealed class OperatorDesktopFlowTests
     private sealed class TestBackend : IOperatorBackend, IOperatorSession
     {
         public bool Expired { get; set; }
+        /// <summary>Simulates registration that requires email confirmation.</summary>
         public Task<IOperatorSession?> RegisterAsync(string email, string password, CancellationToken token) =>
             Task.FromResult<IOperatorSession?>(null);
+        /// <summary>Returns a test session for the accepted password.</summary>
         public Task<IOperatorSession> SignInAsync(string email, string password, CancellationToken token) =>
             password == "valid" ? Task.FromResult<IOperatorSession>(this)
                 : Task.FromException<IOperatorSession>(new InvalidOperationException("Rejected credentials."));
+        /// <summary>Returns the test directory or requests sign-in when the test session has expired.</summary>
         public Task<IReadOnlyList<RunningInstance>> ListRunningInstancesAsync(CancellationToken token) =>
             Expired ? Task.FromException<IReadOnlyList<RunningInstance>>(new OperatorSignInRequiredException())
                 : Task.FromResult<IReadOnlyList<RunningInstance>>([new(Guid.NewGuid(), "world", "Island", "localhost", 7777, "tcp", 2, 4)]);
+        /// <summary>Completes the test sign-out request.</summary>
         public Task SignOutAsync(CancellationToken token) => Task.CompletedTask;
     }
 }

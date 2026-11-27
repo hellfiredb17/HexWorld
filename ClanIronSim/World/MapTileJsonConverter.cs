@@ -6,6 +6,7 @@ namespace ClanIronSim.World;
 
 internal sealed class MapTileJsonConverter : JsonConverter<MapTile>
 {
+    /// <summary>Reads the tile shape and deserializes its geometry and attributes.</summary>
     public override MapTile Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using JsonDocument document = JsonDocument.ParseValue(ref reader);
@@ -27,8 +28,8 @@ internal sealed class MapTileJsonConverter : JsonConverter<MapTile>
             nameof(MapTile.Size),
             nameof(MapTile.SizeX),
             nameof(MapTile.SizeY),
-            legacyScalarXName: nameof(Width),
-            legacyScalarZName: nameof(Depth));
+            legacyScalarXName: "Width",
+            legacyScalarZName: "Depth");
         tile.Attributes = ReadAttributes(root, options);
         if (tile is MapHexTile hexTile)
         {
@@ -39,6 +40,7 @@ internal sealed class MapTileJsonConverter : JsonConverter<MapTile>
         return tile;
     }
 
+    /// <summary>Writes the tile geometry, shape, and attributes to JSON.</summary>
     public override void Write(Utf8JsonWriter writer, MapTile value, JsonSerializerOptions options)
     {
         writer.WriteStartObject();
@@ -73,9 +75,9 @@ internal sealed class MapTileJsonConverter : JsonConverter<MapTile>
                     new TileShapeReadResult(MapTileShape.Rectangle, HexOrientation.PointyTop),
                 string value when string.Equals(value, nameof(MapTileShape.Hex), StringComparison.OrdinalIgnoreCase) =>
                     new TileShapeReadResult(MapTileShape.Hex, HexOrientation.PointyTop),
-                string value when string.Equals(value, LegacyHexPointyTop, StringComparison.OrdinalIgnoreCase) =>
+                string value when string.Equals(value, _legacyHexPointyTop, StringComparison.OrdinalIgnoreCase) =>
                     new TileShapeReadResult(MapTileShape.Hex, HexOrientation.PointyTop),
-                string value when string.Equals(value, LegacyHexFlatTop, StringComparison.OrdinalIgnoreCase) =>
+                string value when string.Equals(value, _legacyHexFlatTop, StringComparison.OrdinalIgnoreCase) =>
                     new TileShapeReadResult(MapTileShape.Hex, HexOrientation.FlatTop),
                 _ => throw new JsonException("Unsupported map tile shape.")
             };
@@ -237,13 +239,12 @@ internal sealed class MapTileJsonConverter : JsonConverter<MapTile>
         return false;
     }
 
-    private const string Width = "Width";
-    private const string Depth = "Depth";
-    private const string LegacyHexPointyTop = "HexPointyTop";
-    private const string LegacyHexFlatTop = "HexFlatTop";
+    private const string _legacyHexPointyTop = "HexPointyTop";
+    private const string _legacyHexFlatTop = "HexFlatTop";
 
     private readonly struct TileShapeReadResult
     {
+        /// <summary>Records the decoded tile shape and hex orientation.</summary>
         public TileShapeReadResult(MapTileShape shape, HexOrientation orientation)
         {
             Shape = shape;

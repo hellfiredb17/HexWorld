@@ -7,8 +7,9 @@ namespace HawkNet.Tests
 {
 	public class SignalSharedTests
 	{
+		/// <summary>Verifies that a framed packet can carry an empty payload.</summary>
 		[Fact]
-		public void BuildPacket_AllowsEmptyPayload()
+		public void BuildPacketAllowsEmptyPayload()
 		{
 			var packet = SignalShared.BuildPacket(PacketType.HeartBeat, Array.Empty<byte>());
 
@@ -18,8 +19,9 @@ namespace HawkNet.Tests
 			Assert.Equal(SignalShared.LengthPrefixSize + SignalShared.HeaderSize, packet.Length);
 		}
 
+		/// <summary>Verifies that a header-only packet preserves its type and carries no payload.</summary>
 		[Fact]
-		public void BuildHeaderOnlyPacket_ReturnsPacketTypeWithoutPayload()
+		public void BuildHeaderOnlyPacketReturnsPacketTypeWithoutPayload()
 		{
 			var packet = SignalShared.BuildHeaderOnlyPacket(PacketType.HeartBeat);
 
@@ -29,22 +31,25 @@ namespace HawkNet.Tests
 			Assert.Equal(SignalShared.LengthPrefixSize + SignalShared.HeaderSize, packet.Length);
 		}
 
+		/// <summary>Verifies that packet construction rejects a null payload.</summary>
 		[Fact]
-		public void BuildPacket_ThrowsForNullPayload()
+		public void BuildPacketThrowsForNullPayload()
 		{
 			Assert.Throws<ArgumentNullException>(() => SignalShared.BuildPacket(PacketType.ChatMessage, null!));
 		}
 
+		/// <summary>Verifies that packet construction rejects an oversized payload.</summary>
 		[Fact]
-		public void BuildPacket_ThrowsForOversizedPayload()
+		public void BuildPacketThrowsForOversizedPayload()
 		{
 			var payload = new byte[SignalShared.MaxPayloadLength + 1];
 
 			Assert.Throws<ArgumentOutOfRangeException>(() => SignalShared.BuildPacket(PacketType.ChatMessage, payload));
 		}
 
+		/// <summary>Verifies that a zero-length frame returns a read failure.</summary>
 		[Fact]
-		public async Task ReadNetworkStream_ReturnsFailureForZeroLengthPacket()
+		public async Task ReadNetworkStreamReturnsFailureForZeroLengthPacket()
 		{
 			await using var pair = await ConnectedNetworkPair.CreateAsync();
 			await pair.ClientStream.WriteAsync(new byte[] { 0, 0 });
@@ -57,8 +62,9 @@ namespace HawkNet.Tests
 			Assert.Contains("Invalid packet length", result.ErrorMsg);
 		}
 
+		/// <summary>Verifies that a header-only stream packet decodes with an empty payload.</summary>
 		[Fact]
-		public async Task ReadNetworkStream_ReturnsHeaderOnlyPacketWithEmptyPayload()
+		public async Task ReadNetworkStreamReturnsHeaderOnlyPacketWithEmptyPayload()
 		{
 			await using var pair = await ConnectedNetworkPair.CreateAsync();
 			await pair.ClientStream.WriteAsync(SignalShared.BuildHeaderOnlyPacket(PacketType.HeartBeat));
@@ -73,8 +79,9 @@ namespace HawkNet.Tests
 			Assert.Empty(result.Payload);
 		}
 
+		/// <summary>Verifies that packet framing preserves the supplied timestamp and payload.</summary>
 		[Fact]
-		public async Task BuildAndReadPacket_PreservesExplicitTimestampAndPayload()
+		public async Task BuildAndReadPacketPreservesExplicitTimestampAndPayload()
 		{
 			const long timestamp = 1_725_000_123_456;
 			byte[] payload = [10, 20, 30];
@@ -87,8 +94,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payload, result.Payload);
 		}
 
+		/// <summary>Verifies that an incomplete stream frame returns a read failure.</summary>
 		[Fact]
-		public async Task ReadNetworkStream_ReturnsFailureForIncompletePacketBody()
+		public async Task ReadNetworkStreamReturnsFailureForIncompletePacketBody()
 		{
 			await using var pair = await ConnectedNetworkPair.CreateAsync();
 			await pair.ClientStream.WriteAsync(new byte[] { 0, SignalShared.HeaderSize + 1, (byte)PacketType.ChatMessage });
@@ -115,6 +123,7 @@ namespace HawkNet.Tests
 				Server = server;
 			}
 
+			/// <summary>Creates a connected loopback pair for exchanging test packets.</summary>
 			public static async Task<ConnectedNetworkPair> CreateAsync()
 			{
 				var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -130,6 +139,7 @@ namespace HawkNet.Tests
 				return new ConnectedNetworkPair(client, server);
 			}
 
+			/// <summary>Closes both ends of the test connection.</summary>
 			public ValueTask DisposeAsync()
 			{
 				Client.Dispose();

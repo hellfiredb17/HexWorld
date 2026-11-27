@@ -9,6 +9,7 @@ using HawkNet.Core;
 
 namespace HawkNet.Core.Server
 {
+	/// <summary>Captures a player's ID, display name, and identity timestamps.</summary>
 	public readonly record struct PlayerIdentity(
 		int PlayerId,
 		string DisplayName,
@@ -17,9 +18,13 @@ namespace HawkNet.Core.Server
 
 	public interface IPlayerIdentityService
 	{
+		/// <summary>Returns the player's identity, creating a default identity if needed.</summary>
 		PlayerIdentity GetOrCreateIdentity(int playerId);
+		/// <summary>Returns the display name for the specified player.</summary>
 		string GetDisplayName(int playerId);
+		/// <summary>Attempts to update the player's display name and return the resulting identity.</summary>
 		bool TrySetDisplayName(int playerId, string displayName, out PlayerIdentity identity);
+		/// <summary>Looks up the identity associated with the player ID.</summary>
 		bool TryGetIdentity(int playerId, out PlayerIdentity identity);
 	}
 
@@ -35,6 +40,7 @@ namespace HawkNet.Core.Server
 
 		//---- Ctor
 		//---------
+		/// <summary>Tracks player identities using the configured display-name rules and server events.</summary>
 		public PlayerIdentityService(
 			IEventDispatcher eventDispatcher,
 			PlayerIdentitySettings settings,
@@ -51,16 +57,19 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Returns the player's identity, creating a default identity if needed.</summary>
 		public PlayerIdentity GetOrCreateIdentity(int playerId)
 		{
 			return _identities.GetOrAdd(playerId, CreateDefaultIdentity);
 		}
 
+		/// <summary>Returns the display name for the specified player.</summary>
 		public string GetDisplayName(int playerId)
 		{
 			return GetOrCreateIdentity(playerId).DisplayName;
 		}
 
+		/// <summary>Attempts to update the player's display name and return the resulting identity.</summary>
 		public bool TrySetDisplayName(int playerId, string displayName, out PlayerIdentity identity)
 		{
 			if(!_identities.TryGetValue(playerId, out var currentIdentity))
@@ -94,11 +103,13 @@ namespace HawkNet.Core.Server
 			return true;
 		}
 
+		/// <summary>Looks up the identity associated with the player ID.</summary>
 		public bool TryGetIdentity(int playerId, out PlayerIdentity identity)
 		{
 			return _identities.TryGetValue(playerId, out identity);
 		}
 
+		/// <summary>Removes the service's event subscriptions.</summary>
 		public void Dispose()
 		{
 			foreach(var subscription in _subscriptions)

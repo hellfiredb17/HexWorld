@@ -9,6 +9,7 @@ using System.Diagnostics;
 
 namespace HawkNet.Core
 {
+	/// <summary>Captures fixed-step timing, tick counts, and catch-up behavior.</summary>
 	public readonly record struct UpdateLoopMetricsSnapshot(
 		float FixedDelta,
 		int MaxCatchUpTicks,
@@ -80,6 +81,7 @@ namespace HawkNet.Core
 
 		//---- Public
 		//-----------
+		/// <summary>Starts tracking simulated time for the given ID from zero.</summary>
 		public void StartTrackTime(string id)
 		{
 			string key = NormalizeTrackId(id);
@@ -89,6 +91,7 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Returns the tracked time for the ID, or zero if it is unknown.</summary>
 		public TimeSpan GetTrackTime(string id)
 		{
 			string key = NormalizeTrackId(id);
@@ -100,6 +103,7 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Resets the elapsed time of an existing tracker to zero.</summary>
 		public void ResetTrackTime(string id)
 		{
 			string key = NormalizeTrackId(id);
@@ -112,6 +116,7 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Removes the named time tracker and reports whether it existed.</summary>
 		public bool RemoveTrackTime(string id)
 		{
 			string key = NormalizeTrackId(id);
@@ -121,11 +126,13 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Starts the fixed-step loop with the specified update interval.</summary>
 		public void StartUpdateLoop(float fixedUpdate)
 		{
 			StartUpdateLoop(fixedUpdate, 5);
 		}
 
+		/// <summary>Starts the fixed-step loop with the specified update interval.</summary>
 		public void StartUpdateLoop(float fixedUpdate, int maxCatchUpTicks)
 		{
 			if(fixedUpdate <= 0)
@@ -152,11 +159,13 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Requests cancellation of the update loop.</summary>
 		public void StopUpdateLoop()
 		{
 			_cancellationTokenSource?.Cancel();
 		}
 
+		/// <summary>Requests cancellation and waits for the update loop to finish.</summary>
 		public async Task StopUpdateLoopAsync()
 		{
 			Task? loopTask;

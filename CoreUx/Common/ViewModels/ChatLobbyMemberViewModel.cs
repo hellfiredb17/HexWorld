@@ -6,6 +6,7 @@ public sealed class ChatLobbyMemberViewModel : ObservableObject
 {
     private bool _isReady;
 
+    /// <summary>Creates a lobby roster entry with the player's name and ready status.</summary>
     public ChatLobbyMemberViewModel(int playerId, string displayName, bool isReady)
     {
         PlayerId = playerId;

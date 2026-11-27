@@ -9,11 +9,13 @@ public static class SimJson
 
     public static readonly JsonSerializerOptions IndentedOptions = CreateOptions(writeIndented: true);
 
+    /// <summary>Serializes the value with the simulation's JSON conventions.</summary>
     public static string ToJson<T>(T value, bool writeIndented = false)
     {
         return JsonSerializer.Serialize(value, writeIndented ? IndentedOptions : Options);
     }
 
+    /// <summary>Deserializes simulation JSON into the requested type.</summary>
     public static T FromJson<T>(string json)
     {
         if (string.IsNullOrWhiteSpace(json))

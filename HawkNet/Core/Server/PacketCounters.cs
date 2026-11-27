@@ -8,6 +8,7 @@ using HawkNet.Core.Shared;
 
 namespace HawkNet.Core.Server
 {
+	/// <summary>Summarizes inbound and outbound packet counts and sizes.</summary>
 	public readonly record struct PacketCounterSnapshot(
 		long InboundPackets,
 		long InboundBytes,
@@ -18,6 +19,7 @@ namespace HawkNet.Core.Server
 		double AverageOutboundPacketBytes,
 		int MaxOutboundPacketBytes);
 
+	/// <summary>Summarizes inbound and outbound traffic for one packet type.</summary>
 	public readonly record struct PacketTypeCounterSnapshot(
 		PacketType PacketType,
 		long InboundPackets,
@@ -43,16 +45,19 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Records one received packet and its byte count.</summary>
 		public void RecordInbound(PacketType packetType, int byteCount)
 		{
 			Record(packetType, Math.Max(0, byteCount), isInbound: true);
 		}
 
+		/// <summary>Records one sent packet and its byte count.</summary>
 		public void RecordOutbound(PacketType packetType, int byteCount)
 		{
 			Record(packetType, Math.Max(0, byteCount), isInbound: false);
 		}
 
+		/// <summary>Captures the current packet counts and byte statistics.</summary>
 		public PacketCounterSnapshot GetSnapshot()
 		{
 			return new PacketCounterSnapshot(
@@ -66,6 +71,7 @@ namespace HawkNet.Core.Server
 				Volatile.Read(ref _maxOutboundPacketBytes));
 		}
 
+		/// <summary>Returns packet counts and byte statistics for the specified packet type.</summary>
 		public PacketTypeCounterSnapshot GetSnapshot(PacketType packetType)
 		{
 			if(!_countersByType.TryGetValue(packetType, out var bucket))
@@ -76,6 +82,7 @@ namespace HawkNet.Core.Server
 			return bucket.GetSnapshot(packetType);
 		}
 
+		/// <summary>Returns packet counters grouped by packet type.</summary>
 		public IReadOnlyCollection<PacketTypeCounterSnapshot> GetSnapshotsByType()
 		{
 			return _countersByType
@@ -137,6 +144,7 @@ namespace HawkNet.Core.Server
 			private long _outboundBytes;
 			private int _maxOutboundPacketBytes;
 
+			/// <summary>Records one received packet and its byte count.</summary>
 			public void RecordInbound(int byteCount)
 			{
 				Interlocked.Increment(ref _inboundPackets);
@@ -144,6 +152,7 @@ namespace HawkNet.Core.Server
 				UpdateMax(ref _maxInboundPacketBytes, byteCount);
 			}
 
+			/// <summary>Records one sent packet and its byte count.</summary>
 			public void RecordOutbound(int byteCount)
 			{
 				Interlocked.Increment(ref _outboundPackets);
@@ -151,6 +160,7 @@ namespace HawkNet.Core.Server
 				UpdateMax(ref _maxOutboundPacketBytes, byteCount);
 			}
 
+			/// <summary>Captures packet counts and byte statistics for this packet type.</summary>
 			public PacketTypeCounterSnapshot GetSnapshot(PacketType packetType)
 			{
 				return new PacketTypeCounterSnapshot(

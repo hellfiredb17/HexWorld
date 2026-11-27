@@ -53,7 +53,8 @@ namespace HawkNet.Core.Server
 		public IServiceRegistry Services => _services;
 		public IEventDispatcher Events => _eventDispatcher;
 		public IServerExecutionScheduler ExecutionScheduler => _executionScheduler;
-		public GameHostLifecycleState LifecycleState { get { lock (_lifecycleLock) return _lifecycleState; } }
+		public GameHostLifecycleState LifecycleState { get { lock (_lifecycleLock) { return _lifecycleState; } } }
+		/// <summary>Captures host lifecycle, game state, sessions, and network diagnostics.</summary>
 		public ServerMonitorSnapshot GetMonitorSnapshot() => new()
 		{
 			LifecycleState = LifecycleState,
@@ -77,6 +78,7 @@ namespace HawkNet.Core.Server
 		{
 		}
 
+		/// <summary>Validates the host configuration and registers the configured services and game states.</summary>
 		public GameHost(GameHostConfig config, Action<IHawkNetServerBuilder>? configure = null)
 		{
 			_config = config ?? throw new ArgumentNullException(nameof(config));
@@ -145,12 +147,16 @@ namespace HawkNet.Core.Server
 
 		//---- IGameHost Interface
 		//------------------------
+		/// <summary>Starts the host's game state, transport, and simulation loop.</summary>
 		public async Task BeginAsync()
 		{
 			lock (_lifecycleLock)
 			{
 				if (_lifecycleState != GameHostLifecycleState.Created)
+				{
 					throw new InvalidOperationException($"A GameHost is one-shot and cannot start from state {_lifecycleState}.");
+				}
+
 				_lifecycleState = GameHostLifecycleState.Starting;
 			}
 			try
@@ -183,16 +189,25 @@ namespace HawkNet.Core.Server
 				await diagnostics.StartAsync();
 			}
 			StartSimulationLoop();
-			lock (_lifecycleLock) _lifecycleState = GameHostLifecycleState.Running;
-			_logger.Log("Started.", nameof(GameHost));
+			lock (_lifecycleLock)
+				{
+					_lifecycleState = GameHostLifecycleState.Running;
+				}
+
+				_logger.Log("Started.", nameof(GameHost));
 			}
 			catch
 			{
-				lock (_lifecycleLock) _lifecycleState = GameHostLifecycleState.Faulted;
+				lock (_lifecycleLock)
+				{
+					_lifecycleState = GameHostLifecycleState.Faulted;
+				}
+
 				throw;
 			}
 		}
 
+		/// <summary>Stops the simulation and releases the host's active connections and services.</summary>
 		public async Task StopAsync()
 		{
 			if(_connectionManager is null)
@@ -201,7 +216,11 @@ namespace HawkNet.Core.Server
 			}
 			lock (_lifecycleLock)
 			{
-				if (_lifecycleState is GameHostLifecycleState.Stopping or GameHostLifecycleState.Stopped) return;
+				if (_lifecycleState is GameHostLifecycleState.Stopping or GameHostLifecycleState.Stopped)
+				{
+					return;
+				}
+
 				_lifecycleState = GameHostLifecycleState.Stopping;
 			}
 
@@ -234,11 +253,15 @@ namespace HawkNet.Core.Server
 				await diagnostics.StopAsync();
 			}
 			_logger.Log("Stopped.", nameof(GameHost));
-			lock (_lifecycleLock) _lifecycleState = GameHostLifecycleState.Stopped;
+			lock (_lifecycleLock)
+			{
+				_lifecycleState = GameHostLifecycleState.Stopped;
+			}
 		}
 
 		//---- Public
 		//-----------
+		/// <summary>Queues a transition request on the server and waits for its result.</summary>
 		public Task RequestGameStateTransitionAsync(
 			string toStateId,
 			byte[]? payload = null,
@@ -254,8 +277,15 @@ namespace HawkNet.Core.Server
 				}
 				catch (Exception exception) { completion.TrySetException(exception); }
 			}))
+			{
 				throw new InvalidOperationException("The server command queue is full.");
-			if (token.CanBeCanceled) token.Register(() => completion.TrySetCanceled(token));
+			}
+
+			if (token.CanBeCanceled)
+			{
+				token.Register(() => completion.TrySetCanceled(token));
+			}
+
 			return completion.Task;
 		}
 
@@ -320,7 +350,11 @@ namespace HawkNet.Core.Server
 
 		private Task HandleInboundCommandAsync(InboundServerCommand command, CancellationToken token)
 		{
-			if (command.StateEpoch != _gameStateManager.Epoch) return Task.CompletedTask;
+			if (command.StateEpoch != _gameStateManager.Epoch)
+			{
+				return Task.CompletedTask;
+			}
+
 			LogInboundPacket(command.PlayerId, command.PacketType, command.Payload);
 			return _inboundMessageRouter.RouteAsync(command.PlayerId, command.PacketType, command.Payload, token);
 		}
@@ -357,9 +391,13 @@ namespace HawkNet.Core.Server
 			}
 
 			if (reconnect)
+			{
 				await _eventDispatcher.DispatchAsync(new PlayerReconnectedEvent(playerId));
+			}
 			else
+			{
 				await _eventDispatcher.DispatchAsync(new PlayerConnectedEvent(playerId));
+			}
 		}
 
 		private void OnReconnection(int playerId)

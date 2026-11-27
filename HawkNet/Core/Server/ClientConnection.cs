@@ -11,6 +11,7 @@ using HawkNet.Core.Shared;
 namespace HawkNet.Core.Server
 {
 	public enum SendFailureReason { None, NotConnected, QueueFull, Cancelled, TransportError }
+	/// <summary>Reports whether delivery succeeded, whether the transport wrote the packet, and any failure.</summary>
 	public readonly record struct SendResult(bool Success, SendFailureReason FailureReason, string? Error = null, bool TransportWritten = true)
 	{
 		public static SendResult Sent => new(true, SendFailureReason.None);
@@ -62,6 +63,7 @@ namespace HawkNet.Core.Server
 		{
 		}
 
+		/// <summary>Wraps the transport connection for the server's packet handling and delivery.</summary>
 		public ClientConnection(ITransportConnection connection, ConnectionManager server, ILogger? logger = null)
 		{
 			_connection = connection ?? throw new ArgumentNullException(nameof(connection));
@@ -82,25 +84,45 @@ namespace HawkNet.Core.Server
 		public Task<SendResult> SendAsync(byte[] packet, CancellationToken token = default)
 		{
 			ReadNetworkPacketResult parsed = SignalShared.ReadNetworkDatagram(packet);
-			if (!parsed.Success) throw new ArgumentException("A valid framed HawkNet packet is required.", nameof(packet));
+			if (!parsed.Success)
+			{
+				throw new ArgumentException("A valid framed HawkNet packet is required.", nameof(packet));
+			}
+
 			return SendAsync(packet, PacketDeliveryPolicy.GetDefault(parsed.PacketType), token);
 		}
 
+		/// <summary>Sends a framed packet over the connection.</summary>
 		public Task<SendResult> SendAsync(byte[] packet, DeliveryOptions delivery, CancellationToken token = default)
 		{
-			if (packet is null) throw new ArgumentNullException(nameof(packet));
-			if (token.IsCancellationRequested) return Task.FromResult(new SendResult(false, SendFailureReason.Cancelled));
+			if (packet is null)
+			{
+				throw new ArgumentNullException(nameof(packet));
+			}
+
+			if (token.IsCancellationRequested)
+			{
+				return Task.FromResult(new SendResult(false, SendFailureReason.Cancelled));
+			}
+
 			var request = new OutboundSendRequest(packet, delivery, token);
 			bool queueFull = false;
 			lock (_outboundLock)
 			{
 				if (Volatile.Read(ref _disconnectStarted) == 1 || !_connection.IsConnected)
+				{
 					return Task.FromResult(new SendResult(false, SendFailureReason.NotConnected));
+				}
+
 				if (_connection is IUdpDeliveryMetricsSource && delivery.Mode == UdpDeliveryMode.UnreliableSequenced)
 				{
 					for (LinkedListNode<OutboundSendRequest>? node = _outboundQueue.Last; node is not null; node = node.Previous)
 					{
-						if (node.Value.Delivery.Mode != UdpDeliveryMode.UnreliableSequenced || node.Value.Delivery.Channel != delivery.Channel) continue;
+						if (node.Value.Delivery.Mode != UdpDeliveryMode.UnreliableSequenced || node.Value.Delivery.Channel != delivery.Channel)
+						{
+							continue;
+						}
+
 						OutboundSendRequest superseded = node.Value;
 						_outboundQueue.Remove(node);
 						superseded.Completion.TrySetResult(SendResult.Superseded);
@@ -109,9 +131,13 @@ namespace HawkNet.Core.Server
 					}
 				}
 				if (_outboundQueue.Count >= _server.OutboundQueueCapacity)
+				{
 					queueFull = true;
+				}
 				else
+				{
 					_outboundQueue.AddLast(request);
+				}
 			}
 			if (queueFull)
 			{
@@ -131,9 +157,19 @@ namespace HawkNet.Core.Server
 					await _outboundSignal.WaitAsync(_outboundCts.Token);
 					OutboundSendRequest? request;
 					lock (_outboundLock)
-						if (_outboundQueue.First is null) request = null;
+					{
+						if (_outboundQueue.First is null)
+						{
+							request = null;
+						}
 						else { request = _outboundQueue.First.Value; _outboundQueue.RemoveFirst(); }
-					if (request is null) continue;
+					}
+
+					if (request is null)
+					{
+						continue;
+					}
+
 					if (request.Token.IsCancellationRequested)
 					{
 						request.Completion.TrySetResult(new SendResult(false, SendFailureReason.Cancelled));
@@ -623,6 +659,7 @@ namespace HawkNet.Core.Server
 
 		private sealed class OutboundSendRequest
 		{
+			/// <summary>Captures the packet, delivery policy, and cancellation token for a queued send.</summary>
 			public OutboundSendRequest(byte[] packet, DeliveryOptions delivery, CancellationToken token)
 			{
 				Packet = packet;

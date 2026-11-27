@@ -6,8 +6,9 @@ namespace HawkNet.CoreUx.Server.Services;
 
 public static class ServerConfigLoader
 {
-    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+    private static readonly JsonSerializerOptions _jsonOptions = CreateJsonOptions();
 
+    /// <summary>Reads the configuration file or supplies defaults when no file is available.</summary>
     public static GameHostConfig LoadOrDefault(string? path = null)
     {
         string? resolvedPath = path ?? FindDefaultConfigPath();
@@ -15,20 +16,33 @@ public static class ServerConfigLoader
         {
             return new GameHostConfig();
         }
-		if (!File.Exists(resolvedPath)) return new GameHostConfig();
+		if (!File.Exists(resolvedPath))
+		{
+			return new GameHostConfig();
+		}
 
-        return ServerConfiguration.Load(resolvedPath);
+		return ServerConfiguration.Load(resolvedPath);
     }
 
+	/// <summary>Writes the validated server configuration to the specified path.</summary>
 	public static void Save(string path, GameHostConfig config)
 	{
-		if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Profile path cannot be empty.", nameof(path));
+		if (string.IsNullOrWhiteSpace(path))
+		{
+			throw new ArgumentException("Profile path cannot be empty.", nameof(path));
+		}
+
 		ServerConfiguration.Validate(config).ThrowIfInvalid();
 		string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
-		if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
-		File.WriteAllText(path, JsonSerializer.Serialize(config, new JsonSerializerOptions(JsonOptions) { WriteIndented = true }));
+		if (!string.IsNullOrWhiteSpace(directory))
+		{
+			Directory.CreateDirectory(directory);
+		}
+
+		File.WriteAllText(path, JsonSerializer.Serialize(config, new JsonSerializerOptions(_jsonOptions) { WriteIndented = true }));
 	}
 
+    /// <summary>Searches for the default configuration file relative to the application directory.</summary>
     public static string? FindDefaultConfigPath()
     {
         string baseDirectory = AppContext.BaseDirectory;

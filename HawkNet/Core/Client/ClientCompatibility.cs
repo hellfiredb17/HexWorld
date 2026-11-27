@@ -20,6 +20,7 @@ namespace HawkNet.Core.Client
 
 	public sealed class HawkNetClientCompatibilityException : InvalidOperationException
 	{
+		/// <summary>Captures the compatibility failure and the module or version involved.</summary>
 		public HawkNetClientCompatibilityException(
 			ClientCompatibilityFailureReason reason,
 			string message,

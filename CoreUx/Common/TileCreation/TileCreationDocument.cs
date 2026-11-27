@@ -13,11 +13,13 @@ public sealed record TileCreationDocument
     public IReadOnlyList<LayerSelectionDefinition> Layers { get; init; } = [];
 }
 
+/// <summary>Carries the updated tile document.</summary>
 public sealed class TileChangedEventArgs(TileCreationDocument document) : EventArgs
 {
     public TileCreationDocument Document { get; } = document;
 }
 
+/// <summary>Identifies the tile document and the path where it was saved.</summary>
 public sealed class TileSavedEventArgs(string filePath, TileCreationDocument document) : EventArgs
 {
     public string FilePath { get; } = filePath;

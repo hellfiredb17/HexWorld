@@ -19,45 +19,74 @@ public sealed class MapSectionCanvasControl : Control
     private bool _isDrawing;
     private (int X, int Z) _lastDrawn = (-1, -1);
 
+    /// <summary>Prepares the section canvas and loads its tile artwork.</summary>
     public MapSectionCanvasControl()
     {
         ClipToBounds = true;
         foreach (string uri in new[] { "avares://ClanIronSim.CoreUx/Assets/forest-floor-tile.png", "avares://ClanIronSim.CoreUx/Assets/rough-ground-tile.png" })
-            using (Stream stream = AssetLoader.Open(new Uri(uri))) _bitmaps[uri] = new Bitmap(stream);
+        {
+            using (Stream stream = AssetLoader.Open(new Uri(uri)))
+            {
+                _bitmaps[uri] = new Bitmap(stream);
+            }
+        }
+
         DataContextChanged += (_, _) => HookViewModel();
     }
 
+    /// <summary>Draws the section grid and its tile placements.</summary>
     public override void Render(DrawingContext context)
     {
         base.Render(context);
         context.FillRectangle(new SolidColorBrush(Color.Parse("#0D1318")), Bounds);
-        if (DataContext is not MapSectionEditorViewModel vm) return;
+        if (DataContext is not MapSectionEditorViewModel vm)
+        {
+            return;
+        }
+
         double cell = 58 * vm.Zoom;
         var line = new Pen(new SolidColorBrush(Color.Parse("#3A4A54")), 1);
-        for (int z = 0; z < vm.Rows; z++) for (int x = 0; x < vm.Columns; x++)
+        for (int z = 0; z < vm.Rows; z++)
         {
-            Geometry geometry = CellGeometry(vm, x, z, cell);
-            SectionCellViewModel? placed = vm.Cells.FirstOrDefault(c => c.X == x && c.Z == z);
-            if (placed is not null && _bitmaps.TryGetValue(placed.Tile.AssetUri, out Bitmap? bitmap))
+            for (int x = 0; x < vm.Columns; x++)
             {
-                Rect rect = geometry.Bounds;
-                using (context.PushGeometryClip(geometry)) context.DrawImage(bitmap, new Rect(bitmap.Size), rect);
+                Geometry geometry = CellGeometry(vm, x, z, cell);
+                SectionCellViewModel? placed = vm.Cells.FirstOrDefault(c => c.X == x && c.Z == z);
+                if (placed is not null && _bitmaps.TryGetValue(placed.Tile.AssetUri, out Bitmap? bitmap))
+                {
+                    Rect rect = geometry.Bounds;
+                    using (context.PushGeometryClip(geometry))
+                    {
+                        context.DrawImage(bitmap, new Rect(bitmap.Size), rect);
+                    }
+                }
+                context.DrawGeometry(null, line, geometry);
+                if (ReferenceEquals(placed, vm.SelectedCell))
+                {
+                    context.DrawGeometry(null, new Pen(new SolidColorBrush(Color.Parse("#38BDF8")), 3), geometry);
+                }
             }
-            context.DrawGeometry(null, line, geometry);
-            if (ReferenceEquals(placed, vm.SelectedCell)) context.DrawGeometry(null, new Pen(new SolidColorBrush(Color.Parse("#38BDF8")), 3), geometry);
         }
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (DataContext is not MapSectionEditorViewModel vm) return;
+        if (DataContext is not MapSectionEditorViewModel vm)
+        {
+            return;
+        }
+
         Point point = e.GetPosition(this);
         PointerPointProperties props = e.GetCurrentPoint(this).Properties;
         if (vm.Tool == "Pan" || props.IsMiddleButtonPressed) { _panStart = point; e.Pointer.Capture(this); return; }
         (int x, int z) = HitCell(vm, point); if (x >= 0) { vm.Interact(x, z); _lastDrawn = (x, z); }
         _isDrawing = vm.Tool is "Paint" or "Erase";
-        if (_isDrawing) e.Pointer.Capture(this);
+        if (_isDrawing)
+        {
+            e.Pointer.Capture(this);
+        }
+
         InvalidateVisual();
     }
 
@@ -74,12 +103,16 @@ public sealed class MapSectionCanvasControl : Control
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e) { _panStart = null; _isDrawing = false; _lastDrawn = (-1, -1); e.Pointer.Capture(null); base.OnPointerReleased(e); }
-    protected override void OnPointerWheelChanged(PointerWheelEventArgs e) { if (DataContext is MapSectionEditorViewModel vm) vm.Zoom += e.Delta.Y * .1; base.OnPointerWheelChanged(e); }
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e) { if (DataContext is MapSectionEditorViewModel vm) { vm.Zoom += e.Delta.Y * .1; } base.OnPointerWheelChanged(e); }
 
     private Geometry CellGeometry(MapSectionEditorViewModel vm, int x, int z, double cell)
     {
         double ox = _pan.X, oy = _pan.Y;
-        if (vm.Shape == MapTileShape.Rectangle) return new RectangleGeometry(new Rect(ox + x * cell, oy + z * cell, cell, cell));
+        if (vm.Shape == MapTileShape.Rectangle)
+        {
+            return new RectangleGeometry(new Rect(ox + x * cell, oy + z * cell, cell, cell));
+        }
+
         bool pointy = vm.Orientation == HexOrientation.PointyTop;
         double radius = cell * .56;
         double centerX = pointy
@@ -94,15 +127,24 @@ public sealed class MapSectionCanvasControl : Control
             double angle = (startAngle + i * 60) * Math.PI / 180d;
             return new Point(centerX + radius * Math.Cos(angle), centerY + radius * Math.Sin(angle));
         }).ToArray();
-        var g = new StreamGeometry(); using StreamGeometryContext c = g.Open(); c.BeginFigure(p[0], true); foreach (Point q in p.Skip(1)) c.LineTo(q); c.EndFigure(true); return g;
+        var g = new StreamGeometry(); using StreamGeometryContext c = g.Open(); c.BeginFigure(p[0], true); foreach (Point q in p.Skip(1))
+        {
+            c.LineTo(q);
+        }
+
+        c.EndFigure(true); return g;
     }
 
     private (int X, int Z) HitCell(MapSectionEditorViewModel vm, Point point)
-    { for (int z=0; z<vm.Rows; z++) for (int x=0; x<vm.Columns; x++) if (CellGeometry(vm,x,z,58*vm.Zoom).FillContains(point)) return (x,z); return (-1,-1); }
+    { for (int z=0; z<vm.Rows; z++) { for (int x = 0; x < vm.Columns; x++) { if (CellGeometry(vm, x, z, 58 * vm.Zoom).FillContains(point)) { return (x, z); } } } return (-1,-1); }
 
     private void HookViewModel()
     {
-        if (DataContext is not MapSectionEditorViewModel vm) return;
+        if (DataContext is not MapSectionEditorViewModel vm)
+        {
+            return;
+        }
+
         vm.PropertyChanged += (_, _) => InvalidateVisual();
         vm.Cells.CollectionChanged += (_, _) => InvalidateVisual();
         vm.FitRequested += FitGrid;
@@ -111,7 +153,11 @@ public sealed class MapSectionCanvasControl : Control
 
     private void FitGrid()
     {
-        if (DataContext is not MapSectionEditorViewModel vm || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+        if (DataContext is not MapSectionEditorViewModel vm || Bounds.Width <= 0 || Bounds.Height <= 0)
+        {
+            return;
+        }
+
         const double baseCell = 58d;
         (double rawWidth, double rawHeight) = MeasureGrid(vm, baseCell);
         const double padding = 56d;

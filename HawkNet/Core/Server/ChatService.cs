@@ -32,6 +32,7 @@ namespace HawkNet.Core.Server
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates a server chat service using the supplied identity, history, and message settings.</summary>
 		public ChatService(
 			IEventDispatcher eventDispatcher,
 			ChatSettings settings,
@@ -60,6 +61,7 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Returns a snapshot of the recorded chat history.</summary>
 		public IReadOnlyList<ChatEntry> GetHistory()
 		{
 			lock(_historyLock)
@@ -74,6 +76,7 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Sends the current chat history to the specified player.</summary>
 		public async Task SendHistoryToPlayerAsync(int playerId, CancellationToken token = default)
 		{
 			byte[] payload = _payloadCodec.Encode(GetHistory());
@@ -82,6 +85,7 @@ namespace HawkNet.Core.Server
 				token);
 		}
 
+		/// <summary>Records and broadcasts a chat message under the supplied system display name.</summary>
 		public Task SendSystemMessageAsync(
 			string message,
 			string displayName = "Server",
@@ -113,6 +117,7 @@ namespace HawkNet.Core.Server
 			return LogAndBroadcastAsync(entry, token);
 		}
 
+		/// <summary>Removes the service's event subscriptions.</summary>
 		public void Dispose()
 		{
 			foreach(var subscription in _subscriptions)
@@ -279,23 +284,27 @@ namespace HawkNet.Core.Server
 
 		private sealed class DefaultPlayerIdentityService : IPlayerIdentityService
 		{
+			/// <summary>Returns the player's identity, creating a default identity if needed.</summary>
 			public PlayerIdentity GetOrCreateIdentity(int playerId)
 			{
 				var now = DateTime.UtcNow;
 				return new PlayerIdentity(playerId, GetDisplayName(playerId), now, now);
 			}
 
+			/// <summary>Returns the display name for the specified player.</summary>
 			public string GetDisplayName(int playerId)
 			{
 				return $"Player {playerId}";
 			}
 
+			/// <summary>Returns false because the default identity provider uses fixed display names.</summary>
 			public bool TrySetDisplayName(int playerId, string displayName, out PlayerIdentity identity)
 			{
 				identity = default;
 				return false;
 			}
 
+			/// <summary>Looks up the identity associated with the player ID.</summary>
 			public bool TryGetIdentity(int playerId, out PlayerIdentity identity)
 			{
 				identity = GetOrCreateIdentity(playerId);

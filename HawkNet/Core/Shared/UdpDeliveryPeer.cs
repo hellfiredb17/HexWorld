@@ -3,7 +3,7 @@ namespace HawkNet.Core.Shared;
 /// <summary>Owns delivery state for one UDP remote endpoint.</summary>
 public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSource
 {
-    private const int ChannelCount = 3;
+    private const int _channelCount = 3;
     private readonly UdpDeliverySettings _settings;
     private readonly Func<byte[], CancellationToken, Task> _sendDatagram;
     private readonly IUdpDeliveryClock _clock;
@@ -26,6 +26,7 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
     private int _failed;
     private int _disposed;
 
+    /// <summary>Creates a peer with the supplied delivery settings, datagram sender, and clock.</summary>
     public UdpDeliveryPeer(
         UdpDeliverySettings settings,
         Func<byte[], CancellationToken, Task> sendDatagram,
@@ -34,12 +35,16 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         IReadOnlyList<string> settingsErrors = UdpDeliveryConfiguration.Validate(settings);
-        if (settingsErrors.Count > 0) throw new ArgumentException(string.Join(Environment.NewLine, settingsErrors), nameof(settings));
+        if (settingsErrors.Count > 0)
+        {
+            throw new ArgumentException(string.Join(Environment.NewLine, settingsErrors), nameof(settings));
+        }
+
         _sendDatagram = sendDatagram ?? throw new ArgumentNullException(nameof(sendDatagram));
         _clock = clock ?? SystemUdpDeliveryClock.Instance;
         _receiveQueueCapacity = receiveQueueCapacity > 0 ? receiveQueueCapacity : throw new ArgumentOutOfRangeException(nameof(receiveQueueCapacity));
-        _channels = Enumerable.Range(0, ChannelCount).Select(_ => new ChannelState()).ToArray();
-        _windowSlots = Enumerable.Range(0, ChannelCount)
+        _channels = Enumerable.Range(0, _channelCount).Select(_ => new ChannelState()).ToArray();
+        _windowSlots = Enumerable.Range(0, _channelCount)
             .Select(_ => new SemaphoreSlim(settings.ReliableWindowSize, settings.ReliableWindowSize)).ToArray();
         _retransmitMilliseconds = settings.InitialRetransmitMilliseconds;
         _metrics.SetTiming(0, _retransmitMilliseconds, 0);
@@ -50,13 +55,19 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
 
     public bool IsFailed => Volatile.Read(ref _failed) == 1;
 
+    /// <summary>Returns a snapshot of the UDP delivery counters and timing measurements.</summary>
     public UdpDeliveryMetricsSnapshot GetUdpDeliveryMetrics() => _metrics.Snapshot();
 
     internal void RecordSupersededSend() => Interlocked.Increment(ref _metrics.SupersededSends);
 
+    /// <summary>Sends a framed packet over the connection.</summary>
     public async Task SendAsync(byte[] framedPacket, DeliveryOptions delivery, CancellationToken token = default)
     {
-        if (framedPacket is null) throw new ArgumentNullException(nameof(framedPacket));
+        if (framedPacket is null)
+        {
+            throw new ArgumentNullException(nameof(framedPacket));
+        }
+
         ThrowIfUnavailable();
         int channelIndex = Validate(delivery);
         int maximum = _settings.MaxDatagramBytes - UdpEnvelopeCodec.HeaderSize;
@@ -70,7 +81,11 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         if (delivery.Mode == UdpDeliveryMode.UnreliableSequenced)
         {
             uint sequence;
-            lock (_sync) sequence = NextSequence(ref _channels[channelIndex].NextUnreliableSend);
+            lock (_sync)
+            {
+                sequence = NextSequence(ref _channels[channelIndex].NextUnreliableSend);
+            }
+
             await SendPayloadEnvelopeAsync(framedPacket, delivery, sequence, token).ConfigureAwait(false);
             return;
         }
@@ -101,7 +116,10 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         try
         {
             await SendPayloadEnvelopeAsync(framedPacket, delivery, pending.Sequence, token).ConfigureAwait(false);
-            lock (_sync) pending.SentTimestamp = _clock.GetTimestamp();
+            lock (_sync)
+            {
+                pending.SentTimestamp = _clock.GetTimestamp();
+            }
         }
         catch
         {
@@ -109,18 +127,29 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
             {
                 pending.Acknowledged = true;
                 int released = ReleaseContiguousAcknowledged(_channels[channelIndex]);
-                if (released > 0) Interlocked.Add(ref _metrics.CurrentWindowOccupancy, -released);
-                for (int index = 0; index < released; index++) _windowSlots[channelIndex].Release();
+                if (released > 0)
+                {
+                    Interlocked.Add(ref _metrics.CurrentWindowOccupancy, -released);
+                }
+
+                for (int index = 0; index < released; index++)
+                {
+                    _windowSlots[channelIndex].Release();
+                }
             }
             throw;
         }
     }
 
+    /// <summary>Processes a received UDP envelope and queues application packets that are ready for delivery.</summary>
     public void ProcessDatagram(byte[] datagram)
     {
         ThrowIfUnavailable();
         if (!UdpEnvelopeCodec.TryDecode(datagram, out UdpEnvelope envelope, out string error, _settings.MaxDatagramBytes))
+        {
             throw new InvalidDataException(error);
+        }
+
         Interlocked.Increment(ref _metrics.ReceivedDatagrams);
         int channelIndex = (int)envelope.Channel;
         int releaseCount = 0;
@@ -131,7 +160,10 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         {
             ChannelState channel = _channels[channelIndex];
             if (envelope.HasAcknowledgement)
+            {
                 releaseCount = ProcessAcknowledgements(channel, envelope.Acknowledgement, envelope.AcknowledgementBits);
+            }
+
             if (envelope.HasPayload && envelope.IsReliable)
             {
                 int distance = unchecked((int)(envelope.Sequence - channel.NextExpectedReliable));
@@ -150,7 +182,11 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
                         channel.NextExpectedReliable++;
                         deliveredCount++;
                     }
-                    else reliableReceiveOverflow = true;
+                    else
+                    {
+                        reliableReceiveOverflow = true;
+                    }
+
                     while (!reliableReceiveOverflow && channel.Reorder.TryGetValue(channel.NextExpectedReliable, out byte[]? next))
                     {
                         if (!EnqueueDelivered(next)) { reliableReceiveOverflow = true; break; }
@@ -183,7 +219,10 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
             {
                 channel.HasUnreliableReceive = true;
                 channel.LastUnreliableReceive = envelope.Sequence;
-                if (EnqueueDelivered(envelope.Payload)) deliveredCount++;
+                if (EnqueueDelivered(envelope.Payload))
+                {
+                    deliveredCount++;
+                }
             }
             else if (envelope.HasPayload)
             {
@@ -191,19 +230,39 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
             }
         }
 
-        for (int index = 0; index < releaseCount; index++) _windowSlots[channelIndex].Release();
-        if (releaseCount > 0) Interlocked.Add(ref _metrics.CurrentWindowOccupancy, -releaseCount);
-        if (deliveredCount > 0) _deliveredSignal.Release(deliveredCount);
-        if (reliableReceiveOverflow) FailReliableDelivery(recordRetryExhaustion: false);
+        for (int index = 0; index < releaseCount; index++)
+        {
+            _windowSlots[channelIndex].Release();
+        }
+
+        if (releaseCount > 0)
+        {
+            Interlocked.Add(ref _metrics.CurrentWindowOccupancy, -releaseCount);
+        }
+
+        if (deliveredCount > 0)
+        {
+            _deliveredSignal.Release(deliveredCount);
+        }
+
+        if (reliableReceiveOverflow)
+        {
+            FailReliableDelivery(recordRetryExhaustion: false);
+        }
     }
 
+    /// <summary>Waits for the next application packet available from the delivery peer.</summary>
     public async Task<byte[]> ReceiveAsync(CancellationToken token = default)
     {
         while (true)
         {
             lock (_sync)
             {
-                if (_delivered.Count > 0) return _delivered.Dequeue();
+                if (_delivered.Count > 0)
+                {
+                    return _delivered.Dequeue();
+                }
+
                 ThrowIfUnavailable();
             }
             await _deliveredSignal.WaitAsync(token).ConfigureAwait(false);
@@ -214,10 +273,17 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
     {
         foreach ((uint sequence, PendingReliable pending) in channel.Pending.ToArray())
         {
-            if (pending.Acknowledged || !IsAcknowledged(sequence, acknowledgement, acknowledgementBits)) continue;
+            if (pending.Acknowledged || !IsAcknowledged(sequence, acknowledgement, acknowledgementBits))
+            {
+                continue;
+            }
+
             pending.Acknowledged = true;
             Interlocked.Increment(ref _metrics.Acknowledgements);
-            if (pending.RetryCount == 0) UpdateRoundTrip(_clock.GetElapsedTime(pending.SentTimestamp).TotalMilliseconds);
+            if (pending.RetryCount == 0)
+            {
+                UpdateRoundTrip(_clock.GetElapsedTime(pending.SentTimestamp).TotalMilliseconds);
+            }
         }
         return ReleaseContiguousAcknowledged(channel);
     }
@@ -248,20 +314,32 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
                 long now = _clock.GetTimestamp();
                 lock (_sync)
                 {
-                    for (int index = 0; index < ChannelCount; index++)
+                    for (int index = 0; index < _channelCount; index++)
                     {
                         ChannelState channel = _channels[index];
                         foreach (PendingReliable pending in channel.Pending.Values)
                         {
-                            if (pending.Acknowledged) continue;
-                            if (_clock.GetElapsedTime(pending.SentTimestamp).TotalMilliseconds < _retransmitMilliseconds) continue;
+                            if (pending.Acknowledged)
+                            {
+                                continue;
+                            }
+
+                            if (_clock.GetElapsedTime(pending.SentTimestamp).TotalMilliseconds < _retransmitMilliseconds)
+                            {
+                                continue;
+                            }
+
                             if (pending.RetryCount >= _settings.MaximumRetries) { exhausted = true; break; }
                             pending.RetryCount++;
                             pending.SentTimestamp = now;
                             sends.Add((pending.Payload, new DeliveryOptions(UdpDeliveryMode.ReliableOrdered, (UdpDeliveryChannel)index), pending.Sequence));
                             Interlocked.Increment(ref _metrics.Retransmissions);
                         }
-                        if (exhausted) break;
+                        if (exhausted)
+                        {
+                            break;
+                        }
+
                         if (channel.AcknowledgementPending
                             && _clock.GetElapsedTime(channel.AcknowledgementDueTimestamp).TotalMilliseconds >= _settings.AcknowledgementDelayMilliseconds)
                         {
@@ -272,8 +350,15 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
                 }
 
                 if (exhausted) { FailReliableDelivery(recordRetryExhaustion: true); return; }
-                foreach (var send in sends) await SendPayloadEnvelopeAsync(send.Payload, send.Delivery, send.Sequence, token).ConfigureAwait(false);
-                foreach (var ack in acknowledgements) await SendAcknowledgementOnlyAsync(ack.Channel, ack.Ack, ack.Bits, token).ConfigureAwait(false);
+                foreach (var send in sends)
+                {
+                    await SendPayloadEnvelopeAsync(send.Payload, send.Delivery, send.Sequence, token).ConfigureAwait(false);
+                }
+
+                foreach (var ack in acknowledgements)
+                {
+                    await SendAcknowledgementOnlyAsync(ack.Channel, ack.Ack, ack.Bits, token).ConfigureAwait(false);
+                }
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -283,7 +368,11 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
     private async Task SendPayloadEnvelopeAsync(byte[] payload, DeliveryOptions delivery, uint sequence, CancellationToken token)
     {
         UdpEnvelopeFlags flags = UdpEnvelopeFlags.HasPayload;
-        if (delivery.Mode == UdpDeliveryMode.ReliableOrdered) flags |= UdpEnvelopeFlags.Reliable;
+        if (delivery.Mode == UdpDeliveryMode.ReliableOrdered)
+        {
+            flags |= UdpEnvelopeFlags.Reliable;
+        }
+
         uint ack = 0, bits = 0;
         lock (_sync)
         {
@@ -312,12 +401,22 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         try { await _sendGate.WaitAsync(linked.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { ThrowIfUnavailable(); throw; }
         var writeCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_sync) _activeWriteCompletion = writeCompletion;
+        lock (_sync)
+        {
+            _activeWriteCompletion = writeCompletion;
+        }
+
         try { await _sendDatagram(datagram, linked.Token).ConfigureAwait(false); Interlocked.Increment(ref _metrics.SentDatagrams); }
         finally
         {
             lock (_sync)
-                if (ReferenceEquals(_activeWriteCompletion, writeCompletion)) _activeWriteCompletion = null;
+            {
+                if (ReferenceEquals(_activeWriteCompletion, writeCompletion))
+                {
+                    _activeWriteCompletion = null;
+                }
+            }
+
             writeCompletion.TrySetResult(true);
             _sendGate.Release();
         }
@@ -343,13 +442,20 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         else
         {
             uint distance = channel.LatestReceived - sequence;
-            if (distance is >= 1 and <= 32) channel.ReceivedBits |= 1u << ((int)distance - 1);
+            if (distance is >= 1 and <= 32)
+            {
+                channel.ReceivedBits |= 1u << ((int)distance - 1);
+            }
         }
     }
 
     private void MarkAcknowledgementPending(ChannelState channel)
     {
-        if (!channel.AcknowledgementPending) channel.AcknowledgementDueTimestamp = _clock.GetTimestamp();
+        if (!channel.AcknowledgementPending)
+        {
+            channel.AcknowledgementDueTimestamp = _clock.GetTimestamp();
+        }
+
         channel.AcknowledgementPending = true;
     }
 
@@ -365,7 +471,11 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
             _rttVarianceMilliseconds = 0.75 * _rttVarianceMilliseconds + 0.25 * Math.Abs(_smoothedRttMilliseconds - sample);
             _smoothedRttMilliseconds = 0.875 * _smoothedRttMilliseconds + 0.125 * sample;
         }
-        if (_lastRttSampleMilliseconds > 0) _jitterMilliseconds = 0.875 * _jitterMilliseconds + 0.125 * Math.Abs(sample - _lastRttSampleMilliseconds);
+        if (_lastRttSampleMilliseconds > 0)
+        {
+            _jitterMilliseconds = 0.875 * _jitterMilliseconds + 0.125 * Math.Abs(sample - _lastRttSampleMilliseconds);
+        }
+
         _lastRttSampleMilliseconds = sample;
         _retransmitMilliseconds = Math.Clamp(_smoothedRttMilliseconds + 4 * _rttVarianceMilliseconds,
             _settings.MinimumRetransmitMilliseconds, _settings.MaximumRetransmitMilliseconds);
@@ -374,7 +484,11 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
 
     private static bool IsAcknowledged(uint sequence, uint ack, uint bits)
     {
-        if (sequence == ack) return true;
+        if (sequence == ack)
+        {
+            return true;
+        }
+
         uint distance = ack - sequence;
         return distance is >= 1 and <= 32 && (bits & (1u << ((int)distance - 1))) != 0;
     }
@@ -394,9 +508,17 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
 
     private int Validate(DeliveryOptions delivery)
     {
-        if (!Enum.IsDefined(typeof(UdpDeliveryMode), delivery.Mode)) throw new ArgumentOutOfRangeException(nameof(delivery));
+        if (!Enum.IsDefined(typeof(UdpDeliveryMode), delivery.Mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(delivery));
+        }
+
         int channel = (int)delivery.Channel;
-        if (channel < 0 || channel >= ChannelCount) throw new ArgumentOutOfRangeException(nameof(delivery));
+        if (channel < 0 || channel >= _channelCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(delivery));
+        }
+
         return channel;
     }
 
@@ -406,14 +528,25 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         do
         {
             current = Volatile.Read(ref _metrics.HighWaterWindowOccupancy);
-            if (occupancy <= current) return;
+            if (occupancy <= current)
+            {
+                return;
+            }
         } while (Interlocked.CompareExchange(ref _metrics.HighWaterWindowOccupancy, occupancy, current) != current);
     }
 
     private void FailReliableDelivery(bool recordRetryExhaustion)
     {
-        if (Interlocked.Exchange(ref _failed, 1) == 1) return;
-        if (recordRetryExhaustion) Interlocked.Increment(ref _metrics.RetryExhausted);
+        if (Interlocked.Exchange(ref _failed, 1) == 1)
+        {
+            return;
+        }
+
+        if (recordRetryExhaustion)
+        {
+            Interlocked.Increment(ref _metrics.RetryExhausted);
+        }
+
         _lifetime.Cancel();
         _deliveredSignal.Release();
         ReliableDeliveryFailed?.Invoke();
@@ -421,26 +554,50 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
 
     private void ThrowIfUnavailable()
     {
-        if (Volatile.Read(ref _disposed) == 1) throw new ObjectDisposedException(nameof(UdpDeliveryPeer));
-        if (IsFailed) throw new IOException("Reliable UDP delivery has failed.");
+        if (Volatile.Read(ref _disposed) == 1)
+        {
+            throw new ObjectDisposedException(nameof(UdpDeliveryPeer));
+        }
+
+        if (IsFailed)
+        {
+            throw new IOException("Reliable UDP delivery has failed.");
+        }
     }
 
+    /// <summary>Cancels pending delivery work and releases the peer's resources.</summary>
     public async ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
+
         _lifetime.Cancel();
         _deliveredSignal.Release();
         await Task.Yield();
         try { await _pumpTask.ConfigureAwait(false); } catch (OperationCanceledException) { }
         Task? activeWrite;
-        lock (_sync) activeWrite = _activeWriteCompletion?.Task;
-        if (activeWrite is not null) await activeWrite.ConfigureAwait(false);
+        lock (_sync)
+        {
+            activeWrite = _activeWriteCompletion?.Task;
+        }
+
+        if (activeWrite is not null)
+        {
+            await activeWrite.ConfigureAwait(false);
+        }
+
         lock (_sync)
         {
             foreach (ChannelState channel in _channels) { channel.Pending.Clear(); channel.Reorder.Clear(); }
             _delivered.Clear();
         }
-        foreach (SemaphoreSlim slot in _windowSlots) slot.Dispose();
+        foreach (SemaphoreSlim slot in _windowSlots)
+        {
+            slot.Dispose();
+        }
+
         _sendGate.Dispose();
         _deliveredSignal.Dispose();
         _lifetime.Dispose();
@@ -463,6 +620,7 @@ public sealed class UdpDeliveryPeer : IAsyncDisposable, IUdpDeliveryMetricsSourc
         public uint LastUnreliableReceive;
     }
 
+    /// <summary>Tracks an unacknowledged payload and its send timing.</summary>
     private sealed class PendingReliable(uint sequence, byte[] payload, long sentTimestamp)
     {
         public uint Sequence { get; } = sequence;

@@ -13,11 +13,13 @@ public sealed class ClanIronSimMatch : GameMatchBase
     private readonly ClanIronSimMatchSettings _settings;
     private GameOverlord? _overlord;
 
+    /// <summary>Creates a match using the simulation settings.</summary>
     public ClanIronSimMatch()
         : this(new ClanIronSimMatchSettings())
     {
     }
 
+    /// <summary>Creates a match using the simulation settings.</summary>
     public ClanIronSimMatch(ClanIronSimMatchSettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -25,6 +27,7 @@ public sealed class ClanIronSimMatch : GameMatchBase
 
     public GameOverlord? Overlord => _overlord;
 
+    /// <summary>Loads the configured simulation world and spawns the connected players.</summary>
     public override async Task InitializeAsync(IGameMatchContext context, MatchPayload payload, CancellationToken token = default)
     {
         await base.InitializeAsync(context, payload, token).ConfigureAwait(false);
@@ -39,12 +42,14 @@ public sealed class ClanIronSimMatch : GameMatchBase
         }
     }
 
+    /// <summary>Subscribes the match to game state messages and base match events.</summary>
     public override async Task SubscribeAsync(CancellationToken token = default)
     {
         await base.SubscribeAsync(token).ConfigureAwait(false);
         Subscribe<GameStateMessageReceivedEvent>(OnGameStateMessageReceived);
     }
 
+    /// <summary>Advances the simulation and publishes resulting actions to the match.</summary>
     public override async Task UpdateAsync(float deltaTime, CancellationToken token = default)
     {
         if (_overlord is null)

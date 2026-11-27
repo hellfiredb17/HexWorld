@@ -31,6 +31,7 @@ namespace HawkNet.Core.Server
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates a state manager using the supplied game mode configuration.</summary>
 		public GameStateManager(GameModeSettings settings, ILogger? logger = null)
 		{
 			_settings = settings;
@@ -39,6 +40,7 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Registers the factory used to enter the named state.</summary>
 		public void RegisterState(string id, Func<IGameState> factory)
 		{
 			if(string.IsNullOrWhiteSpace(id))
@@ -54,6 +56,7 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Enters the configured initial game state.</summary>
 		public void Start()
 		{
 			if(_initialized)
@@ -66,14 +69,20 @@ namespace HawkNet.Core.Server
 			_initialized = true;
 		}
 
+		/// <summary>Forwards the elapsed time to the currently active state.</summary>
 		public void Update(float deltaTime)
 		{
 			if (_activeGameState is IAsyncGameState asyncState)
+			{
 				asyncState.TickAsync(deltaTime).GetAwaiter().GetResult();
+			}
 			else
+			{
 				_activeGameState?.Update(deltaTime);
+			}
 		}
 
+		/// <summary>Attempts the configured transition to the target game state.</summary>
 		public bool TryTransitionTo(string toStateId, byte[]? payload = null)
 		{
 			if(string.IsNullOrWhiteSpace(toStateId))
@@ -135,6 +144,7 @@ namespace HawkNet.Core.Server
 			return true;
 		}
 
+		/// <summary>Exits and disposes the active game state.</summary>
 		public void Stop()
 		{
 			ExitAndDisposeActiveState();
@@ -203,9 +213,14 @@ namespace HawkNet.Core.Server
 			}
 
 			if (_activeGameState is IAsyncGameState asyncState)
+			{
 				asyncState.ExitAsync().GetAwaiter().GetResult();
+			}
 			else
+			{
 				_activeGameState.Exit();
+			}
+
 			_activeGameState.Dispose();
 			_activeGameState = null;
 			_activeStateId = null;
@@ -214,9 +229,13 @@ namespace HawkNet.Core.Server
 		private static void EnterState(IGameState state, byte[] payload)
 		{
 			if (state is IAsyncGameState asyncState)
+			{
 				asyncState.EnterAsync(payload).GetAwaiter().GetResult();
+			}
 			else
+			{
 				state.Enter(payload);
+			}
 		}
 	}
 }

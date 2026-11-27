@@ -10,9 +10,9 @@ namespace HawkNet.Desktop.Services;
 
 public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 {
-    private const string MatchStateId = "match";
-    private const string MatchPhaseTimerId = "match_phase";
-    private const string LobbyStateId = "chat_lobby";
+    private const string _matchStateId = "match";
+    private const string _matchPhaseTimerId = "match_phase";
+    private const string _lobbyStateId = "chat_lobby";
     private readonly GameHost? _host;
     private readonly List<IDisposable> _subscriptions = new();
     private readonly Func<Action, Task>? _dispatchAsync;
@@ -22,6 +22,7 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 	private float _monitorElapsed;
 	private string? _selectedRegionId;
 
+    /// <summary>Connects server match monitoring to the supplied host and UI dispatcher.</summary>
     public DesktopServerMatchRuntime(GameHost? host, Func<Action, Task>? dispatchAsync = null)
     {
         _host = host;
@@ -42,9 +43,14 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 
     public event EventHandler<WorldSnapshot>? WorldSnapshotChanged;
 
+	/// <summary>Returns the current match snapshot for the view.</summary>
 	public async Task<ServerMatchSnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
-		if (_host is null || _host.LifecycleState != GameHostLifecycleState.Running) return CreateSnapshot();
+		if (_host is null || _host.LifecycleState != GameHostLifecycleState.Running)
+		{
+			return CreateSnapshot();
+		}
+
 		ServerMatchSnapshot? snapshot = null;
 		await _host.ExecutionScheduler.ScheduleAsync(_ =>
 		{
@@ -54,16 +60,18 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 		return snapshot ?? throw new InvalidOperationException("The server did not produce a match snapshot.");
     }
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     public Task SendMessageAsync(string message, CancellationToken token = default)
     {
         EnsureMatchState();
         return GetChatService().SendSystemMessageAsync(message, "Admin", token);
     }
 
+    /// <summary>Requests a transition from the match back to the lobby.</summary>
     public async Task StopMatchAsync(CancellationToken token = default)
     {
         GameHost host = GetHost();
-        if (string.Equals(host.ActiveGameStateId, LobbyStateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(host.ActiveGameStateId, _lobbyStateId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -80,7 +88,7 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 
         try
         {
-            await host.RequestGameStateTransitionAsync(LobbyStateId, Array.Empty<byte>(), token);
+            await host.RequestGameStateTransitionAsync(_lobbyStateId, Array.Empty<byte>(), token);
             await completion.Task;
         }
         finally
@@ -92,18 +100,28 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
         }
     }
 
+	/// <summary>Selects the region used for subsequent world monitoring updates.</summary>
 	public Task SelectRegionAsync(string regionId, CancellationToken token = default)
 	{
 		_selectedRegionId = regionId;
-		if (_host is null) return Task.CompletedTask;
+		if (_host is null)
+		{
+			return Task.CompletedTask;
+		}
+
 		return _host.ExecutionScheduler.ScheduleAsync(_ =>
 		{
 			WorldSnapshot? snapshot = CreateWorldSnapshotOrNull();
-			if (snapshot is not null) DispatchToUi(() => WorldSnapshotChanged?.Invoke(this, snapshot));
+			if (snapshot is not null)
+			{
+				DispatchToUi(() => WorldSnapshotChanged?.Invoke(this, snapshot));
+			}
+
 			return Task.CompletedTask;
 		}, token);
 	}
 
+    /// <summary>Detaches the runtime from the host's events and update loop.</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -152,10 +170,14 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
         }
 
 		_monitorElapsed += delta;
-		if (_monitorElapsed < 0.1f) return;
+		if (_monitorElapsed < 0.1f)
+		{
+			return;
+		}
+
 		_monitorElapsed = 0;
-        TimeSpan gameTime = _host.UpdateLoop.GetTrackTime(MatchStateId);
-        TimeSpan phaseTime = _host.UpdateLoop.GetTrackTime(MatchPhaseTimerId);
+        TimeSpan gameTime = _host.UpdateLoop.GetTrackTime(_matchStateId);
+        TimeSpan phaseTime = _host.UpdateLoop.GetTrackTime(_matchPhaseTimerId);
         WorldSnapshot? world = CreateWorldSnapshotOrNull();
         DispatchToUi(() =>
         {
@@ -207,7 +229,7 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 
     private Task OnTransitionCompletedAsync(GameStateTransitionCompletedEvent gameEvent, CancellationToken token)
     {
-        if (string.Equals(gameEvent.ToStateId, LobbyStateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(gameEvent.ToStateId, _lobbyStateId, StringComparison.OrdinalIgnoreCase))
         {
             _returnToLobbyCompletion?.TrySetResult();
         }
@@ -217,7 +239,7 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
 
     private Task OnTransitionFailedAsync(GameStateTransitionFailedEvent gameEvent, CancellationToken token)
     {
-        if (string.Equals(gameEvent.ToStateId, LobbyStateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(gameEvent.ToStateId, _lobbyStateId, StringComparison.OrdinalIgnoreCase))
         {
             _returnToLobbyCompletion?.TrySetException(new InvalidOperationException(gameEvent.Reason));
         }
@@ -236,8 +258,8 @@ public sealed class DesktopServerMatchRuntime : IServerMatchRuntime
             Payload = payload,
             ChatHistory = GetChatService().GetHistory(),
             MaxPlayers = host.Config.Server.MaxPlayers,
-            GameTime = host.UpdateLoop.GetTrackTime(MatchStateId),
-            PhaseTime = host.UpdateLoop.GetTrackTime(MatchPhaseTimerId),
+            GameTime = host.UpdateLoop.GetTrackTime(_matchStateId),
+            PhaseTime = host.UpdateLoop.GetTrackTime(_matchPhaseTimerId),
             World = CreateWorldSnapshotOrNull()
         };
     }

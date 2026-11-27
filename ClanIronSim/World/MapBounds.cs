@@ -4,6 +4,7 @@ namespace ClanIronSim.World;
 
 public readonly struct MapBounds : IEquatable<MapBounds>
 {
+    /// <summary>Creates a map extent from its minimum and maximum coordinates.</summary>
     public MapBounds(float minX, float minZ, float maxX, float maxZ)
     {
         MinX = minX;
@@ -28,6 +29,7 @@ public readonly struct MapBounds : IEquatable<MapBounds>
 
     public SimVector2 Center => new(MinX + ((MaxX - MinX) / 2f), MinZ + ((MaxZ - MinZ) / 2f));
 
+    /// <summary>Tests whether the point lies inside the bounds, including their minimum edges and excluding their maximum edges.</summary>
     public bool Contains(float x, float z)
     {
         return x >= MinX
@@ -36,11 +38,13 @@ public readonly struct MapBounds : IEquatable<MapBounds>
             && z < MaxZ;
     }
 
+    /// <summary>Tests whether the point lies inside the bounds, including their minimum edges and excluding their maximum edges.</summary>
     public bool Contains(SimVector2 position)
     {
         return Contains(position.X, position.Z);
     }
 
+    /// <summary>Returns whether the bounds share an area of positive width and depth.</summary>
     public bool Overlaps(MapBounds other)
     {
         return MinX < other.MaxX
@@ -49,6 +53,7 @@ public readonly struct MapBounds : IEquatable<MapBounds>
             && MaxZ > other.MinZ;
     }
 
+    /// <summary>Returns whether the values compare equal.</summary>
     public bool Equals(MapBounds other)
     {
         return MinX.Equals(other.MinX)
@@ -57,11 +62,13 @@ public readonly struct MapBounds : IEquatable<MapBounds>
             && MaxZ.Equals(other.MaxZ);
     }
 
+    /// <summary>Returns whether the values compare equal.</summary>
     public override bool Equals(object? obj)
     {
         return obj is MapBounds other && Equals(other);
     }
 
+    /// <summary>Returns a hash code consistent with value equality.</summary>
     public override int GetHashCode()
     {
         unchecked
@@ -74,11 +81,13 @@ public readonly struct MapBounds : IEquatable<MapBounds>
         }
     }
 
+    /// <summary>Returns whether the two values compare equal.</summary>
     public static bool operator ==(MapBounds left, MapBounds right)
     {
         return left.Equals(right);
     }
 
+    /// <summary>Returns whether the two values differ.</summary>
     public static bool operator !=(MapBounds left, MapBounds right)
     {
         return !left.Equals(right);

@@ -10,7 +10,7 @@ namespace ClanIronSim.WorldState;
 
 public sealed class WorldState
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         WriteIndented = true,
@@ -32,11 +32,13 @@ public sealed class WorldState
 
     public PlayerService Players { get; set; } = new();
 
+    /// <summary>Advances the world's interactables by the elapsed simulation time.</summary>
     public void Update(float deltaTime)
     {
         Update(deltaTime, NullSimEventDispatcher.Instance);
     }
 
+    /// <summary>Advances the world's interactables by the elapsed simulation time.</summary>
     public void Update(float deltaTime, ISimEventDispatcher events)
     {
         foreach (InteractableEntity interactable in Interactables)
@@ -45,6 +47,7 @@ public sealed class WorldState
         }
     }
 
+    /// <summary>Finds an entity by its ID.</summary>
     public bool TryGetEntity(string id, out Entity.Entity? entity)
     {
         entity = null;
@@ -58,6 +61,7 @@ public sealed class WorldState
         return entity is not null;
     }
 
+    /// <summary>Finds an interactable entity by its ID.</summary>
     public bool TryGetInteractable(string id, out InteractableEntity? interactable)
     {
         interactable = null;
@@ -71,6 +75,7 @@ public sealed class WorldState
         return interactable is not null;
     }
 
+    /// <summary>Finds a navigator entity by its ID.</summary>
     public bool TryGetNavigator(string id, out NavigatorEntity? navigator)
     {
         navigator = null;
@@ -83,6 +88,7 @@ public sealed class WorldState
         return navigator is not null;
     }
 
+    /// <summary>Returns entities placed on the specified section tile.</summary>
     public IReadOnlyList<Entity.Entity> GetEntitiesAt(
         string regionId,
         string placedSectionId,
@@ -94,6 +100,7 @@ public sealed class WorldState
             .ToArray();
     }
 
+    /// <summary>Returns entities placed on the specified section tile.</summary>
     public IReadOnlyList<Entity.Entity> GetEntitiesAt(
         string regionId,
         string placedSectionId,
@@ -102,6 +109,7 @@ public sealed class WorldState
         return GetEntitiesAt(regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Returns interactables placed on the specified section tile.</summary>
     public IReadOnlyList<InteractableEntity> GetInteractablesAt(
         string regionId,
         string placedSectionId,
@@ -113,6 +121,7 @@ public sealed class WorldState
             .ToArray();
     }
 
+    /// <summary>Returns interactables placed on the specified section tile.</summary>
     public IReadOnlyList<InteractableEntity> GetInteractablesAt(
         string regionId,
         string placedSectionId,
@@ -121,6 +130,7 @@ public sealed class WorldState
         return GetInteractablesAt(regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Returns both entities and interactables on the specified tile.</summary>
     public IReadOnlyList<Entity.Entity> GetOccupantsAt(
         string regionId,
         string placedSectionId,
@@ -132,6 +142,7 @@ public sealed class WorldState
             .ToArray();
     }
 
+    /// <summary>Returns both entities and interactables on the specified tile.</summary>
     public IReadOnlyList<Entity.Entity> GetOccupantsAt(
         string regionId,
         string placedSectionId,
@@ -140,6 +151,7 @@ public sealed class WorldState
         return GetOccupantsAt(regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Returns whether the tile has any occupants.</summary>
     public bool IsTileOccupied(
         string regionId,
         string placedSectionId,
@@ -149,6 +161,7 @@ public sealed class WorldState
         return GetOccupantsAt(regionId, placedSectionId, tileGridX, tileGridZ).Count > 0;
     }
 
+    /// <summary>Returns whether the tile has any occupants.</summary>
     public bool IsTileOccupied(
         string regionId,
         string placedSectionId,
@@ -157,6 +170,7 @@ public sealed class WorldState
         return IsTileOccupied(regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Returns whether the tile is unavailable for movement.</summary>
     public bool IsTileBlocked(
         string regionId,
         string placedSectionId,
@@ -172,6 +186,7 @@ public sealed class WorldState
             || IsTileOccupied(regionId, placedSectionId, tileGridX, tileGridZ);
     }
 
+    /// <summary>Returns whether the tile is unavailable for movement.</summary>
     public bool IsTileBlocked(
         string regionId,
         string placedSectionId,
@@ -180,6 +195,7 @@ public sealed class WorldState
         return IsTileBlocked(regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Returns whether the tile is unavailable for movement.</summary>
     public bool IsTileBlocked(MapLocation location)
     {
         return IsTileBlocked(
@@ -189,6 +205,7 @@ public sealed class WorldState
             location.TileGridZ);
     }
 
+    /// <summary>Returns whether the tile is unavailable for movement.</summary>
     public bool IsTileBlocked(PlacedMapTile placedTile)
     {
         if (placedTile.Section is null || placedTile.Tile is null)
@@ -203,6 +220,7 @@ public sealed class WorldState
             placedTile.Tile.GridZ);
     }
 
+    /// <summary>Resolves a world position to a map location if it falls on a tile.</summary>
     public bool TryWorldToMapLocation(float worldX, float worldZ, out MapLocation location)
     {
         location = default;
@@ -226,11 +244,13 @@ public sealed class WorldState
         return true;
     }
 
+    /// <summary>Resolves a world position to a map location if it falls on a tile.</summary>
     public bool TryWorldToMapLocation(SimVector2 worldPosition, out MapLocation location)
     {
         return TryWorldToMapLocation(worldPosition.X, worldPosition.Z, out location);
     }
 
+    /// <summary>Attempts to add the entity to the world at the specified tile.</summary>
     public bool TryCreateEntity(
         Entity.Entity entity,
         string regionId,
@@ -251,6 +271,7 @@ public sealed class WorldState
         return true;
     }
 
+    /// <summary>Attempts to add the entity to the world at the specified tile.</summary>
     public bool TryCreateEntity(
         Entity.Entity entity,
         string regionId,
@@ -260,6 +281,7 @@ public sealed class WorldState
         return TryCreateEntity(entity, regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Attempts to add the interactable to the world at the specified tile.</summary>
     public bool TryCreateInteractable(
         InteractableEntity interactable,
         string regionId,
@@ -280,6 +302,7 @@ public sealed class WorldState
         return true;
     }
 
+    /// <summary>Attempts to add the interactable to the world at the specified tile.</summary>
     public bool TryCreateInteractable(
         InteractableEntity interactable,
         string regionId,
@@ -289,6 +312,7 @@ public sealed class WorldState
         return TryCreateInteractable(interactable, regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Places an existing entity at the specified tile if the placement is valid.</summary>
     public bool TryPlaceEntity(
         string entityId,
         string regionId,
@@ -306,6 +330,7 @@ public sealed class WorldState
         return true;
     }
 
+    /// <summary>Places an existing entity at the specified tile if the placement is valid.</summary>
     public bool TryPlaceEntity(
         string entityId,
         string regionId,
@@ -315,6 +340,7 @@ public sealed class WorldState
         return TryPlaceEntity(entityId, regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Places an existing interactable at the tile if the placement is valid.</summary>
     public bool TryPlaceInteractable(
         string interactableId,
         string regionId,
@@ -332,6 +358,7 @@ public sealed class WorldState
         return true;
     }
 
+    /// <summary>Places an existing interactable at the tile if the placement is valid.</summary>
     public bool TryPlaceInteractable(
         string interactableId,
         string regionId,
@@ -341,6 +368,7 @@ public sealed class WorldState
         return TryPlaceInteractable(interactableId, regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Attempts to move the interactable to the specified tile.</summary>
     public bool TryMoveInteractable(
         string interactableId,
         string regionId,
@@ -359,6 +387,7 @@ public sealed class WorldState
         return true;
     }
 
+    /// <summary>Attempts to move the interactable to the specified tile.</summary>
     public bool TryMoveInteractable(
         string interactableId,
         string regionId,
@@ -368,6 +397,7 @@ public sealed class WorldState
         return TryMoveInteractable(interactableId, regionId, placedSectionId, tileGrid.X, tileGrid.Z);
     }
 
+    /// <summary>Returns whether any nonempty ID is shared by multiple entities or interactables.</summary>
     public bool HasDuplicateEntityIds()
     {
         return Entities
@@ -378,16 +408,19 @@ public sealed class WorldState
             .Any(group => group.Count() > 1);
     }
 
+    /// <summary>Returns whether the entity has a valid location on the map.</summary>
     public bool IsEntityLocationValid(Entity.Entity entity)
     {
         return entity is not null && IsLocationValid(entity.Location);
     }
 
+    /// <summary>Returns whether the interactable has a valid location on the map.</summary>
     public bool IsInteractableLocationValid(InteractableEntity interactable)
     {
         return interactable is not null && IsLocationValid(interactable.Location);
     }
 
+    /// <summary>Lists interactables within the specified tile range of the origin.</summary>
     public IReadOnlyList<InteractableEntity> GetInteractablesInRange(
         MapLocation origin,
         int range,
@@ -421,6 +454,7 @@ public sealed class WorldState
             .ToArray();
     }
 
+    /// <summary>Lists interactables within the specified tile range of the origin.</summary>
     public IReadOnlyList<InteractableEntity> GetInteractablesInRange(
         string entityId,
         int range,
@@ -434,6 +468,7 @@ public sealed class WorldState
         return GetInteractablesInRange(entity!.Location, range, mode);
     }
 
+    /// <summary>Returns whether the entity can reach the interactable within the specified range.</summary>
     public bool CanInteract(
         string entityId,
         string interactableId,
@@ -454,6 +489,7 @@ public sealed class WorldState
             .Any(candidate => string.Equals(candidate.Id, interactableId, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Finds a traversable path from the start tile to the goal if one exists.</summary>
     public bool TryFindPath(
         PlacedMapTile start,
         PlacedMapTile goal,
@@ -521,6 +557,7 @@ public sealed class WorldState
         return false;
     }
 
+    /// <summary>Returns tiles reachable from the start within the movement budget.</summary>
     public IReadOnlyList<PlacedMapTile> GetReachableTiles(
         PlacedMapTile start,
         int movementBudget,
@@ -583,11 +620,13 @@ public sealed class WorldState
             .ToArray();
     }
 
+    /// <summary>Serializes the map, entities, and interactables to JSON.</summary>
     public string ToJson()
     {
-        return JsonSerializer.Serialize(this, JsonOptions);
+        return JsonSerializer.Serialize(this, _jsonOptions);
     }
 
+    /// <summary>Reconstructs the map and its occupants from world state JSON.</summary>
     public static WorldState FromJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -595,10 +634,11 @@ public sealed class WorldState
             throw new ArgumentException("World state JSON cannot be empty.", nameof(json));
         }
 
-        return JsonSerializer.Deserialize<WorldState>(json, JsonOptions)
+        return JsonSerializer.Deserialize<WorldState>(json, _jsonOptions)
             ?? throw new InvalidOperationException("World state JSON did not contain a state.");
     }
 
+    /// <summary>Writes the world state as JSON to the supplied path.</summary>
     public async Task SaveAsync(string path, CancellationToken token = default)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -618,6 +658,7 @@ public sealed class WorldState
         await writer.WriteAsync(ToJson()).ConfigureAwait(false);
     }
 
+    /// <summary>Reads the world state from a JSON file.</summary>
     public static async Task<WorldState> LoadAsync(string path, CancellationToken token = default)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -719,8 +760,8 @@ public sealed class WorldState
             out MapLocation resolved)
             && resolved.SectionGridX == location.SectionGridX
             && resolved.SectionGridZ == location.SectionGridZ
-            && System.Math.Abs(resolved.WorldX - location.WorldX) < PositionTolerance
-            && System.Math.Abs(resolved.WorldZ - location.WorldZ) < PositionTolerance;
+            && System.Math.Abs(resolved.WorldX - location.WorldX) < _positionTolerance
+            && System.Math.Abs(resolved.WorldZ - location.WorldZ) < _positionTolerance;
     }
 
     private bool ContainsEntityId(string id)
@@ -815,6 +856,7 @@ public sealed class WorldState
     {
         public static readonly StringTupleComparer Instance = new();
 
+        /// <summary>Returns whether the values compare equal.</summary>
         public bool Equals(
             (string RegionId, string PlacedSectionId, int TileGridX, int TileGridZ) x,
             (string RegionId, string PlacedSectionId, int TileGridX, int TileGridZ) y)
@@ -825,6 +867,7 @@ public sealed class WorldState
                 && x.TileGridZ == y.TileGridZ;
         }
 
+        /// <summary>Returns a hash code consistent with value equality.</summary>
         public int GetHashCode((string RegionId, string PlacedSectionId, int TileGridX, int TileGridZ) obj)
         {
             unchecked
@@ -838,5 +881,5 @@ public sealed class WorldState
         }
     }
 
-    private const float PositionTolerance = 0.001f;
+    private const float _positionTolerance = 0.001f;
 }

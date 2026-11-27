@@ -37,13 +37,15 @@ namespace HawkNet.Core.Shared
 		public const string CurrentProtocolVersion = "3";
 		public const string CurrentModuleVersion = "1";
 
-		private static readonly IPayloadCodec DefaultCodec = new JsonPayloadCodec();
+		private static readonly IPayloadCodec _defaultCodec = new JsonPayloadCodec();
 
+		/// <summary>Encodes a handshake response for transmission.</summary>
 		public static byte[] EncodeResponse(HandshakeResponse response)
 		{
-			return EncodeResponse(response, DefaultCodec);
+			return EncodeResponse(response, _defaultCodec);
 		}
 
+		/// <summary>Encodes a handshake response for transmission.</summary>
 		public static byte[] EncodeResponse(HandshakeResponse response, IPayloadCodec codec)
 		{
 			if(response is null)
@@ -55,11 +57,13 @@ namespace HawkNet.Core.Shared
 			return codec.Encode(response);
 		}
 
+		/// <summary>Reads a handshake response from its packet payload.</summary>
 		public static HandshakeResponse DecodeResponse(byte[] payload)
 		{
-			return DecodeResponse(payload, DefaultCodec);
+			return DecodeResponse(payload, _defaultCodec);
 		}
 
+		/// <summary>Reads a handshake response from its packet payload.</summary>
 		public static HandshakeResponse DecodeResponse(byte[] payload, IPayloadCodec codec)
 		{
 			if(payload is null)

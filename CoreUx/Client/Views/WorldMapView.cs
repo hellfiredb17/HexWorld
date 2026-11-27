@@ -22,6 +22,7 @@ public sealed class WorldMapView : Control
     private bool _isPanning;
     private Point _lastPanPoint;
 
+    /// <summary>Creates a map view with pointer navigation and selection enabled.</summary>
     public WorldMapView()
     {
         ClipToBounds = true;
@@ -32,16 +33,19 @@ public sealed class WorldMapView : Control
         PointerExited += OnPointerExited;
     }
 
+    /// <summary>Increases magnification around the center of the map view.</summary>
     public void ZoomIn()
     {
         ZoomAt(new Point(Bounds.Width / 2d, Bounds.Height / 2d), 1.2d);
     }
 
+    /// <summary>Decreases magnification around the center of the map view.</summary>
     public void ZoomOut()
     {
         ZoomAt(new Point(Bounds.Width / 2d, Bounds.Height / 2d), 1d / 1.2d);
     }
 
+    /// <summary>Restores the default zoom and pan position.</summary>
     public void ResetView()
     {
         _zoom = 1d;
@@ -65,6 +69,7 @@ public sealed class WorldMapView : Control
         }
     }
 
+    /// <summary>Draws the visible world tiles, entities, and movement overlays.</summary>
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -122,7 +127,11 @@ public sealed class WorldMapView : Control
 
 	private void OnEntityFocusRequested(object? sender, WorldEntityViewModel entity)
 	{
-		if (World is null || Bounds.Width <= 0 || Bounds.Height <= 0) return;
+		if (World is null || Bounds.Width <= 0 || Bounds.Height <= 0)
+		{
+			return;
+		}
+
 		UpdateCamera(World);
 		Point position = WorldToScreen(entity.RenderWorldX, entity.RenderWorldZ);
 		_pan += new Vector((Bounds.Width / 2d) - position.X, (Bounds.Height / 2d) - position.Y);
@@ -163,8 +172,8 @@ public sealed class WorldMapView : Control
 
     private void DrawEmptyState(DrawingContext context)
     {
-        context.FillRectangle(PanelBrush, Bounds);
-        DrawText(context, "Waiting for world state", new Point(16, 16), MutedTextBrush, 14, FontWeight.Normal);
+        context.FillRectangle(_panelBrush, Bounds);
+        DrawText(context, "Waiting for world state", new Point(16, 16), _mutedTextBrush, 14, FontWeight.Normal);
     }
 
     private void DrawTiles(DrawingContext context, WorldViewModel world)
@@ -172,23 +181,23 @@ public sealed class WorldMapView : Control
         foreach (WorldTileViewModel tile in world.Tiles)
         {
             IBrush fill = tile.IsBlocked
-                ? BlockedBrush
+                ? _blockedBrush
                 : tile.IsSpawner
-                    ? SpawnerBrush
-                    : TileBrush;
+                    ? _spawnerBrush
+                    : _tileBrush;
             if (tile.IsSelected)
             {
-                fill = tile.IsBlocked ? SelectedBlockedTileBrush : SelectedTileBrush;
+                fill = tile.IsBlocked ? _selectedBlockedTileBrush : _selectedTileBrush;
             }
             else if (tile.IsHovered)
             {
-                fill = tile.IsBlocked ? HoveredBlockedTileBrush : HoveredTileBrush;
+                fill = tile.IsBlocked ? _hoveredBlockedTileBrush : _hoveredTileBrush;
             }
 
-            Pen border = tile.IsBlocked ? BlockedBorderPen : TileBorderPen;
+            Pen border = tile.IsBlocked ? _blockedBorderPen : _tileBorderPen;
             if (tile.IsHovered || tile.IsSelected)
             {
-                border = HighlightPen;
+                border = _highlightPen;
             }
 
             if (tile.Shape == WorldTileShape.Hex)
@@ -209,14 +218,14 @@ public sealed class WorldMapView : Control
         {
             Point center = WorldToScreen(entity.RenderWorldX, entity.RenderWorldZ);
             double radius = entity.IsLocalPlayer ? 9 : 7;
-            IBrush fill = entity.IsLocalPlayer ? LocalPlayerBrush : RemotePlayerBrush;
-            Pen pen = entity.IsSelected || entity.IsHovered ? EntityHighlightPen : EntityPen;
+            IBrush fill = entity.IsLocalPlayer ? _localPlayerBrush : _remotePlayerBrush;
+            Pen pen = entity.IsSelected || entity.IsHovered ? _entityHighlightPen : _entityPen;
             context.DrawEllipse(fill, pen, center, radius, radius);
 
             string label = entity.DisplayName;
             if (!string.IsNullOrWhiteSpace(label))
             {
-                DrawText(context, label, new Point(center.X + 10, center.Y - 20), TextBrush, 12, FontWeight.SemiBold);
+                DrawText(context, label, new Point(center.X + 10, center.Y - 20), _textBrush, 12, FontWeight.SemiBold);
             }
         }
     }
@@ -240,10 +249,10 @@ public sealed class WorldMapView : Control
             }
 
             Point target = WorldToScreen(overlay.CurrentTarget.X, overlay.CurrentTarget.Z);
-            context.DrawEllipse(PanelBrush, new Pen(brush, 2), target, 5, 5);
+            context.DrawEllipse(_panelBrush, new Pen(brush, 2), target, 5, 5);
 
             Point destination = WorldToScreen(overlay.Destination.X, overlay.Destination.Z);
-            context.DrawGeometry(brush, DestinationMarkerBorderPen, CreateDiamondGeometry(destination, 7));
+            context.DrawGeometry(brush, _destinationMarkerBorderPen, CreateDiamondGeometry(destination, 7));
         }
     }
 
@@ -254,7 +263,7 @@ public sealed class WorldMapView : Control
             IBrush brush = GetMovementPathBrush(entity);
             if (world.ShowServerPositionMarkers)
             {
-                DrawCross(context, WorldToScreen(entity.WorldX, entity.WorldZ), ServerPositionMarkerPen, 8);
+                DrawCross(context, WorldToScreen(entity.WorldX, entity.WorldZ), _serverPositionMarkerPen, 8);
             }
 
             if (world.ShowRenderPositionMarkers)
@@ -270,7 +279,7 @@ public sealed class WorldMapView : Control
                     context,
                     FormatCorrectionMode(entity.LastCorrectionMode),
                     new Point(labelOrigin.X + 12, labelOrigin.Y + 8),
-                    CorrectionLabelBrush,
+                    _correctionLabelBrush,
                     11,
                     FontWeight.SemiBold);
             }
@@ -548,11 +557,11 @@ public sealed class WorldMapView : Control
     {
         if (entity.IsLocalPlayer)
         {
-            return LocalPlayerPathBrush;
+            return _localPlayerPathBrush;
         }
 
-        int index = Math.Abs(StringComparer.OrdinalIgnoreCase.GetHashCode(entity.Id)) % RemotePathBrushes.Length;
-        return RemotePathBrushes[index];
+        int index = Math.Abs(StringComparer.OrdinalIgnoreCase.GetHashCode(entity.Id)) % _remotePathBrushes.Length;
+        return _remotePathBrushes[index];
     }
 
     private static string FormatCorrectionMode(WorldCorrectionMode mode)
@@ -566,18 +575,18 @@ public sealed class WorldMapView : Control
         };
     }
 
-    private static readonly IBrush PanelBrush = new SolidColorBrush(Color.FromRgb(18, 24, 30));
-    private static readonly IBrush TileBrush = new SolidColorBrush(Color.FromRgb(44, 65, 62));
-    private static readonly IBrush BlockedBrush = new SolidColorBrush(Color.FromRgb(55, 58, 63));
-    private static readonly IBrush SpawnerBrush = new SolidColorBrush(Color.FromRgb(54, 88, 72));
-    private static readonly IBrush HoveredTileBrush = new SolidColorBrush(Color.FromRgb(73, 101, 100));
-    private static readonly IBrush HoveredBlockedTileBrush = new SolidColorBrush(Color.FromRgb(105, 69, 67));
-    private static readonly IBrush SelectedTileBrush = new SolidColorBrush(Color.FromRgb(86, 119, 104));
-    private static readonly IBrush SelectedBlockedTileBrush = new SolidColorBrush(Color.FromRgb(126, 75, 72));
-    private static readonly IBrush LocalPlayerBrush = new SolidColorBrush(Color.FromRgb(238, 196, 96));
-    private static readonly IBrush RemotePlayerBrush = new SolidColorBrush(Color.FromRgb(112, 176, 214));
-    private static readonly IBrush LocalPlayerPathBrush = new SolidColorBrush(Color.FromRgb(255, 209, 102));
-    private static readonly IBrush[] RemotePathBrushes =
+    private static readonly IBrush _panelBrush = new SolidColorBrush(Color.FromRgb(18, 24, 30));
+    private static readonly IBrush _tileBrush = new SolidColorBrush(Color.FromRgb(44, 65, 62));
+    private static readonly IBrush _blockedBrush = new SolidColorBrush(Color.FromRgb(55, 58, 63));
+    private static readonly IBrush _spawnerBrush = new SolidColorBrush(Color.FromRgb(54, 88, 72));
+    private static readonly IBrush _hoveredTileBrush = new SolidColorBrush(Color.FromRgb(73, 101, 100));
+    private static readonly IBrush _hoveredBlockedTileBrush = new SolidColorBrush(Color.FromRgb(105, 69, 67));
+    private static readonly IBrush _selectedTileBrush = new SolidColorBrush(Color.FromRgb(86, 119, 104));
+    private static readonly IBrush _selectedBlockedTileBrush = new SolidColorBrush(Color.FromRgb(126, 75, 72));
+    private static readonly IBrush _localPlayerBrush = new SolidColorBrush(Color.FromRgb(238, 196, 96));
+    private static readonly IBrush _remotePlayerBrush = new SolidColorBrush(Color.FromRgb(112, 176, 214));
+    private static readonly IBrush _localPlayerPathBrush = new SolidColorBrush(Color.FromRgb(255, 209, 102));
+    private static readonly IBrush[] _remotePathBrushes =
     [
         new SolidColorBrush(Color.FromRgb(104, 190, 255)),
         new SolidColorBrush(Color.FromRgb(136, 220, 151)),
@@ -585,14 +594,14 @@ public sealed class WorldMapView : Control
         new SolidColorBrush(Color.FromRgb(200, 171, 255)),
         new SolidColorBrush(Color.FromRgb(99, 219, 204))
     ];
-    private static readonly IBrush TextBrush = new SolidColorBrush(Color.FromRgb(236, 241, 244));
-    private static readonly IBrush MutedTextBrush = new SolidColorBrush(Color.FromRgb(146, 158, 166));
-    private static readonly IBrush CorrectionLabelBrush = new SolidColorBrush(Color.FromRgb(245, 236, 189));
-    private static readonly Pen TileBorderPen = new(new SolidColorBrush(Color.FromRgb(89, 101, 101)), 1);
-    private static readonly Pen BlockedBorderPen = new(new SolidColorBrush(Color.FromRgb(83, 86, 91)), 1);
-    private static readonly Pen HighlightPen = new(new SolidColorBrush(Color.FromRgb(236, 203, 122)), 2);
-    private static readonly Pen EntityPen = new(new SolidColorBrush(Color.FromRgb(20, 25, 30)), 2);
-    private static readonly Pen EntityHighlightPen = new(new SolidColorBrush(Color.FromRgb(255, 247, 198)), 3);
-    private static readonly Pen DestinationMarkerBorderPen = new(new SolidColorBrush(Color.FromRgb(20, 25, 30)), 1);
-    private static readonly Pen ServerPositionMarkerPen = new(new SolidColorBrush(Color.FromRgb(255, 103, 103)), 2);
+    private static readonly IBrush _textBrush = new SolidColorBrush(Color.FromRgb(236, 241, 244));
+    private static readonly IBrush _mutedTextBrush = new SolidColorBrush(Color.FromRgb(146, 158, 166));
+    private static readonly IBrush _correctionLabelBrush = new SolidColorBrush(Color.FromRgb(245, 236, 189));
+    private static readonly Pen _tileBorderPen = new(new SolidColorBrush(Color.FromRgb(89, 101, 101)), 1);
+    private static readonly Pen _blockedBorderPen = new(new SolidColorBrush(Color.FromRgb(83, 86, 91)), 1);
+    private static readonly Pen _highlightPen = new(new SolidColorBrush(Color.FromRgb(236, 203, 122)), 2);
+    private static readonly Pen _entityPen = new(new SolidColorBrush(Color.FromRgb(20, 25, 30)), 2);
+    private static readonly Pen _entityHighlightPen = new(new SolidColorBrush(Color.FromRgb(255, 247, 198)), 3);
+    private static readonly Pen _destinationMarkerBorderPen = new(new SolidColorBrush(Color.FromRgb(20, 25, 30)), 1);
+    private static readonly Pen _serverPositionMarkerPen = new(new SolidColorBrush(Color.FromRgb(255, 103, 103)), 2);
 }

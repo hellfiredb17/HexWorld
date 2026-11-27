@@ -10,6 +10,7 @@ public sealed record ScreenFlowConfig
 
     public Dictionary<string, ScreenTransitionConfig> Transitions { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Returns a new configuration with the built-in defaults.</summary>
     public static ScreenFlowConfig CreateDefault()
     {
         return new ScreenFlowConfig
@@ -81,13 +82,14 @@ public static class TransitionKeys
 
 public static class ScreenFlowConfigLoader
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true
     };
 
+    /// <summary>Reads the configuration file or supplies defaults when no file is available.</summary>
     public static ScreenFlowConfig LoadOrDefault(string? path = null)
     {
         string? resolvedPath = path ?? FindDefaultConfigPath();
@@ -99,7 +101,7 @@ public static class ScreenFlowConfigLoader
         try
         {
             string json = File.ReadAllText(resolvedPath);
-            ScreenFlowConfig? config = JsonSerializer.Deserialize<ScreenFlowConfig>(json, JsonOptions);
+            ScreenFlowConfig? config = JsonSerializer.Deserialize<ScreenFlowConfig>(json, _jsonOptions);
             return config is null ? ScreenFlowConfig.CreateDefault() : Normalize(config);
         }
         catch
@@ -108,6 +110,7 @@ public static class ScreenFlowConfigLoader
         }
     }
 
+    /// <summary>Searches for the default configuration file relative to the application directory.</summary>
     public static string? FindDefaultConfigPath()
     {
         string baseDirectory = AppContext.BaseDirectory;

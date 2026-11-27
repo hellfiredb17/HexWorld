@@ -8,8 +8,9 @@ namespace HawkNet.Tests
 {
 	public class ServerSettingsViewModelTests
 	{
+		/// <summary>Verifies that editing server settings preserves configuration fields outside the form.</summary>
 		[Fact]
-		public void ToConfig_MapsEditableSettingsAndPreservesUnexposedSettings()
+		public void ToConfigMapsEditableSettingsAndPreservesUnexposedSettings()
 		{
 			var source = new GameHostConfig
 			{
@@ -68,8 +69,9 @@ namespace HawkNet.Tests
 			Assert.Equal("arena", mapped.Match.VariantId);
 		}
 
+		/// <summary>Verifies that server settings provide dropdown choices for common values.</summary>
 		[Fact]
-		public void Constructor_ExposesDropdownOptionsForCommonChoices()
+		public void ConstructorExposesDropdownOptionsForCommonChoices()
 		{
 			var viewModel = new ServerSettingsViewModel(new GameHostConfig(), new MockServerLauncher());
 
@@ -84,8 +86,9 @@ namespace HawkNet.Tests
 			Assert.True(viewModel.IsUdpSelected);
 		}
 
+		/// <summary>Verifies that starting the server raises loading and started events.</summary>
 		[Fact]
-		public void StartServerCommand_RaisesLoadingAndStartedEvents()
+		public void StartServerCommandRaisesLoadingAndStartedEvents()
 		{
 			var viewModel = new ServerSettingsViewModel(new GameHostConfig(), new MockServerLauncher());
 			var requested = false;
@@ -99,8 +102,9 @@ namespace HawkNet.Tests
 			Assert.True(started);
 		}
 
+		/// <summary>Verifies that the server configuration loader reads an existing JSON file.</summary>
 		[Fact]
-		public void ServerConfigLoader_LoadOrDefault_LoadsExistingJson()
+		public void ServerConfigLoaderLoadOrDefaultLoadsExistingJson()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-coreux-config-{Guid.NewGuid():N}.json");
 			var config = new GameHostConfig
@@ -126,8 +130,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that the server configuration loader supplies defaults for a missing file.</summary>
 		[Fact]
-		public void ServerConfigLoader_LoadOrDefault_FallsBackForMissingJson()
+		public void ServerConfigLoaderLoadOrDefaultFallsBackForMissingJson()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"missing-hawknet-coreux-config-{Guid.NewGuid():N}.json");
 

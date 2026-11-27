@@ -8,12 +8,12 @@ namespace HawkNet.CoreUx.Common.TextureSelection;
 
 internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
 {
-    private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _supportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".png", ".jpg", ".jpeg", ".bmp", ".webp"
     };
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
@@ -28,6 +28,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
     private bool _isBusy;
     private bool _disposed;
 
+    /// <summary>Initializes the selector commands and file state from the session context.</summary>
     public TextureSelectorViewModel(TextureSelectorContext context)
     {
         _context = context;
@@ -89,6 +90,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
 
     public event EventHandler<TextureSelectionSavedEventArgs>? SelectionSaved;
 
+    /// <summary>Restores the saved selection or initializes the configured starting directory and texture.</summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (_filePath is not null && File.Exists(_filePath))
@@ -119,6 +121,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Loads the available materials from the selected directory.</summary>
     public async Task<bool> ChooseDirectoryAsync(string directoryPath, CancellationToken cancellationToken = default)
     {
         string? normalized = NormalizeOptionalPath(directoryPath);
@@ -131,6 +134,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         return await PopulateDirectoryAsync(normalized, selectedTexturePath: null, cancellationToken);
     }
 
+    /// <summary>Applies the selected material to the preview and updates the selection.</summary>
     public async Task<bool> SelectMaterialAsync(
         TextureMaterialItemViewModel material,
         CancellationToken cancellationToken = default)
@@ -169,6 +173,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Loads the editor document from the specified path and reports whether it succeeded.</summary>
     public async Task<bool> LoadAsync(string filePath, CancellationToken cancellationToken = default)
     {
         string? normalized = NormalizeOptionalPath(filePath);
@@ -182,7 +187,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         try
         {
             string json = await File.ReadAllTextAsync(normalized, cancellationToken);
-            TextureSelectionDocument document = JsonSerializer.Deserialize<TextureSelectionDocument>(json, JsonOptions)
+            TextureSelectionDocument document = JsonSerializer.Deserialize<TextureSelectionDocument>(json, _jsonOptions)
                 ?? throw new InvalidDataException("The material document is empty.");
             if (document.Version != TextureSelectionDocument.CurrentVersion)
             {
@@ -218,6 +223,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Saves the current selection to its existing file and reports whether it succeeded.</summary>
     public Task<bool> SaveAsync(CancellationToken cancellationToken = default)
     {
         if (_filePath is null)
@@ -229,6 +235,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         return SaveAsAsync(_filePath, cancellationToken);
     }
 
+    /// <summary>Writes the current document to the supplied path and reports whether it succeeded.</summary>
     public async Task<bool> SaveAsAsync(string filePath, CancellationToken cancellationToken = default)
     {
         string? normalized = NormalizeOptionalPath(filePath);
@@ -247,7 +254,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         try
         {
             TextureSelectionDocument document = CreateDocument();
-            string json = JsonSerializer.Serialize(document, JsonOptions);
+            string json = JsonSerializer.Serialize(document, _jsonOptions);
             await File.WriteAllTextAsync(normalized, json, cancellationToken);
             SetFilePath(normalized);
             StatusMessage = $"Saved {Path.GetFileName(normalized)}.";
@@ -304,7 +311,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         try
         {
             string[] paths = Directory.EnumerateFiles(directoryPath, "*", SearchOption.TopDirectoryOnly)
-                .Where(path => SupportedExtensions.Contains(Path.GetExtension(path)))
+                .Where(path => _supportedExtensions.Contains(Path.GetExtension(path)))
                 .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
@@ -497,6 +504,7 @@ internal sealed class TextureSelectorViewModel : ObservableObject, IDisposable
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
+    /// <summary>Releases the material thumbnails owned by the selector.</summary>
     public void Dispose()
     {
         if (_disposed)

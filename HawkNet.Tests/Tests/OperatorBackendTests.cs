@@ -9,6 +9,7 @@ namespace HawkNet.Tests;
 
 public sealed class OperatorBackendTests
 {
+    /// <summary>Verifies that signup returns a session only when email confirmation permits immediate sign-in.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -27,8 +28,9 @@ public sealed class OperatorBackendTests
         Assert.Equal(immediateSession, session is not null);
     }
 
+    /// <summary>Verifies that an unauthorized directory read refreshes credentials and resumes pagination.</summary>
     [Fact]
-    public async Task SignInAndList_RotatesTokenOnUnauthorizedAndReturnsDirectoryRows()
+    public async Task SignInAndListRotatesTokenOnUnauthorizedAndReturnsDirectoryRows()
     {
         Guid id = Guid.NewGuid();
         var handler = new ScriptedHandler(
@@ -81,6 +83,7 @@ public sealed class OperatorBackendTests
         Assert.Empty(handler.Steps);
     }
 
+    /// <summary>Verifies that a missing directory schema produces a different result from an empty directory.</summary>
     [Fact]
     public async Task MissingSchemaIsDistinguishedFromEmptyDirectory()
     {
@@ -92,6 +95,7 @@ public sealed class OperatorBackendTests
         Assert.Empty(await session.ListRunningInstancesAsync(default));
     }
 
+    /// <summary>Verifies that a rejected token refresh invalidates the session and requires a new sign-in.</summary>
     [Fact]
     public async Task ExpiringSessionWithRejectedRefreshRequiresSignIn()
     {
@@ -117,6 +121,7 @@ public sealed class OperatorBackendTests
     private static Task<HttpResponseMessage> Reply(HttpStatusCode status, object? body = null) =>
         Task.FromResult(new HttpResponseMessage(status) { Content = JsonContent.Create(body) });
 
+    /// <summary>Serves the supplied HTTP response steps in order for backend tests.</summary>
     private sealed class ScriptedHandler(params Func<HttpRequestMessage, Task<HttpResponseMessage>>[] steps) : HttpMessageHandler
     {
         internal Queue<Func<HttpRequestMessage, Task<HttpResponseMessage>>> Steps { get; } = new(steps);

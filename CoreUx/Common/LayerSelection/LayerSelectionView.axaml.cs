@@ -15,6 +15,7 @@ public sealed partial class LayerSelectionView : UserControl
     private Control? _dragHandle;
     private TextureSelectorWindow? _textureSelector;
 
+    /// <summary>Initializes the controls for the layer selection view.</summary>
     public LayerSelectionView()
     {
         InitializeComponent();
@@ -22,6 +23,7 @@ public sealed partial class LayerSelectionView : UserControl
         AttributeList.AddHandler(PointerReleasedEvent, OnDragHandleReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
+    /// <summary>Opens the layer selection view with the supplied editing context.</summary>
     public LayerSelectionView(LayerSelectionContext context) : this() => Initialize(context);
 
     public LayerSelectionDefinition? CurrentLayer => _viewModel?.CurrentLayer;
@@ -30,6 +32,7 @@ public sealed partial class LayerSelectionView : UserControl
 
     public event EventHandler? CloseRequested;
 
+    /// <summary>Binds the view to the supplied editing context.</summary>
     public void Initialize(LayerSelectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

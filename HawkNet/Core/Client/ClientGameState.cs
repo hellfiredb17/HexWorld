@@ -9,8 +9,11 @@ namespace HawkNet.Core.Client
 {
 	public interface IClientGameState : IDisposable
 	{
+		/// <summary>Activates the state with the supplied entry payload.</summary>
 		void Enter(byte[] payload);
+		/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 		void Update(float deltaTime);
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		void Exit();
 	}
 
@@ -26,10 +29,14 @@ namespace HawkNet.Core.Client
 			EventDispatcher = eventDispatcher;
 		}
 
+		/// <summary>Activates the state with the supplied entry payload.</summary>
 		public abstract void Enter(byte[] payload);
+		/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 		public abstract void Update(float deltaTime);
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		public abstract void Exit();
 
+		/// <summary>Removes the event subscriptions held by this state.</summary>
 		public virtual void Dispose()
 		{
 			if(_disposed)
@@ -72,6 +79,7 @@ namespace HawkNet.Core.Client
 			_payloadCodec = payloadCodec ?? throw new ArgumentNullException(nameof(payloadCodec));
 		}
 
+		/// <summary>Activates the state with the supplied entry payload.</summary>
 		public sealed override void Enter(byte[] payload)
 		{
 			TPayload? typedPayload = null;

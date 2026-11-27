@@ -9,8 +9,9 @@ namespace HawkNet.Tests
 {
 	public class MainViewModelTests
 	{
+		/// <summary>Verifies that the lobby and match transitions pass through the loading screen.</summary>
 		[Fact]
-		public async Task MockFlow_CanMoveFromLobbyToMatchAndBackThroughLoading()
+		public async Task MockFlowCanMoveFromLobbyToMatchAndBackThroughLoading()
 		{
 			var viewModel = new MainViewModel(CreateFastFlowConfig());
 			viewModel.ServerSettings.StartServerCommand.Execute(null);
@@ -32,8 +33,9 @@ namespace HawkNet.Tests
 			Assert.IsType<ChatLobbyViewModel>(viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that the loading flow uses the configured transition target.</summary>
 		[Fact]
-		public async Task MockFlow_UsesConfiguredTransitionTarget()
+		public async Task MockFlowUsesConfiguredTransitionTarget()
 		{
 			var config = CreateFastFlowConfig();
 			config.Transitions[TransitionKeys.StartMatch] = config.Transitions[TransitionKeys.StartMatch] with
@@ -54,8 +56,9 @@ namespace HawkNet.Tests
 			Assert.IsType<ChatLobbyViewModel>(viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that a match-started event opens the server match view.</summary>
 		[Fact]
-		public async Task ChatLobbyRuntimeMatchStarted_NavigatesServerUiToMatch()
+		public async Task ChatLobbyRuntimeMatchStartedNavigatesServerUiToMatch()
 		{
 			var runtime = new MockChatLobbyRuntime();
 			var viewModel = new MainViewModel(
@@ -73,8 +76,9 @@ namespace HawkNet.Tests
 			Assert.IsType<ServerMatchViewModel>(viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that a failed server start restores settings and shows the error.</summary>
 		[Fact]
-		public async Task ServerStartFailure_ReturnsToSettingsAndShowsErrorPopup()
+		public async Task ServerStartFailureReturnsToSettingsAndShowsErrorPopup()
 		{
 			var viewModel = new MainViewModel(
 				CreateFastFlowConfig(),
@@ -97,8 +101,9 @@ namespace HawkNet.Tests
 			Assert.Null(viewModel.ErrorPopup);
 		}
 
+		/// <summary>Verifies that the loading screen stays visible until server startup completes.</summary>
 		[Fact]
-		public async Task ServerStartRequest_ShowsLoadingUntilLauncherCompletes()
+		public async Task ServerStartRequestShowsLoadingUntilLauncherCompletes()
 		{
 			var launcher = new BlockingServerLauncher();
 			var viewModel = new MainViewModel(
@@ -118,8 +123,9 @@ namespace HawkNet.Tests
 			Assert.IsType<ChatLobbyViewModel>(viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that a stop request stops the server and returns to settings.</summary>
 		[Fact]
-		public async Task StopServerRequest_StopsLauncherAndReturnsToSettings()
+		public async Task StopServerRequestStopsLauncherAndReturnsToSettings()
 		{
 			var launcher = new MockServerLauncher();
 			var viewModel = new MainViewModel(
@@ -138,8 +144,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Server stopped.", viewModel.ServerSettings.StatusMessage);
 		}
 
+		/// <summary>Verifies that creating a server from the menu opens server settings.</summary>
 		[Fact]
-		public void MainMenu_CreateServerNavigatesToServerSettings()
+		public void MainMenuCreateServerNavigatesToServerSettings()
 		{
 			var config = CreateFastFlowConfig() with
 			{
@@ -153,8 +160,9 @@ namespace HawkNet.Tests
 			Assert.Same(viewModel.ServerSettings, viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that navigating back from server settings restores the main menu.</summary>
 		[Fact]
-		public void ServerSettings_BackNavigatesToMainMenu()
+		public void ServerSettingsBackNavigatesToMainMenu()
 		{
 			var viewModel = new MainViewModel(CreateFastFlowConfig() with
 			{
@@ -168,8 +176,9 @@ namespace HawkNet.Tests
 			Assert.Same(viewModel.MainMenu, viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that finding a lobby from the menu raises the discovery request.</summary>
 		[Fact]
-		public void MainMenu_FindLobbyRaisesRequest()
+		public void MainMenuFindLobbyRaisesRequest()
 		{
 			var config = CreateFastFlowConfig() with
 			{
@@ -228,16 +237,19 @@ namespace HawkNet.Tests
 		{
 			private readonly string _message;
 
+			/// <summary>Configures the error reported by the test launcher.</summary>
 			public ThrowingServerLauncher(string message)
 			{
 				_message = message;
 			}
 
+			/// <summary>Fails startup with the configured test error.</summary>
 			public Task StartAsync(GameHostConfig config, CancellationToken token = default)
 			{
 				throw new InvalidOperationException(_message);
 			}
 
+			/// <summary>Stops the active server.</summary>
 			public Task StopAsync(CancellationToken token = default)
 			{
 				return Task.CompletedTask;
@@ -250,17 +262,20 @@ namespace HawkNet.Tests
 
 			public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+			/// <summary>Signals that startup began and waits for the test to release it.</summary>
 			public async Task StartAsync(GameHostConfig config, CancellationToken token = default)
 			{
 				Started.TrySetResult();
 				await _complete.Task;
 			}
 
+			/// <summary>Stops the active server.</summary>
 			public Task StopAsync(CancellationToken token = default)
 			{
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Allows the pending startup operation to finish.</summary>
 			public void Complete()
 			{
 				_complete.TrySetResult();

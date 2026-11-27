@@ -13,11 +13,13 @@ public sealed class MockClientServerDiscovery : IClientServerDiscovery
 
     public Func<int, CancellationToken, Task<IReadOnlyList<FoundServer>>>? SearchOverride { get; set; }
 
+    /// <summary>Records the discovery request and returns the configured test results.</summary>
     public Task<IReadOnlyList<FoundServer>> SearchAsync(int port, CancellationToken token = default)
 	{
 		return SearchAsync(port, TransportProtocol.Tcp, token);
 	}
 
+	/// <summary>Records the discovery request and returns the configured test results.</summary>
 	public Task<IReadOnlyList<FoundServer>> SearchAsync(int port, TransportProtocol protocol, CancellationToken token = default)
     {
         SearchRequestCount++;

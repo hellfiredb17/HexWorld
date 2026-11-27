@@ -6,6 +6,7 @@ public enum WorldMovementPathScope
     AllMovingEntities
 }
 
+/// <summary>Describes the points, current target, and destination to draw for one entity.</summary>
 public sealed record WorldMovementPathOverlay(
     WorldEntityViewModel Entity,
     IReadOnlyList<WorldPoint> Points,

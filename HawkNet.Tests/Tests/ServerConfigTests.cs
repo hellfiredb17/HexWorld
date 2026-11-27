@@ -6,8 +6,9 @@ namespace HawkNet.Tests
 {
 	public class ServerConfigTests
 	{
+		/// <summary>Verifies that default match settings include the standard sequence of phases.</summary>
 		[Fact]
-		public void MatchSettings_DefaultsProvideStandardPhaseFlow()
+		public void MatchSettingsDefaultsProvideStandardPhaseFlow()
 		{
 			var config = new GameHostConfig();
 
@@ -19,8 +20,9 @@ namespace HawkNet.Tests
 			Assert.Equal(string.Empty, config.Match.CompletedTransitionStateId);
 		}
 
+		/// <summary>Verifies that custom phase sequences load from match configuration.</summary>
 		[Fact]
-		public void MatchSettings_DeserializesCustomPhaseFlow()
+		public void MatchSettingsDeserializesCustomPhaseFlow()
 		{
 			const string json = """
 			{
@@ -55,8 +57,9 @@ namespace HawkNet.Tests
 			Assert.Equal("results", config.Match.CompletedTransitionStateId);
 		}
 
+		/// <summary>Verifies that the configuration service resolves built-in server settings.</summary>
 		[Fact]
-		public void ConfigService_ReturnsKnownServerSettings()
+		public void ConfigServiceReturnsKnownServerSettings()
 		{
 			var root = new GameHostConfig
 			{
@@ -78,8 +81,9 @@ namespace HawkNet.Tests
 			Assert.Equal("chat_lobby", config.Get<GameModeSettings>().InitialStateId);
 		}
 
+		/// <summary>Verifies that requesting an unknown settings type reports an error.</summary>
 		[Fact]
-		public void ConfigService_UnknownSettingsTypeFailsClearly()
+		public void ConfigServiceUnknownSettingsTypeFailsClearly()
 		{
 			var config = new ConfigService(new GameHostConfig());
 

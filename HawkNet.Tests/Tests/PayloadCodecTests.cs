@@ -5,8 +5,9 @@ namespace HawkNet.Tests
 {
 	public class PayloadCodecTests
 	{
+		/// <summary>Verifies that the JSON codec round-trips a typed payload.</summary>
 		[Fact]
-		public void JsonPayloadCodec_RoundTripsTypedPayload()
+		public void JsonPayloadCodecRoundTripsTypedPayload()
 		{
 			var codec = new JsonPayloadCodec();
 			var message = new GameStateChangeResponse
@@ -22,8 +23,9 @@ namespace HawkNet.Tests
 			Assert.Equal(message.GameStatePayload, decoded.GameStatePayload);
 		}
 
+		/// <summary>Verifies that invalid JSON produces a failed decode result.</summary>
 		[Fact]
-		public void JsonPayloadCodec_TryDecodeReturnsFalseForInvalidPayload()
+		public void JsonPayloadCodecTryDecodeReturnsFalseForInvalidPayload()
 		{
 			var codec = new JsonPayloadCodec();
 
@@ -33,8 +35,9 @@ namespace HawkNet.Tests
 			Assert.Null(value);
 		}
 
+		/// <summary>Verifies that protocol helpers use the codec supplied by the caller.</summary>
 		[Fact]
-		public void ProtocolHelpers_UseProvidedCodec()
+		public void ProtocolHelpersUseProvidedCodec()
 		{
 			var codec = new CountingPayloadCodec(new JsonPayloadCodec());
 			var response = new HandshakeResponse
@@ -92,23 +95,27 @@ namespace HawkNet.Tests
 			public int EncodeCount { get; private set; }
 			public int DecodeCount { get; private set; }
 
+			/// <summary>Wraps the payload codec so tests can count encode and decode calls.</summary>
 			public CountingPayloadCodec(IPayloadCodec inner)
 			{
 				_inner = inner;
 			}
 
+			/// <summary>Encodes the value with the wrapped codec and increments the encode count.</summary>
 			public byte[] Encode<T>(T value)
 			{
 				EncodeCount++;
 				return _inner.Encode(value);
 			}
 
+			/// <summary>Decodes the payload with the wrapped codec and increments the decode count.</summary>
 			public T Decode<T>(byte[] payload)
 			{
 				DecodeCount++;
 				return _inner.Decode<T>(payload);
 			}
 
+			/// <summary>Attempts to deserialize the payload and returns true on success.</summary>
 			public bool TryDecode<T>(byte[] payload, out T value)
 			{
 				return _inner.TryDecode(payload, out value);

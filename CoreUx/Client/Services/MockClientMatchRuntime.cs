@@ -34,11 +34,13 @@ public sealed class MockClientMatchRuntime : IClientMatchRuntime
 
     public List<WorldPoint> MoveRequests { get; } = new();
 
+    /// <summary>Returns the current match snapshot for the view.</summary>
     public Task<ClientMatchSnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
         return Task.FromResult(_snapshot);
     }
 
+    /// <summary>Records the requested region and publishes the available world snapshot.</summary>
     public Task RequestWorldStateAsync(string regionId, CancellationToken token = default)
     {
         RequestedRegions.Add(regionId);
@@ -50,12 +52,14 @@ public sealed class MockClientMatchRuntime : IClientMatchRuntime
         return Task.CompletedTask;
     }
 
+    /// <summary>Records the requested move destination.</summary>
     public Task SendMoveCommandAsync(WorldPoint destination, CancellationToken token = default)
     {
         MoveRequests.Add(destination);
         return Task.CompletedTask;
     }
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     public Task SendMessageAsync(string message, CancellationToken token = default)
     {
         SentMessages.Add(message);
@@ -63,12 +67,14 @@ public sealed class MockClientMatchRuntime : IClientMatchRuntime
         return Task.CompletedTask;
     }
 
+    /// <summary>Records the submitted command ID and text payload.</summary>
     public Task SendCommandAsync(string commandId, string payloadText, CancellationToken token = default)
     {
         SentCommands.Add((commandId, payloadText));
         return Task.CompletedTask;
     }
 
+    /// <summary>Replaces the current state with the values from the snapshot.</summary>
     public void ApplySnapshot(ClientMatchSnapshot snapshot)
     {
         _snapshot = snapshot;
@@ -79,22 +85,26 @@ public sealed class MockClientMatchRuntime : IClientMatchRuntime
         }
     }
 
+    /// <summary>Announces the supplied match phase to listeners.</summary>
     public void ApplyPhase(MatchPhaseChangeResponse phase)
     {
         PhaseChanged?.Invoke(this, phase);
     }
 
+    /// <summary>Replaces the world snapshot and notifies listeners.</summary>
     public void ApplyWorld(WorldSnapshot snapshot)
     {
         _snapshot = _snapshot with { World = snapshot };
         WorldSnapshotChanged?.Invoke(this, snapshot);
     }
 
+    /// <summary>Publishes the entity update to world listeners.</summary>
     public void ApplyEntity(WorldEntitySnapshot snapshot)
     {
         WorldEntityChanged?.Invoke(this, snapshot);
     }
 
+    /// <summary>Completes disposal of the in-memory runtime.</summary>
     public void Dispose()
     {
     }

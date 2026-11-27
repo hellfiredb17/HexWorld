@@ -10,6 +10,7 @@ namespace HawkNet.Tests
 {
 	public class ClientServerChatIntegrationTests
 	{
+		/// <summary>Verifies that a new client receives the chat lobby state in its handshake.</summary>
 		[Fact]
 		public async Task ClientConnectsAndReceivesChatLobbyHandshake()
 		{
@@ -44,8 +45,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that the sender receives its own chat broadcast through the client chat service.</summary>
 		[Fact]
-		public async Task ClientChatMessage_IsBroadcastBackThroughClientChatService()
+		public async Task ClientChatMessageIsBroadcastBackThroughClientChatService()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -79,8 +81,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that later broadcasts use the player's updated display name.</summary>
 		[Fact]
-		public async Task DisplayNameChange_AffectsLaterChatBroadcast()
+		public async Task DisplayNameChangeAffectsLaterChatBroadcast()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -113,8 +116,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a display name change updates existing history on clients.</summary>
 		[Fact]
-		public async Task DisplayNameChange_ReplacesExistingChatHistoryNamesForClients()
+		public async Task DisplayNameChangeReplacesExistingChatHistoryNamesForClients()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -151,6 +155,7 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a newly joined client receives the existing chat history.</summary>
 		[Fact]
 		public async Task NewClientReceivesChatHistory()
 		{
@@ -196,8 +201,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a readiness request returns to clients through the lobby state.</summary>
 		[Fact]
-		public async Task ClientReadyRequest_IsBroadcastBackThroughChatLobbyState()
+		public async Task ClientReadyRequestIsBroadcastBackThroughChatLobbyState()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -236,8 +242,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that an existing client sees the lobby roster change when another player joins.</summary>
 		[Fact]
-		public async Task ClientLobbyPlayers_UpdateWhenAnotherClientJoins()
+		public async Task ClientLobbyPlayersUpdateWhenAnotherClientJoins()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port);
@@ -279,8 +286,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that ready players progress through the match phases and return to the lobby.</summary>
 		[Fact]
-		public async Task ReadyLobby_TransitionsClientThroughMatchPhasesAndBackToLobby()
+		public async Task ReadyLobbyTransitionsClientThroughMatchPhasesAndBackToLobby()
 		{
 			int port = GetAvailablePort();
 			string configPath = CreateTempConfig(port, enableMatchFlow: true);
@@ -492,6 +500,7 @@ namespace HawkNet.Tests
 			public TaskCompletionSource<ClientChatLobbyPlayerStateReceivedEvent> NextPlayerState { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public TaskCompletionSource<ClientMatchPhaseChangeReceivedEvent> NextMatchPhaseChange { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+			/// <summary>Attaches test observers to the client's lobby events.</summary>
 			public ClientBundle(HawkNetClient client)
 			{
 				_client = client;
@@ -528,26 +537,31 @@ namespace HawkNet.Tests
 				});
 			}
 
+			/// <summary>Connects the client to the configured server.</summary>
 			public Task ConnectAsync()
 			{
 				return _client.ConnectAsync();
 			}
 
+			/// <summary>Prepares to observe the next lobby readiness update.</summary>
 			public void ResetReadyStateWaiter()
 			{
 				NextReadyState = new TaskCompletionSource<ClientChatLobbyReadyStateReceivedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
 			}
 
+			/// <summary>Prepares to observe the next chat history update.</summary>
 			public void ResetHistoryWaiter()
 			{
 				NextHistory = new TaskCompletionSource<ClientChatHistoryReceivedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
 			}
 
+			/// <summary>Prepares to observe the next lobby roster update.</summary>
 			public void ResetPlayerStateWaiter()
 			{
 				NextPlayerState = new TaskCompletionSource<ClientChatLobbyPlayerStateReceivedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
 			}
 
+			/// <summary>Waits briefly for a readiness update if one arrives.</summary>
 			public async Task WaitForOptionalReadyStateAsync()
 			{
 				try
@@ -559,6 +573,7 @@ namespace HawkNet.Tests
 				}
 			}
 
+			/// <summary>Shuts down the client created for the integration test.</summary>
 			public async ValueTask DisposeAsync()
 			{
 				await _client.DisposeAsync();

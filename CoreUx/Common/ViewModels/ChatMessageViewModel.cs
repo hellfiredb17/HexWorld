@@ -4,8 +4,8 @@ namespace HawkNet.CoreUx.Common.ViewModels;
 
 public sealed class ChatMessageViewModel
 {
-    private static readonly IBrush AdminBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
-    private static readonly string[] PlayerColors =
+    private static readonly IBrush _adminBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+    private static readonly string[] _playerColors =
     [
         "#38BDF8",
         "#34D399",
@@ -17,6 +17,7 @@ public sealed class ChatMessageViewModel
         "#60A5FA"
     ];
 
+    /// <summary>Creates a displayed chat entry with its sender, timestamp, and message.</summary>
     public ChatMessageViewModel(int playerId, string displayName, DateTime timestampUtc, string message)
     {
         PlayerId = playerId;
@@ -44,10 +45,10 @@ public sealed class ChatMessageViewModel
     {
         if (playerId == 0)
         {
-            return AdminBrush;
+            return _adminBrush;
         }
 
-        int colorIndex = Math.Abs(playerId.GetHashCode()) % PlayerColors.Length;
-        return new SolidColorBrush(Color.Parse(PlayerColors[colorIndex]));
+        int colorIndex = Math.Abs(playerId.GetHashCode()) % _playerColors.Length;
+        return new SolidColorBrush(Color.Parse(_playerColors[colorIndex]));
     }
 }

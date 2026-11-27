@@ -22,6 +22,7 @@ namespace HawkNet.Core.Server
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates a router that publishes decoded client messages through the supplied dispatcher.</summary>
 		public InboundMessageRouter(
 			IEventDispatcher eventDispatcher,
 			ILogger? logger = null,
@@ -36,6 +37,7 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Publishes the server event for an incoming gameplay packet and reports whether routing succeeded.</summary>
 		public async Task<bool> RouteAsync(int playerId, PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			long started = Stopwatch.GetTimestamp();

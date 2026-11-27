@@ -14,6 +14,7 @@ public sealed class MockClientLauncher : IClientLauncher
 
     public Func<CancellationToken, Task>? DisconnectOverride { get; set; }
 
+    /// <summary>Records the connection settings and runs the configured test callback.</summary>
     public async Task ConnectAsync(GameClientConfig config, CancellationToken token = default)
     {
         ConnectRequestCount++;
@@ -24,6 +25,7 @@ public sealed class MockClientLauncher : IClientLauncher
         }
     }
 
+    /// <summary>Records the disconnect request and runs the configured test callback.</summary>
     public async Task DisconnectAsync(CancellationToken token = default)
     {
         DisconnectRequestCount++;

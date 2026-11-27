@@ -5,6 +5,7 @@ namespace ClanIronSim.Entity.Movement;
 
 public sealed class LinearNavigatorMovementRuntimeBehavior : INavigatorMovementRuntimeBehavior
 {
+    /// <summary>Advances the navigator along a straight line toward its waypoint.</summary>
     public void Update(NavigatorEntity navigator, float deltaTime)
     {
         MapLocation waypoint = navigator.GetCurrentWaypoint();

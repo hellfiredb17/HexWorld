@@ -29,6 +29,7 @@ public sealed class MapRegion
         }
     }
 
+    /// <summary>Places the section in the region at the supplied offset.</summary>
     public void AddSection(MapSection section, int offsetX, int offsetZ)
     {
         AddSection(
@@ -40,11 +41,13 @@ public sealed class MapRegion
             offsetZ);
     }
 
+    /// <summary>Places the section in the region at the supplied offset.</summary>
     public void AddSection(MapSection section, SimIntVector2 offset)
     {
         AddSection(section, offset.X, offset.Z);
     }
 
+    /// <summary>Places the section in the region at the supplied offset.</summary>
     public void AddSection(
         MapSection section,
         string placedSectionId,
@@ -76,6 +79,7 @@ public sealed class MapRegion
         Sections.Add(placedSection);
     }
 
+    /// <summary>Places the section in the region at the supplied offset.</summary>
     public void AddSection(
         MapSection section,
         string placedSectionId,
@@ -91,12 +95,14 @@ public sealed class MapRegion
             offset.Z);
     }
 
+    /// <summary>Finds the placed section that contains the world position.</summary>
     public bool TryGetSectionAtWorldPosition(float worldX, float worldZ, out PlacedMapSection? section)
     {
         section = Sections.FirstOrDefault(placed => placed.WorldBounds.Contains(worldX, worldZ));
         return section is not null;
     }
 
+    /// <summary>Finds the tile containing the world position.</summary>
     public bool TryGetTileAtWorldPosition(float worldX, float worldZ, out MapTile? tile)
     {
         tile = null;
@@ -109,6 +115,7 @@ public sealed class MapRegion
         return tile is not null;
     }
 
+    /// <summary>Resolves a world position to a placed section and local grid coordinates.</summary>
     public bool TryWorldToSectionGridPosition(
         float worldX,
         float worldZ,
@@ -130,6 +137,7 @@ public sealed class MapRegion
         return true;
     }
 
+    /// <summary>Resolves a grid position in the specified section to its world position.</summary>
     public bool TrySectionGridToWorldPosition(
         PlacedMapSection section,
         int gridX,

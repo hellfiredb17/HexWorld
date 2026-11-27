@@ -11,8 +11,9 @@ namespace HawkNet.Tests
 {
 	public class ClientUxViewModelTests
 	{
+		/// <summary>Verifies that editable connection fields populate the client configuration.</summary>
 		[Fact]
-		public void ConnectionSetup_ToConfig_MapsEditableSettings()
+		public void ConnectionSetupToConfigMapsEditableSettings()
 		{
 			var viewModel = new ConnectionSetupViewModel(new GameClientConfig(), new MockClientLauncher())
 			{
@@ -54,8 +55,9 @@ namespace HawkNet.Tests
 			Assert.False(mapped.Networking.NoDelay);
 		}
 
+		/// <summary>Verifies that UDP settings load and protocol-specific fields follow the selected transport.</summary>
 		[Fact]
-		public void ConnectionSetup_LoadsUdpSettingsAndTracksProtocolVisibility()
+		public void ConnectionSetupLoadsUdpSettingsAndTracksProtocolVisibility()
 		{
 			var config = new GameClientConfig
 			{
@@ -82,8 +84,9 @@ namespace HawkNet.Tests
 			Assert.False(viewModel.IsUdpSelected);
 		}
 
+		/// <summary>Verifies that discovery leaves the endpoint intact until a server is selected.</summary>
 		[Fact]
-		public async Task ConnectionSetup_SearchAddsFoundServersWithoutChangingEndpointUntilSelected()
+		public async Task ConnectionSetupSearchAddsFoundServersWithoutChangingEndpointUntilSelected()
 		{
 			var discovery = new MockClientServerDiscovery();
 			discovery.Results.Add(new FoundServer
@@ -128,8 +131,9 @@ namespace HawkNet.Tests
 			Assert.Equal(7777, viewModel.Port);
 		}
 
+		/// <summary>Verifies that a fresh discovery clears the previous results.</summary>
 		[Fact]
-		public async Task ConnectionSetup_SearchClearsPreviousFoundServers()
+		public async Task ConnectionSetupSearchClearsPreviousFoundServers()
 		{
 			var discovery = new MockClientServerDiscovery();
 			discovery.Results.Add(new FoundServer
@@ -158,8 +162,9 @@ namespace HawkNet.Tests
 			Assert.Null(viewModel.SelectedServer);
 		}
 
+		/// <summary>Verifies that pressing search again cancels an active discovery.</summary>
 		[Fact]
-		public async Task ConnectionSetup_SearchButtonCancelsRunningSearch()
+		public async Task ConnectionSetupSearchButtonCancelsRunningSearch()
 		{
 			var discovery = new MockClientServerDiscovery();
 			var searchStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -194,8 +199,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Search stopped.", viewModel.StatusMessage);
 		}
 
+		/// <summary>Verifies that connecting opens the lobby state supplied by the server.</summary>
 		[Fact]
-		public async Task ClientMain_ConnectsAndNavigatesToServerProvidedLobbyState()
+		public async Task ClientMainConnectsAndNavigatesToServerProvidedLobbyState()
 		{
 			var launcher = new MockClientLauncher();
 			var stateManager = new MockClientStateManager();
@@ -218,8 +224,9 @@ namespace HawkNet.Tests
 			Assert.IsType<ClientChatLobbyViewModel>(viewModel.CurrentViewModel);
 		}
 
+		/// <summary>Verifies that server state changes move the client between the lobby and match.</summary>
 		[Fact]
-		public async Task ClientMain_StateChangeNavigatesFromLobbyToMatchAndBack()
+		public async Task ClientMainStateChangeNavigatesFromLobbyToMatchAndBack()
 		{
 			var launcher = new MockClientLauncher();
 			var stateManager = new MockClientStateManager();
@@ -244,8 +251,9 @@ namespace HawkNet.Tests
 			await WaitForCurrentViewModelAsync<ClientChatLobbyViewModel>(viewModel);
 		}
 
+		/// <summary>Verifies that an unknown initial state returns the client to setup with an error.</summary>
 		[Fact]
-		public async Task ClientMain_UnknownInitialStateReturnsToSetupWithError()
+		public async Task ClientMainUnknownInitialStateReturnsToSetupWithError()
 		{
 			var launcher = new MockClientLauncher();
 			var stateManager = new MockClientStateManager();
@@ -269,8 +277,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Unknown Client State", viewModel.ErrorPopup.Title);
 		}
 
+		/// <summary>Verifies that an unexpected disconnect returns the client to setup with an error.</summary>
 		[Fact]
-		public async Task ClientMain_UnexpectedDisconnectReturnsToSetupWithError()
+		public async Task ClientMainUnexpectedDisconnectReturnsToSetupWithError()
 		{
 			var launcher = new MockClientLauncher();
 			var stateManager = new MockClientStateManager();
@@ -297,8 +306,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Lost connection.", viewModel.ErrorPopup.Message);
 		}
 
+		/// <summary>Verifies that the client lobby forwards chat, display-name, and readiness actions.</summary>
 		[Fact]
-		public async Task ClientLobby_SendsChatNameAndReadyActions()
+		public async Task ClientLobbySendsChatNameAndReadyActions()
 		{
 			var runtime = new MockClientChatLobbyRuntime();
 			var viewModel = new ClientChatLobbyViewModel(runtime)
@@ -320,8 +330,9 @@ namespace HawkNet.Tests
 			Assert.True(runtime.ReadyRequests[0]);
 		}
 
+		/// <summary>Verifies that the lobby displays the local player ID and member display names.</summary>
 		[Fact]
-		public async Task ClientLobby_ShowsLocalPlayerIdAndMemberDisplayNamesOnly()
+		public async Task ClientLobbyShowsLocalPlayerIdAndMemberDisplayNamesOnly()
 		{
 			var runtime = new MockClientChatLobbyRuntime();
 			var viewModel = new ClientChatLobbyViewModel(runtime);
@@ -342,8 +353,9 @@ namespace HawkNet.Tests
 			Assert.DoesNotContain(viewModel.Members, member => member.DisplayNameOnly.Contains("14", StringComparison.Ordinal));
 		}
 
+		/// <summary>Verifies that the client match displays its snapshot and sends commands.</summary>
 		[Fact]
-		public async Task ClientMatch_MapsSnapshotAndSendsCommand()
+		public async Task ClientMatchMapsSnapshotAndSendsCommand()
 		{
 			var runtime = new MockClientMatchRuntime();
 			var viewModel = new ClientMatchViewModel(runtime)
@@ -373,8 +385,9 @@ namespace HawkNet.Tests
 			Assert.Equal(("move", "north"), runtime.SentCommands[0]);
 		}
 
+		/// <summary>Verifies that world snapshots populate map tiles and player display names.</summary>
 		[Fact]
-		public async Task ClientMatch_WorldSnapshotMapsTilesAndDisplayNames()
+		public async Task ClientMatchWorldSnapshotMapsTilesAndDisplayNames()
 		{
 			var runtime = new MockClientMatchRuntime();
 			runtime.ApplySnapshot(new ClientMatchSnapshot
@@ -400,8 +413,9 @@ namespace HawkNet.Tests
 			Assert.True(entity.IsLocalPlayer);
 		}
 
+		/// <summary>Verifies that a movement action updates the player's map token.</summary>
 		[Fact]
-		public async Task ClientMatch_MoveActionUpdatesPlayerToken()
+		public async Task ClientMatchMoveActionUpdatesPlayerToken()
 		{
 			var runtime = new MockClientMatchRuntime();
 			runtime.ApplySnapshot(new ClientMatchSnapshot
@@ -470,8 +484,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Nova", entity.DisplayName);
 		}
 
+		/// <summary>Verifies that rendered movement advances according to speed and elapsed time.</summary>
 		[Fact]
-		public void WorldUpdate_MovesRenderPositionBySpeedAndDeltaTime()
+		public void WorldUpdateMovesRenderPositionBySpeedAndDeltaTime()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -488,8 +503,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0f, entity.RenderWorldZ, precision: 3);
 		}
 
+		/// <summary>Verifies that a world update consumes at most two render frames of elapsed time.</summary>
 		[Fact]
-		public void ClientMatch_WorldUpdateDeltaIsClampedToTwoRenderFrames()
+		public void ClientMatchWorldUpdateDeltaIsClampedToTwoRenderFrames()
 		{
 			var config = new WorldViewerConfig
 			{
@@ -501,8 +517,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1f / 30f, deltaTime, precision: 3);
 		}
 
+		/// <summary>Verifies that rendered movement stops at the waypoint without overshooting.</summary>
 		[Fact]
-		public void WorldUpdate_ClampsToWaypointWithoutOvershoot()
+		public void WorldUpdateClampsToWaypointWithoutOvershoot()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -519,8 +536,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0f, entity.RenderWorldZ, precision: 3);
 		}
 
+		/// <summary>Verifies that idle entities retain their rendered position.</summary>
 		[Fact]
-		public void WorldUpdate_DoesNotMoveIdleStatus()
+		public void WorldUpdateDoesNotMoveIdleStatus()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -538,8 +556,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0f, entity.RenderWorldZ);
 		}
 
+		/// <summary>Verifies that a continuing waypoint advances movement toward the next path node.</summary>
 		[Fact]
-		public void WorldUpdate_ContinuingWaypointContinuesTowardNextPathNode()
+		public void WorldUpdateContinuingWaypointContinuesTowardNextPathNode()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -563,8 +582,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0f, entity.RenderWorldZ, precision: 3);
 		}
 
+		/// <summary>Verifies that a continuing move at the last index still approaches the final node.</summary>
 		[Fact]
-		public void WorldUpdate_ContinuingAtLastPathIndexMovesTowardFinalNode()
+		public void WorldUpdateContinuingAtLastPathIndexMovesTowardFinalNode()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -588,8 +608,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0f, entity.RenderWorldZ, precision: 3);
 		}
 
+		/// <summary>Verifies that a medium correction bends the moving entity toward the server position.</summary>
 		[Fact]
-		public void WorldApplyEntity_MediumCorrectionBendsWhileMoving()
+		public void WorldApplyEntityMediumCorrectionBendsWhileMoving()
 		{
 			var world = new WorldViewModel(new WorldViewerConfig
 			{
@@ -622,8 +643,9 @@ namespace HawkNet.Tests
 			Assert.Equal(WorldCorrectionMode.Blend, entity.LastCorrectionMode);
 		}
 
+		/// <summary>Verifies that a large correction snaps the entity to the server position.</summary>
 		[Fact]
-		public void WorldApplyEntity_LargeCorrectionSnapsToServer()
+		public void WorldApplyEntityLargeCorrectionSnapsToServer()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -646,8 +668,9 @@ namespace HawkNet.Tests
 			Assert.Equal(WorldCorrectionMode.Snap, entity.LastCorrectionMode);
 		}
 
+		/// <summary>Verifies that a terminal movement update snaps to the server position.</summary>
 		[Fact]
-		public void WorldApplyEntity_TerminalStatusSnapsToServer()
+		public void WorldApplyEntityTerminalStatusSnapsToServer()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -671,8 +694,9 @@ namespace HawkNet.Tests
 			Assert.Equal(WorldCorrectionMode.Snap, entity.LastCorrectionMode);
 		}
 
+		/// <summary>Verifies that small positional errors fall below the correction threshold.</summary>
 		[Fact]
-		public void WorldApplyEntity_SmallCorrectionIsIgnored()
+		public void WorldApplyEntitySmallCorrectionIsIgnored()
 		{
 			var world = new WorldViewModel(new WorldViewerConfig
 			{
@@ -701,8 +725,9 @@ namespace HawkNet.Tests
 			Assert.Equal(WorldCorrectionMode.Ignore, entity.LastCorrectionMode);
 		}
 
+		/// <summary>Verifies that local path visibility includes only the local moving entity.</summary>
 		[Fact]
-		public void WorldMovementPaths_LocalScopeShowsOnlyLocalMovingEntity()
+		public void WorldMovementPathsLocalScopeShowsOnlyLocalMovingEntity()
 		{
 			var world = new WorldViewModel
 			{
@@ -733,8 +758,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new WorldPoint(2f, 0f), overlay.Destination);
 		}
 
+		/// <summary>Verifies that global path visibility includes all moving entities.</summary>
 		[Fact]
-		public void WorldMovementPaths_AllScopeShowsAllMovingEntities()
+		public void WorldMovementPathsAllScopeShowsAllMovingEntities()
 		{
 			var world = new WorldViewModel
 			{
@@ -760,11 +786,12 @@ namespace HawkNet.Tests
 			Assert.Equal(["player_7_nav", "player_8_nav"], world.VisibleMovementPathOverlays.Select(overlay => overlay.Entity.Id));
 		}
 
+		/// <summary>Verifies that idle and terminal movement paths are hidden.</summary>
 		[Theory]
 		[InlineData("Idle")]
 		[InlineData("Completed")]
 		[InlineData("Canceled")]
-		public void WorldMovementPaths_TerminalOrIdleStatusesAreHidden(string movementStatus)
+		public void WorldMovementPathsTerminalOrIdleStatusesAreHidden(string movementStatus)
 		{
 			var world = new WorldViewModel
 			{
@@ -782,8 +809,9 @@ namespace HawkNet.Tests
 			Assert.Empty(world.VisibleMovementPathOverlays);
 		}
 
+		/// <summary>Verifies that changing the path toggle notifies the view and updates visibility.</summary>
 		[Fact]
-		public void WorldMovementPaths_ToggleRaisesPropertyChangeAndControlsVisibility()
+		public void WorldMovementPathsToggleRaisesPropertyChangeAndControlsVisibility()
 		{
 			var world = new WorldViewModel();
 			var changedProperties = new List<string?>();
@@ -804,8 +832,9 @@ namespace HawkNet.Tests
 			Assert.Contains(nameof(WorldViewModel.VisibleMovementPathOverlays), changedProperties);
 		}
 
+		/// <summary>Verifies that debug overlays honor their individual toggles and entity scope.</summary>
 		[Fact]
-		public void WorldMovementDebugEntities_RespectIndependentTogglesAndScope()
+		public void WorldMovementDebugEntitiesRespectIndependentTogglesAndScope()
 		{
 			var world = new WorldViewModel
 			{
@@ -836,8 +865,9 @@ namespace HawkNet.Tests
 			Assert.Equal(["player_7_nav", "player_8_nav"], world.VisibleMovementDebugEntities.Select(entity => entity.Id));
 		}
 
+		/// <summary>Verifies that changing a debug overlay toggle raises a property notification.</summary>
 		[Fact]
-		public void WorldMovementDebugEntities_ToggleRaisesPropertyChange()
+		public void WorldMovementDebugEntitiesToggleRaisesPropertyChange()
 		{
 			var world = new WorldViewModel();
 			var changedProperties = new List<string?>();
@@ -849,8 +879,9 @@ namespace HawkNet.Tests
 			Assert.Contains(nameof(WorldViewModel.VisibleMovementDebugEntities), changedProperties);
 		}
 
+		/// <summary>Verifies that empty paths and invalid indices are handled safely.</summary>
 		[Fact]
-		public void WorldMovementPaths_EmptyPathAndOutOfRangeIndexAreSafe()
+		public void WorldMovementPathsEmptyPathAndOutOfRangeIndexAreSafe()
 		{
 			var world = new WorldViewModel
 			{
@@ -881,8 +912,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new WorldPoint(2f, 1f), overlay.Destination);
 		}
 
+		/// <summary>Verifies that clicking a passable tile requests movement.</summary>
 		[Fact]
-		public async Task ClientMatch_PassableTileClickRaisesMoveRequest()
+		public async Task ClientMatchPassableTileClickRaisesMoveRequest()
 		{
 			var runtime = new MockClientMatchRuntime();
 			runtime.ApplySnapshot(new ClientMatchSnapshot
@@ -898,8 +930,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new WorldPoint(1.5f, 1.5f), runtime.MoveRequests[0]);
 		}
 
+		/// <summary>Verifies that clicking a blocked tile suppresses movement requests.</summary>
 		[Fact]
-		public async Task ClientMatch_BlockedTileClickDoesNotRaiseMoveRequest()
+		public async Task ClientMatchBlockedTileClickDoesNotRaiseMoveRequest()
 		{
 			var runtime = new MockClientMatchRuntime();
 			runtime.ApplySnapshot(new ClientMatchSnapshot
@@ -918,8 +951,9 @@ namespace HawkNet.Tests
 			Assert.Contains("blocked", viewModel.World.StatusText, StringComparison.OrdinalIgnoreCase);
 		}
 
+		/// <summary>Verifies that snapshot updates preserve hover by tile and entity identity.</summary>
 		[Fact]
-		public void WorldApplySnapshot_PreservesHoveredTileAndEntityById()
+		public void WorldApplySnapshotPreservesHoveredTileAndEntityById()
 		{
 			var world = new WorldViewModel();
 			world.ApplySnapshot(CreateWorldSnapshot(entityPlayerId: 7));
@@ -938,8 +972,9 @@ namespace HawkNet.Tests
 			Assert.True(world.HoveredEntity.IsHovered);
 		}
 
+		/// <summary>Verifies that a static snapshot without entities triggers a world state request.</summary>
 		[Fact]
-		public async Task ClientMatch_RequestsWorldStateWhenStaticSnapshotHasNoEntities()
+		public async Task ClientMatchRequestsWorldStateWhenStaticSnapshotHasNoEntities()
 		{
 			var runtime = new MockClientMatchRuntime();
 			runtime.ApplySnapshot(new ClientMatchSnapshot
@@ -953,8 +988,9 @@ namespace HawkNet.Tests
 			Assert.Contains("rect island", runtime.RequestedRegions);
 		}
 
+		/// <summary>Verifies that a phase change refreshes the player list and world state.</summary>
 		[Fact]
-		public async Task ClientMatch_PhaseChangeRefreshesPlayersAndWorldState()
+		public async Task ClientMatchPhaseChangeRefreshesPlayersAndWorldState()
 		{
 			var runtime = new MockClientMatchRuntime();
 			var viewModel = new ClientMatchViewModel(runtime);
@@ -976,8 +1012,9 @@ namespace HawkNet.Tests
 			Assert.Contains("rect island", runtime.RequestedRegions);
 		}
 
+		/// <summary>Verifies that client configuration survives a JSON save and load.</summary>
 		[Fact]
-		public async Task ClientConfigLoader_SavesAndLoadsJson()
+		public async Task ClientConfigLoaderSavesAndLoadsJson()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-client-config-{Guid.NewGuid():N}.json");
 			var config = new GameClientConfig
@@ -1006,8 +1043,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that world viewer configuration loads movement correction rules.</summary>
 		[Fact]
-		public void WorldViewerConfigLoader_LoadsReconciliationRules()
+		public void WorldViewerConfigLoaderLoadsReconciliationRules()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-world-viewer-{Guid.NewGuid():N}.json");
 			try
@@ -1043,8 +1081,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that an invalid viewer frame rate is normalized.</summary>
 		[Fact]
-		public void WorldViewerConfigLoader_NormalizesInvalidFrameRate()
+		public void WorldViewerConfigLoaderNormalizesInvalidFrameRate()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-world-viewer-{Guid.NewGuid():N}.json");
 			try
@@ -1076,8 +1115,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that finding a lobby from the main menu opens connection setup.</summary>
 		[Fact]
-		public void ClientMain_StartAtMainMenu_FindLobbyNavigatesToConnectionSetup()
+		public void ClientMainStartAtMainMenuFindLobbyNavigatesToConnectionSetup()
 		{
 			var viewModel = new ClientMainViewModel(
 				new GameClientConfig(),

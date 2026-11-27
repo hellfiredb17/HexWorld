@@ -8,10 +8,11 @@ namespace HawkNet.Tests;
 
 public sealed class CommandLineSmokeTests
 {
+    /// <summary>Verifies that the generic server and client can connect and shut down cleanly.</summary>
     [Theory]
     [InlineData(TransportProtocol.Tcp)]
     [InlineData(TransportProtocol.Udp)]
-    public async Task GenericServerAndClient_ConnectAndStopCleanly(TransportProtocol protocol)
+    public async Task GenericServerAndClientConnectAndStopCleanly(TransportProtocol protocol)
     {
         int port = GetAvailablePort(protocol);
         string root = FindRepositoryRoot();
@@ -74,7 +75,11 @@ public sealed class CommandLineSmokeTests
         DateTime deadline = DateTime.UtcNow.Add(timeout);
         while (DateTime.UtcNow < deadline)
         {
-            if (condition()) return;
+            if (condition())
+            {
+                return;
+            }
+
             await Task.Delay(10);
         }
 
@@ -86,20 +91,36 @@ public sealed class CommandLineSmokeTests
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "HawkNet.CommandLine", "HawkNet.CommandLine.csproj"))) return directory.FullName;
+            if (File.Exists(Path.Combine(directory.FullName, "HawkNet.CommandLine", "HawkNet.CommandLine.csproj")))
+            {
+                return directory.FullName;
+            }
+
             directory = directory.Parent;
         }
 
         throw new DirectoryNotFoundException("Could not locate repository root.");
     }
 
+    /// <summary>Captures console output and controls end-of-input behavior for tests.</summary>
     private sealed class BufferedCliConsole(bool endInput = false) : ICliConsole
     {
         private readonly StringWriter _writer = new();
         private readonly object _sync = new();
-        public string Output { get { lock (_sync) return _writer.ToString(); } }
-        public void Write(string value) { lock (_sync) _writer.Write(value); }
-        public void WriteLine(string value = "") { lock (_sync) _writer.WriteLine(value); }
+        public string Output { get { lock (_sync) { return _writer.ToString(); } } }
+        /// <summary>Writes text to the console without appending a newline.</summary>
+        public void Write(string value) { lock (_sync)
+            {
+                _writer.Write(value);
+            }
+        }
+        /// <summary>Writes a line of text to the console.</summary>
+        public void WriteLine(string value = "") { lock (_sync)
+            {
+                _writer.WriteLine(value);
+            }
+        }
+        /// <summary>Reads the next line of console input, returning null at end of input.</summary>
         public ValueTask<string?> ReadLineAsync(CancellationToken token = default) =>
             endInput ? ValueTask.FromResult<string?>(null) : ValueTask.FromCanceled<string?>(token);
     }

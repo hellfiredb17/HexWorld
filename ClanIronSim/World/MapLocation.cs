@@ -5,6 +5,7 @@ namespace ClanIronSim.World;
 
 public readonly struct MapLocation
 {
+    /// <summary>Captures a tile's region, section placement, grid coordinates, and world position.</summary>
     public MapLocation(
         string regionId,
         string placedSectionId,
@@ -23,6 +24,7 @@ public readonly struct MapLocation
     {
     }
 
+    /// <summary>Captures a tile's region, section placement, grid coordinates, and world position.</summary>
     [JsonConstructor]
     public MapLocation(
         string regionId,

@@ -8,6 +8,7 @@ public sealed record WorldViewerConfig
 
     public WorldReconciliationConfig Reconciliation { get; init; } = new();
 
+    /// <summary>Returns a new configuration with the built-in defaults.</summary>
     public static WorldViewerConfig CreateDefault()
     {
         return new WorldViewerConfig();
@@ -29,13 +30,14 @@ public sealed record WorldReconciliationConfig
 
 public static class WorldViewerConfigLoader
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true
     };
 
+    /// <summary>Reads the configuration file or supplies defaults when no file is available.</summary>
     public static WorldViewerConfig LoadOrDefault(string? path = null)
     {
         string? resolvedPath = path ?? FindDefaultConfigPath();
@@ -47,7 +49,7 @@ public static class WorldViewerConfigLoader
         try
         {
             string json = File.ReadAllText(resolvedPath);
-            WorldViewerConfig? config = JsonSerializer.Deserialize<WorldViewerConfig>(json, JsonOptions);
+            WorldViewerConfig? config = JsonSerializer.Deserialize<WorldViewerConfig>(json, _jsonOptions);
             return config is null ? WorldViewerConfig.CreateDefault() : Normalize(config);
         }
         catch
@@ -56,6 +58,7 @@ public static class WorldViewerConfigLoader
         }
     }
 
+    /// <summary>Searches for the default configuration file relative to the application directory.</summary>
     public static string? FindDefaultConfigPath()
     {
         string baseDirectory = AppContext.BaseDirectory;

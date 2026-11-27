@@ -6,8 +6,9 @@ namespace HawkNet.Tests
 {
 	public class ScreenFlowConfigTests
 	{
+		/// <summary>Verifies that screen transitions are loaded from their JSON configuration.</summary>
 		[Fact]
-		public void LoadOrDefault_LoadsTransitionConfigFromJson()
+		public void LoadOrDefaultLoadsTransitionConfigFromJson()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-coreux-flow-{Guid.NewGuid():N}.json");
 			var config = new ScreenFlowConfig
@@ -42,8 +43,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that missing configuration uses the default screen flow.</summary>
 		[Fact]
-		public void LoadOrDefault_FallsBackForMissingJson()
+		public void LoadOrDefaultFallsBackForMissingJson()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"missing-hawknet-coreux-flow-{Guid.NewGuid():N}.json");
 

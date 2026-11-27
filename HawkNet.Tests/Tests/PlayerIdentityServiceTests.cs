@@ -7,8 +7,9 @@ namespace HawkNet.Tests
 {
 	public class PlayerIdentityServiceTests
 	{
+		/// <summary>Verifies that new player identities use the configured default display name.</summary>
 		[Fact]
-		public void GetOrCreateIdentity_UsesConfiguredDefaultDisplayName()
+		public void GetOrCreateIdentityUsesConfiguredDefaultDisplayName()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings
@@ -23,8 +24,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Guest-12", identity.DisplayName);
 		}
 
+		/// <summary>Verifies that display names are trimmed and capped at the configured length.</summary>
 		[Fact]
-		public void TrySetDisplayName_TrimsAndCapsDisplayName()
+		public void TrySetDisplayNameTrimsAndCapsDisplayName()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings
@@ -42,8 +44,9 @@ namespace HawkNet.Tests
 			Assert.True(identity.UpdatedAtUtc >= originalIdentity.UpdatedAtUtc);
 		}
 
+		/// <summary>Verifies that a successful rename publishes a name change event.</summary>
 		[Fact]
-		public async Task TrySetDisplayName_DispatchesNameChangedEvent()
+		public async Task TrySetDisplayNameDispatchesNameChangedEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -63,8 +66,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Pilot", changedEvent.Value.Identity.DisplayName);
 		}
 
+		/// <summary>Verifies that renaming an unknown player fails without creating an identity.</summary>
 		[Fact]
-		public void TrySetDisplayName_UnknownPlayerFailsAndDoesNotCreateIdentity()
+		public void TrySetDisplayNameUnknownPlayerFailsAndDoesNotCreateIdentity()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -76,8 +80,9 @@ namespace HawkNet.Tests
 			Assert.False(service.TryGetIdentity(99, out _));
 		}
 
+		/// <summary>Verifies that a whitespace-only name leaves the existing identity intact.</summary>
 		[Fact]
-		public void TrySetDisplayName_WhitespaceNameFailsWithoutMutation()
+		public void TrySetDisplayNameWhitespaceNameFailsWithoutMutation()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -91,8 +96,9 @@ namespace HawkNet.Tests
 			Assert.Equal(originalIdentity, currentIdentity);
 		}
 
+		/// <summary>Verifies that a failed rename produces no name change event.</summary>
 		[Fact]
-		public async Task TrySetDisplayName_FailedUpdateDoesNotDispatchNameChangedEvent()
+		public async Task TrySetDisplayNameFailedUpdateDoesNotDispatchNameChangedEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -109,8 +115,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0, eventCount);
 		}
 
+		/// <summary>Verifies that disconnecting removes the player's identity.</summary>
 		[Fact]
-		public async Task PlayerDisconnected_RemovesIdentity()
+		public async Task PlayerDisconnectedRemovesIdentity()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -121,8 +128,9 @@ namespace HawkNet.Tests
 			Assert.False(service.TryGetIdentity(3, out _));
 		}
 
+		/// <summary>Verifies that a display-name update changes a known player's identity.</summary>
 		[Fact]
-		public async Task DisplayNameUpdateReceived_UpdatesKnownPlayerIdentity()
+		public async Task DisplayNameUpdateReceivedUpdatesKnownPlayerIdentity()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings
@@ -137,8 +145,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Captai", identity.DisplayName);
 		}
 
+		/// <summary>Verifies that a name update for an unknown player leaves the identity registry unchanged.</summary>
 		[Fact]
-		public async Task DisplayNameUpdateReceived_UnknownPlayerDoesNotCreateIdentity()
+		public async Task DisplayNameUpdateReceivedUnknownPlayerDoesNotCreateIdentity()
 		{
 			var dispatcher = new EventDispatcher();
 			using var service = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());

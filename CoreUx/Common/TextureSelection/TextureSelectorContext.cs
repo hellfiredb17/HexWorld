@@ -5,6 +5,7 @@ namespace HawkNet.CoreUx.Common.TextureSelection;
 /// </summary>
 public sealed class TextureSelectorContext
 {
+    /// <summary>Associates the texture selection session with its preview adapter.</summary>
     public TextureSelectorContext(ITexturePreviewAdapter previewAdapter)
     {
         PreviewAdapter = previewAdapter ?? throw new ArgumentNullException(nameof(previewAdapter));

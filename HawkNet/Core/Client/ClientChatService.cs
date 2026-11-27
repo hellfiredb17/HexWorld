@@ -23,6 +23,7 @@ namespace HawkNet.Core.Client
 
 		//---- Ctor
 		//---------
+		/// <summary>Subscribes the chat service to incoming client events.</summary>
 		public ClientChatService(
 			GameClient client,
 			IEventDispatcher eventDispatcher,
@@ -39,6 +40,7 @@ namespace HawkNet.Core.Client
 
 		//---- Public
 		//-----------
+		/// <summary>Returns a snapshot of the recorded chat history.</summary>
 		public IReadOnlyList<ChatEntry> GetHistory()
 		{
 			lock(_historyLock)
@@ -47,6 +49,7 @@ namespace HawkNet.Core.Client
 			}
 		}
 
+		/// <summary>Sends a chat message through the runtime.</summary>
 		public Task SendMessageAsync(string message, CancellationToken token = default)
 		{
 			if(string.IsNullOrWhiteSpace(message))
@@ -57,6 +60,7 @@ namespace HawkNet.Core.Client
 			return _client.SendPacketAsync(PacketType.ChatMessage, Encoding.UTF8.GetBytes(message), token);
 		}
 
+		/// <summary>Removes the service's event subscriptions.</summary>
 		public void Dispose()
 		{
 			if(_disposed)
@@ -74,28 +78,33 @@ namespace HawkNet.Core.Client
 			_disposed = true;
 		}
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Marks the service as ready for use.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Ready;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Stops the service and releases its active resources.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			Dispose();
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Disposes the service when it is unregistered.</summary>
 		public void UnregisterServices()
 		{
 			Dispose();

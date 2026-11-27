@@ -7,8 +7,9 @@ namespace HawkNet.Tests
 {
 	public class ClientMatchStateTests
 	{
+		/// <summary>Verifies that entering the match applies its initial payload.</summary>
 		[Fact]
-		public void Enter_AppliesMatchPayload()
+		public void EnterAppliesMatchPayload()
 		{
 			var codec = new JsonPayloadCodec();
 			using var state = new ClientMatchState(new EventDispatcher(), codec);

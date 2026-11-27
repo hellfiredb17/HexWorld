@@ -3,6 +3,7 @@ using HawkNet.Core.Shared;
 
 namespace HawkNet.CommandLine;
 
+/// <summary>Captures the resolved server command-line settings and their sources.</summary>
 public sealed record ServerCliOptions(
     string ConfigPath,
     string? Bind,
@@ -11,6 +12,7 @@ public sealed record ServerCliOptions(
     UdpDeliveryCliOptions UdpDelivery,
     IReadOnlyDictionary<string, string> Sources);
 
+/// <summary>Captures the resolved client command-line settings and their sources.</summary>
 public sealed record ClientCliOptions(
     string ConfigPath,
     string? Host,
@@ -19,6 +21,7 @@ public sealed record ClientCliOptions(
     UdpDeliveryCliOptions UdpDelivery,
     IReadOnlyDictionary<string, string> Sources);
 
+/// <summary>Carries optional command-line overrides for UDP delivery settings.</summary>
 public sealed record UdpDeliveryCliOptions(
     int? MaxDatagramBytes,
     int? ReliableWindowSize,
@@ -38,6 +41,7 @@ public sealed record UdpDeliveryCliOptions(
         || MaximumRetries.HasValue
         || AcknowledgementDelayMilliseconds.HasValue;
 
+    /// <summary>Returns delivery settings with the supplied command-line overrides applied.</summary>
     public UdpDeliverySettings ApplyTo(UdpDeliverySettings settings) => settings with
     {
         MaxDatagramBytes = MaxDatagramBytes ?? settings.MaxDatagramBytes,
@@ -53,13 +57,14 @@ public sealed record UdpDeliveryCliOptions(
 
 public static class CliOptions
 {
+    /// <summary>Resolves server settings from arguments, environment variables, and defaults.</summary>
     public static ServerCliOptions ParseServer(
         IReadOnlyList<string> args,
         Func<string, string?>? getEnvironment = null,
         string? defaultConfigPath = null)
     {
         getEnvironment ??= Environment.GetEnvironmentVariable;
-        Dictionary<string, string> values = ParsePairs(args, ServerOptionNames);
+        Dictionary<string, string> values = ParsePairs(args, _serverOptionNames);
         var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string config = Resolve(values, "config", getEnvironment("HAWKNET_SERVER_CONFIG"),
             defaultConfigPath ?? Path.Combine(AppContext.BaseDirectory, "Config", "game-server.json"), sources);
@@ -70,13 +75,14 @@ public static class CliOptions
         return new ServerCliOptions(config, bind, port, protocol, udpDelivery, sources);
     }
 
+    /// <summary>Resolves client settings from arguments, environment variables, and defaults.</summary>
     public static ClientCliOptions ParseClient(
         IReadOnlyList<string> args,
         Func<string, string?>? getEnvironment = null,
         string? defaultConfigPath = null)
     {
         getEnvironment ??= Environment.GetEnvironmentVariable;
-        Dictionary<string, string> values = ParsePairs(args, ClientOptionNames);
+        Dictionary<string, string> values = ParsePairs(args, _clientOptionNames);
         var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string config = Resolve(values, "config", getEnvironment("HAWKNET_CLIENT_CONFIG"),
             defaultConfigPath ?? Path.Combine(AppContext.BaseDirectory, "Config", "game-client.json"), sources);
@@ -87,14 +93,14 @@ public static class CliOptions
         return new ClientCliOptions(config, host, port, protocol, udpDelivery, sources);
     }
 
-    private static readonly string[] UdpOptionNames =
+    private static readonly string[] _udpOptionNames =
     [
         "udp-max-datagram", "udp-window", "udp-reorder", "udp-rto-initial",
         "udp-rto-min", "udp-rto-max", "udp-retries", "udp-ack-delay"
     ];
 
-    private static readonly string[] ServerOptionNames = ["config", "bind", "port", "protocol", .. UdpOptionNames];
-    private static readonly string[] ClientOptionNames = ["config", "host", "port", "protocol", .. UdpOptionNames];
+    private static readonly string[] _serverOptionNames = ["config", "bind", "port", "protocol", .. _udpOptionNames];
+    private static readonly string[] _clientOptionNames = ["config", "host", "port", "protocol", .. _udpOptionNames];
 
     private static UdpDeliveryCliOptions ParseUdpDelivery(
         Dictionary<string, string> values,
@@ -174,26 +180,47 @@ public static class CliOptions
 
     private static int? ParsePort(string? text, string owner)
     {
-        if (text is null) return null;
+        if (text is null)
+        {
+            return null;
+        }
+
         if (!int.TryParse(text, out int port) || port is < 1 or > 65535)
+        {
             throw new ArgumentException($"Invalid {owner} port '{text}'. Expected a number between 1 and 65535.");
+        }
+
         return port;
     }
 
     private static int? ParseInteger(string? text, string description)
     {
-        if (text is null) return null;
+        if (text is null)
+        {
+            return null;
+        }
+
         if (!int.TryParse(text, out int value))
+        {
             throw new ArgumentException($"Invalid {description} '{text}'. Expected a whole number.");
+        }
+
         return value;
     }
 
     private static TransportProtocol? ParseProtocol(string? text)
     {
-        if (text is null) return null;
+        if (text is null)
+        {
+            return null;
+        }
+
         if (!Enum.TryParse(text, true, out TransportProtocol protocol)
             || protocol is not TransportProtocol.Tcp and not TransportProtocol.Udp)
+        {
             throw new ArgumentException($"Invalid protocol '{text}'. Select tcp or udp.");
+        }
+
         return protocol;
     }
 }

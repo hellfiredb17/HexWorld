@@ -2,6 +2,7 @@ namespace HawkNet.CoreUx.Common.Services;
 
 public sealed class LoadingTransitionContext
 {
+    /// <summary>Describes the loading screen, its destination, and its readiness callback.</summary>
     public LoadingTransitionContext(
         string headerText,
         string contentText,

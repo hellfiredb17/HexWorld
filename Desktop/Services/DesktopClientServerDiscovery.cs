@@ -10,14 +10,15 @@ namespace HawkNet.Desktop.Services;
 
 public sealed class DesktopClientServerDiscovery : IClientServerDiscovery
 {
-    private const int DefaultHawkNetPort = 7777;
+    private const int _defaultHawkNetPort = 7777;
     private readonly TimeSpan _timeout;
     private readonly int? _defaultPort;
     private readonly int _maxConcurrentProbes;
 
+    /// <summary>Sets the timeout, default port, and concurrency limit for discovery.</summary>
     public DesktopClientServerDiscovery(
         TimeSpan? timeout = null,
-        int? port = DefaultHawkNetPort,
+        int? port = _defaultHawkNetPort,
         int maxConcurrentProbes = 64)
     {
         _timeout = timeout ?? TimeSpan.FromMilliseconds(750);
@@ -25,17 +26,19 @@ public sealed class DesktopClientServerDiscovery : IClientServerDiscovery
         _maxConcurrentProbes = Math.Max(1, maxConcurrentProbes);
     }
 
+    /// <summary>Returns servers discovered on the requested port.</summary>
     public async Task<IReadOnlyList<FoundServer>> SearchAsync(int port, CancellationToken token = default)
 	{
 		return await SearchAsync(port, TransportProtocol.Tcp, token);
 	}
 
+	/// <summary>Returns servers discovered on the requested port.</summary>
 	public async Task<IReadOnlyList<FoundServer>> SearchAsync(
 		int port,
 		TransportProtocol protocol,
 		CancellationToken token = default)
     {
-        int scanPort = port > 0 ? port : _defaultPort ?? DefaultHawkNetPort;
+        int scanPort = port > 0 ? port : _defaultPort ?? _defaultHawkNetPort;
         if (scanPort < 1 || scanPort > 65535)
         {
             throw new InvalidOperationException("Discovery port must be between 1 and 65535.");

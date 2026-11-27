@@ -12,8 +12,9 @@ namespace HawkNet.Tests
 {
 	public class DesktopServerLauncherTests
 	{
+		/// <summary>Verifies that starting writes the runtime configuration and rejects a second start.</summary>
 		[Fact]
-		public async Task StartAsync_WritesRuntimeConfigAndPreventsSecondStart()
+		public async Task StartAsyncWritesRuntimeConfigAndPreventsSecondStart()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -50,8 +51,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that stopping releases the active host so another host can start.</summary>
 		[Fact]
-		public async Task StopAsync_StopsActiveHostAndAllowsRestart()
+		public async Task StopAsyncStopsActiveHostAndAllowsRestart()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -84,8 +86,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a port conflict is reported before writing the runtime configuration.</summary>
 		[Fact]
-		public async Task StartAsync_FailsBeforeWritingConfigWhenPortIsInUse()
+		public async Task StartAsyncFailsBeforeWritingConfigWhenPortIsInUse()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -111,8 +114,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that the lobby runtime reads its snapshot from a running host.</summary>
 		[Fact]
-		public async Task ChatLobbyRuntime_LoadsSnapshotFromRunningHost()
+		public async Task ChatLobbyRuntimeLoadsSnapshotFromRunningHost()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -143,8 +147,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that a message from the server lobby is recorded as server chat.</summary>
 		[Fact]
-		public async Task ChatLobbyRuntime_SendMessageAsync_RecordsServerChatMessage()
+		public async Task ChatLobbyRuntimeSendMessageAsyncRecordsServerChatMessage()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -177,8 +182,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that starting a match from the lobby transitions the running host.</summary>
 		[Fact]
-		public async Task ChatLobbyRuntime_StartMatchAsync_RequestsRealServerTransition()
+		public async Task ChatLobbyRuntimeStartMatchAsyncRequestsRealServerTransition()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -207,8 +213,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that completing the ready countdown transitions the running host.</summary>
 		[Fact]
-		public async Task ChatLobbyReadyCountdown_RequestsRealServerTransition()
+		public async Task ChatLobbyReadyCountdownRequestsRealServerTransition()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);
@@ -267,8 +274,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that the match runtime reads its snapshot and transitions the host back to the lobby.</summary>
 		[Fact]
-		public async Task ServerMatchRuntime_LoadsSnapshotAndStopsMatchThroughRealTransition()
+		public async Task ServerMatchRuntimeLoadsSnapshotAndStopsMatchThroughRealTransition()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-desktop-runtime-{Guid.NewGuid():N}.json");
 			var launcher = new DesktopServerLauncher(path);

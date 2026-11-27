@@ -62,6 +62,7 @@ namespace HawkNet.Core.Client
 
 		//---- Constructor
 		//----------------
+		/// <summary>Creates a game client for the configured endpoint.</summary>
 		public GameClient(string host, int port)
 			: this(new GameClientConfig
 			{
@@ -74,6 +75,7 @@ namespace HawkNet.Core.Client
 		{
 		}
 
+		/// <summary>Creates a game client for the configured endpoint.</summary>
 		public GameClient(
 			GameClientConfig config,
 			IPayloadCodec? payloadCodec = null,
@@ -81,7 +83,11 @@ namespace HawkNet.Core.Client
 		{
 			_config = config ?? throw new ArgumentNullException(nameof(config));
 			IReadOnlyList<string> udpErrors = UdpDeliveryConfiguration.Validate(config.Networking.UdpDelivery);
-			if (udpErrors.Count > 0) throw new ArgumentException(string.Join(Environment.NewLine, udpErrors), nameof(config));
+			if (udpErrors.Count > 0)
+			{
+				throw new ArgumentException(string.Join(Environment.NewLine, udpErrors), nameof(config));
+			}
+
 			_payloadCodec = payloadCodec ?? new JsonPayloadCodec();
 			_transport = transport ?? config.Networking.Protocol switch
 			{
@@ -93,21 +99,25 @@ namespace HawkNet.Core.Client
 
 		//---- Public
 		//-----------
+		/// <summary>Connects the client to its configured server.</summary>
 		public Task StartAsync(CancellationToken token = default)
 		{
 			return ConnectAsync(token);
 		}
 
+		/// <summary>Disconnects the client from its server.</summary>
 		public Task StopAsync(CancellationToken token = default)
 		{
 			return DisconnectAsync(token);
 		}
 
+		/// <summary>Connects the client to the configured server.</summary>
 		public Task ConnectAsync(CancellationToken token = default)
 		{
 			return ConnectInternalAsync(reconnect: false, token);
 		}
 
+		/// <summary>Requests a new connection for the player's existing session using its reconnect token.</summary>
 		public async Task ReconnectAsync(CancellationToken token = default)
 		{
 			if(!_config.Networking.ReconnectEnabled)
@@ -124,16 +134,19 @@ namespace HawkNet.Core.Client
 			await ConnectInternalAsync(reconnect: true, token);
 		}
 
+		/// <summary>Closes the current connection.</summary>
 		public async Task DisconnectAsync(CancellationToken token = default)
 		{
 			await DisconnectAsync(token, notify: true);
 		}
 
+		/// <summary>Frames and sends the payload using the specified packet type.</summary>
 		public async Task SendPacketAsync(PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			await SendPacketAsync(packetType, payload, PacketDeliveryPolicy.GetDefault(packetType), token);
 		}
 
+		/// <summary>Frames and sends the payload using the specified packet type.</summary>
 		public async Task SendPacketAsync(PacketType packetType, byte[] payload, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			if(payload is null)
@@ -144,16 +157,19 @@ namespace HawkNet.Core.Client
 			await SendRawAsync(SignalShared.BuildPacket(packetType, payload), delivery, token);
 		}
 
+		/// <summary>Sends a packet of the specified type with an empty payload.</summary>
 		public async Task SendHeaderOnlyPacketAsync(PacketType packetType, CancellationToken token = default)
 		{
 			await SendHeaderOnlyPacketAsync(packetType, PacketDeliveryPolicy.GetDefault(packetType), token);
 		}
 
+		/// <summary>Sends a packet of the specified type with an empty payload.</summary>
 		public async Task SendHeaderOnlyPacketAsync(PacketType packetType, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			await SendRawAsync(SignalShared.BuildHeaderOnlyPacket(packetType), delivery, token);
 		}
 
+		/// <summary>Cancels the connection and releases the client's transport resources.</summary>
 		public void Dispose()
 		{
 			if(_disposed)
@@ -169,28 +185,33 @@ namespace HawkNet.Core.Client
 			_sendLock.Dispose();
 		}
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_serviceState = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Marks the service as ready for use.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			_serviceState = ServiceState.Ready;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Resets the client service state and disconnects from the server.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			_serviceState = ServiceState.NotInitialized;
 			return DisconnectAsync(token);
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Completes unregistration without additional cleanup.</summary>
 		public void UnregisterServices()
 		{
 		}

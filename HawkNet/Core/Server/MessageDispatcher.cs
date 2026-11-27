@@ -8,6 +8,7 @@ using System.Diagnostics;
 
 namespace HawkNet.Core.Server
 {
+	/// <summary>Summarizes successful sends and per-player failures for a broadcast.</summary>
 	public sealed record BroadcastSendResult(int Requested, int Succeeded, IReadOnlyDictionary<int, SendResult> Failures)
 	{
 		public bool Success => Failures.Count == 0;
@@ -26,6 +27,7 @@ namespace HawkNet.Core.Server
 
 		//---- Ctor
 		//---------
+		/// <summary>Creates a dispatcher that sends packets through the supplied connection manager.</summary>
 		public MessageDispatcher(
 			ConnectionManager connectionManager,
 			ILogger? logger = null,
@@ -38,11 +40,13 @@ namespace HawkNet.Core.Server
 
 		//---- Public
 		//-----------
+		/// <summary>Sends the packet if the specified player has an active connection.</summary>
 		public async Task<SendResult> SendToPlayerAsync(int playerId, PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			return await SendToPlayerAsync(playerId, packetType, payload, PacketDeliveryPolicy.GetDefault(packetType), token);
 		}
 
+		/// <summary>Sends the packet if the specified player has an active connection.</summary>
 		public async Task<SendResult> SendToPlayerAsync(int playerId, PacketType packetType, byte[] payload, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			long started = Stopwatch.GetTimestamp();
@@ -57,7 +61,11 @@ namespace HawkNet.Core.Server
 						_connectionManager.PacketCounters.RecordOutbound(packetType, packet.Length);
 						_logger.DebugLog($"Sent packet to Player {playerId} type {packetType} size {payload.Length} bytes.", nameof(MessageDispatcher));
 					}
-					else if (!result.Success) _diagnostics?.RecordOutboundSendFailure();
+					else if (!result.Success)
+					{
+						_diagnostics?.RecordOutboundSendFailure();
+					}
+
 					return result;
 				}
 				_diagnostics?.RecordOutboundSendFailure();
@@ -69,11 +77,13 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Sends the packet to connected players among the supplied IDs.</summary>
 		public async Task<BroadcastSendResult> SendToPlayersAsync(IEnumerable<int> playerIds, PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			return await SendToPlayersAsync(playerIds, packetType, payload, PacketDeliveryPolicy.GetDefault(packetType), token);
 		}
 
+		/// <summary>Sends the packet to connected players among the supplied IDs.</summary>
 		public async Task<BroadcastSendResult> SendToPlayersAsync(IEnumerable<int> playerIds, PacketType packetType, byte[] payload, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			long started = Stopwatch.GetTimestamp();
@@ -92,7 +102,11 @@ namespace HawkNet.Core.Server
 				}).ToArray();
 				var results = await Task.WhenAll(sends);
 				foreach (var item in results)
-					if (item.Result.Success && item.Result.TransportWritten) _connectionManager.PacketCounters.RecordOutbound(packetType, packet.Length);
+				{
+					if (item.Result.Success && item.Result.TransportWritten)
+					{
+						_connectionManager.PacketCounters.RecordOutbound(packetType, packet.Length);
+					}
 					else
 					{
 						if (!item.Result.Success)
@@ -101,6 +115,7 @@ namespace HawkNet.Core.Server
 							_diagnostics?.RecordOutboundSendFailure();
 						}
 					}
+				}
 
 				_logger.DebugLog($"Sent packet to selected players type {packetType} size {payload.Length} bytes.", nameof(MessageDispatcher));
 				return new BroadcastSendResult(targets.Length, targets.Length - failures.Count, failures);
@@ -111,11 +126,13 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Requests delivery of the packet to all connected players.</summary>
 		public Task<BroadcastSendResult> BroadcastAsync(PacketType packetType, byte[] payload, CancellationToken token = default)
 		{
 			return SendToPlayersAsync(_connectionManager.GetConnectedConnections().Select(item => item.PlayerId), packetType, payload, token);
 		}
 
+		/// <summary>Requests delivery of the packet to all connected players.</summary>
 		public Task<BroadcastSendResult> BroadcastAsync(PacketType packetType, byte[] payload, DeliveryOptions delivery, CancellationToken token = default)
 		{
 			return SendToPlayersAsync(_connectionManager.GetConnectedConnections().Select(item => item.PlayerId), packetType, payload, delivery, token);

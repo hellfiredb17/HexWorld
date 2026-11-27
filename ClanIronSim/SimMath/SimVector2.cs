@@ -4,6 +4,7 @@ namespace ClanIronSim.SimMath;
 
 public readonly struct SimVector2
 {
+    /// <summary>Creates a vector from its X and Z components.</summary>
     [JsonConstructor]
     public SimVector2(float x, float z)
     {
@@ -21,6 +22,7 @@ public readonly struct SimVector2
 
     public static SimVector2 Forward => new(0, 1);
 
+    /// <summary>Returns a vector of unit length in the same direction, or zero for a zero vector.</summary>
     public SimVector2 Normalize()
     {
         float length = Length;
@@ -32,21 +34,25 @@ public readonly struct SimVector2
         return new SimVector2(X / length, Z / length);
     }
 
+    /// <summary>Returns the dot product with the other vector.</summary>
     public float Dot(SimVector2 other)
     {
         return (X * other.X) + (Z * other.Z);
     }
 
+    /// <summary>Returns the signed two-dimensional cross product with the other vector.</summary>
     public float Cross(SimVector2 other)
     {
         return (X * other.Z) - (Z * other.X);
     }
 
+    /// <summary>Returns the straight-line distance to the other vector.</summary>
     public float DistanceTo(SimVector2 other)
     {
         return Subtract(other).Length;
     }
 
+    /// <summary>Returns the unsigned angle between the vectors in degrees.</summary>
     public float AngleToDegrees(SimVector2 other)
     {
         SimVector2 from = Normalize();
@@ -60,6 +66,7 @@ public readonly struct SimVector2
         return (float)System.Math.Acos(dot) * SimMathConstants.RadiansToDegrees;
     }
 
+    /// <summary>Returns the signed angle from this vector to the other in degrees.</summary>
     public float SignedAngleToDegrees(SimVector2 other)
     {
         SimVector2 from = Normalize();
@@ -74,6 +81,7 @@ public readonly struct SimVector2
         return SimMathf.NormalizeAngleDegrees(angle);
     }
 
+    /// <summary>Returns the vector rotated through the specified angle.</summary>
     public SimVector2 RotateDegrees(float degrees)
     {
         float radians = degrees * SimMathConstants.DegreesToRadians;
@@ -84,36 +92,43 @@ public readonly struct SimVector2
             (X * sin) + (Z * cos));
     }
 
+    /// <summary>Returns the component-wise sum of the two vectors.</summary>
     public SimVector2 Add(SimVector2 other)
     {
         return new SimVector2(X + other.X, Z + other.Z);
     }
 
+    /// <summary>Returns the component-wise difference between the vectors.</summary>
     public SimVector2 Subtract(SimVector2 other)
     {
         return new SimVector2(X - other.X, Z - other.Z);
     }
 
+    /// <summary>Returns a vector with each component scaled by the factor.</summary>
     public SimVector2 Multiply(float scalar)
     {
         return new SimVector2(X * scalar, Z * scalar);
     }
 
+    /// <summary>Returns the component-wise sum of the two vectors.</summary>
     public static SimVector2 operator +(SimVector2 left, SimVector2 right)
     {
         return left.Add(right);
     }
 
+    /// <summary>Returns the component-wise difference between the vectors.</summary>
     public static SimVector2 operator -(SimVector2 left, SimVector2 right)
     {
         return left.Subtract(right);
     }
 
+    /// <summary>Returns a vector with each component scaled by the factor.</summary>
     public static SimVector2 operator *(SimVector2 vector, float scalar)
     {
         return vector.Multiply(scalar);
     }
 
+    /// <summary>Returns a vector with each component scaled by the factor.</summary>
     public static SimVector2 operator *(float scalar, SimVector2 vector)
     {
         return vector.Multiply(scalar);

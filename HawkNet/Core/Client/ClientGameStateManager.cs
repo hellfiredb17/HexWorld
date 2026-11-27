@@ -15,6 +15,7 @@ namespace HawkNet.Core.Client
 		private string? _activeStateId;
 		private bool _disposed;
 
+		/// <summary>Creates a state manager backed by the supplied client event dispatcher.</summary>
 		public ClientGameStateManager(IEventDispatcher eventDispatcher)
 		{
 			_eventDispatcher = eventDispatcher ?? throw new ArgumentNullException(nameof(eventDispatcher));
@@ -24,6 +25,7 @@ namespace HawkNet.Core.Client
 		public IClientGameState? ActiveState => _activeState;
 		public string? ActiveStateId => _activeStateId;
 
+		/// <summary>Registers the factory used to enter the named state.</summary>
 		public void RegisterState(string id, Func<IClientGameState> factory)
 		{
 			if(string.IsNullOrWhiteSpace(id))
@@ -39,6 +41,7 @@ namespace HawkNet.Core.Client
 			}
 		}
 
+		/// <summary>Attempts to activate the named client state with the supplied payload.</summary>
 		public bool TryEnterState(string stateId, byte[] payload)
 		{
 			if(string.IsNullOrWhiteSpace(stateId))
@@ -59,17 +62,20 @@ namespace HawkNet.Core.Client
 			return true;
 		}
 
+		/// <summary>Forwards the elapsed time to the currently active state.</summary>
 		public void Update(float deltaTime)
 		{
 			_activeState?.Update(deltaTime);
 		}
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Subscribes to client state transitions and marks the manager ready.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			_subscriptions.Add(_eventDispatcher.Subscribe<ClientConnectedEvent>(OnConnected));
@@ -79,21 +85,25 @@ namespace HawkNet.Core.Client
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Stops the service and releases its active resources.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			Dispose();
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Disposes the service when it is unregistered.</summary>
 		public void UnregisterServices()
 		{
 			Dispose();
 		}
 
+		/// <summary>Detaches the manager from client events and disposes the active state.</summary>
 		public void Dispose()
 		{
 			if(_disposed)

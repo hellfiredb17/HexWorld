@@ -7,6 +7,7 @@ internal sealed class LayerAttributeItemViewModel : ObservableObject
     private string _type;
     private string _value;
 
+    /// <summary>Creates an editable layer attribute with a normalized type and value.</summary>
     public LayerAttributeItemViewModel(string type, string value)
     {
         _type = LayerSelectionViewModel.NormalizeType(type);
@@ -27,5 +28,6 @@ internal sealed class LayerAttributeItemViewModel : ObservableObject
         set => SetProperty(ref _value, value ?? string.Empty);
     }
 
+    /// <summary>Captures the attribute's current type and value.</summary>
     public LayerAttributeDefinition ToDefinition() => new(Type, Value);
 }

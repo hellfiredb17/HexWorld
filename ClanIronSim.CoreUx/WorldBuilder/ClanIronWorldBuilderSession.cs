@@ -11,6 +11,7 @@ public sealed class ClanIronWorldBuilderSession : ObservableObject
     private MapTileDefinition? _activeTileDefinition;
     private MapSectionDefinition? _activeSectionDefinition;
 
+    /// <summary>Opens the requested world-builder page and retains the host's close callback.</summary>
     public ClanIronWorldBuilderSession(
         Action close,
         WorldBuilderStartPage startPage = WorldBuilderStartPage.MainMenu)
@@ -42,8 +43,10 @@ public sealed class ClanIronWorldBuilderSession : ObservableObject
         private set => SetProperty(ref _activeSectionDefinition, value);
     }
 
+    /// <summary>Switches the world builder to the tile editor.</summary>
     public void OpenTileEditor() => CurrentViewModel = CreateTileEditor();
 
+    /// <summary>Switches the world builder to the section editor.</summary>
     public void OpenSectionEditor() => CurrentViewModel = CreateSectionEditor();
 
     private WorldBuilderMainMenuViewModel CreateMainMenu()

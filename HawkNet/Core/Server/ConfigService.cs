@@ -4,6 +4,7 @@ namespace HawkNet.Core.Server
 	{
 		GameHostConfig Root { get; }
 
+		/// <summary>Returns the configuration section for the requested settings type.</summary>
 		TSettings Get<TSettings>()
 			where TSettings : class;
 	}
@@ -11,6 +12,7 @@ namespace HawkNet.Core.Server
 	public sealed class ConfigService : IConfigService
 	{
 		private readonly Dictionary<Type, object> _customSettings = new();
+		/// <summary>Makes the supplied root configuration available by settings type.</summary>
 		public ConfigService(GameHostConfig root)
 		{
 			Root = root ?? throw new ArgumentNullException(nameof(root));
@@ -18,6 +20,7 @@ namespace HawkNet.Core.Server
 
 		public GameHostConfig Root { get; }
 
+		/// <summary>Returns the configuration section for the requested settings type.</summary>
 		public TSettings Get<TSettings>()
 			where TSettings : class
 		{
@@ -43,6 +46,7 @@ namespace HawkNet.Core.Server
 			return (TSettings)settings;
 		}
 
+		/// <summary>Installs the supplied custom settings under their type.</summary>
 		public void Register<TSettings>(TSettings settings) where TSettings : class
 		{
 			_customSettings[typeof(TSettings)] = settings ?? throw new ArgumentNullException(nameof(settings));

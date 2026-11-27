@@ -6,18 +6,21 @@ namespace HawkNet.Tests
 	[Collection(ServicesCollection.Name)]
 	public class ServicesTests : IDisposable
 	{
+		/// <summary>Clears the service registry before each test.</summary>
 		public ServicesTests()
 		{
 			Services.ClearForTests();
 		}
 
+		/// <summary>Clears the service registry after each test.</summary>
 		public void Dispose()
 		{
 			Services.ClearForTests();
 		}
 
+		/// <summary>Verifies that a ready service can be retrieved from the registry.</summary>
 		[Fact]
-		public async Task GetAsync_ReturnsRegisteredReadyService()
+		public async Task GetAsyncReturnsRegisteredReadyService()
 		{
 			var service = new TestService();
 			Services.RegisterService(service);
@@ -31,16 +34,18 @@ namespace HawkNet.Tests
 			Assert.True(service.RegisterServicesCalled);
 		}
 
+		/// <summary>Verifies that duplicate service registration throws.</summary>
 		[Fact]
-		public void RegisterService_DuplicateRegistrationThrows()
+		public void RegisterServiceDuplicateRegistrationThrows()
 		{
 			Services.RegisterService(new TestService());
 
 			Assert.Throws<InvalidOperationException>(() => Services.RegisterService(new TestService()));
 		}
 
+		/// <summary>Verifies that service retrieval waits until initialization completes.</summary>
 		[Fact]
-		public async Task GetAsync_WaitsForInitializationToComplete()
+		public async Task GetAsyncWaitsForInitializationToComplete()
 		{
 			var service = new BlockingService();
 			Services.RegisterService(service);
@@ -58,8 +63,9 @@ namespace HawkNet.Tests
 			Assert.True(Services.IsReady<BlockingService>());
 		}
 
+		/// <summary>Verifies that concurrent callers await the same initialization.</summary>
 		[Fact]
-		public async Task GetAsync_MultipleCallersAwaitSameInitialization()
+		public async Task GetAsyncMultipleCallersAwaitSameInitialization()
 		{
 			var service = new BlockingService();
 			Services.RegisterService(service);
@@ -78,8 +84,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, service.InitializeCount);
 		}
 
+		/// <summary>Verifies that readiness becomes true only after initialization finishes.</summary>
 		[Fact]
-		public async Task IsReady_IsFalseBeforeReadyAndTrueAfterReady()
+		public async Task IsReadyIsFalseBeforeReadyAndTrueAfterReady()
 		{
 			var service = new BlockingService();
 			Services.RegisterService(service);
@@ -93,14 +100,16 @@ namespace HawkNet.Tests
 			Assert.True(Services.IsReady<BlockingService>());
 		}
 
+		/// <summary>Verifies that requesting an unregistered service throws.</summary>
 		[Fact]
-		public async Task GetAsync_UnregisteredServiceThrows()
+		public async Task GetAsyncUnregisteredServiceThrows()
 		{
 			await Assert.ThrowsAsync<InvalidOperationException>(() => Services.GetAsync<TestService>());
 		}
 
+		/// <summary>Verifies that requesting a service in the error state throws.</summary>
 		[Fact]
-		public async Task GetAsync_ErrorStateThrows()
+		public async Task GetAsyncErrorStateThrows()
 		{
 			var service = new ErrorStateService();
 			Services.RegisterService(service);
@@ -109,8 +118,9 @@ namespace HawkNet.Tests
 			Assert.False(Services.IsReady<ErrorStateService>());
 		}
 
+		/// <summary>Verifies that unregistration removes the service and invokes its cleanup hook.</summary>
 		[Fact]
-		public async Task UnregisterService_RemovesServiceAndCallsUnregisterHook()
+		public async Task UnregisterServiceRemovesServiceAndCallsUnregisterHook()
 		{
 			var service = new TestService();
 			Services.RegisterService(service);
@@ -122,8 +132,9 @@ namespace HawkNet.Tests
 			await Assert.ThrowsAsync<InvalidOperationException>(() => Services.GetAsync<TestService>());
 		}
 
+		/// <summary>Verifies that shutdown stops all registered services and clears the registry.</summary>
 		[Fact]
-		public async Task ShutdownAsync_ShutsDownAndClearsRegisteredServices()
+		public async Task ShutdownAsyncShutsDownAndClearsRegisteredServices()
 		{
 			var service = new TestService();
 			Services.RegisterService(service);
@@ -135,8 +146,9 @@ namespace HawkNet.Tests
 			await Assert.ThrowsAsync<InvalidOperationException>(() => Services.GetAsync<TestService>());
 		}
 
+		/// <summary>Verifies that clearing the test registry isolates static service state.</summary>
 		[Fact]
-		public async Task ClearForTests_PreventsStaticStateLeakage()
+		public async Task ClearForTestsPreventsStaticStateLeakage()
 		{
 			Services.RegisterService(new TestService());
 
@@ -154,6 +166,7 @@ namespace HawkNet.Tests
 			public bool UnregisterServicesCalled { get; private set; }
 			public bool ShutdownCalled { get; private set; }
 
+			/// <summary>Marks the service as initializing.</summary>
 			public virtual Task CreateAsync(CancellationToken token = default)
 			{
 				CreateCount++;
@@ -161,6 +174,7 @@ namespace HawkNet.Tests
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Initializes the service for use.</summary>
 			public virtual Task InitializeAsync(CancellationToken token = default)
 			{
 				InitializeCount++;
@@ -168,6 +182,7 @@ namespace HawkNet.Tests
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Stops the service and releases its active resources.</summary>
 			public virtual Task ShutdownAsync(CancellationToken token = default)
 			{
 				ShutdownCalled = true;
@@ -175,11 +190,13 @@ namespace HawkNet.Tests
 				return Task.CompletedTask;
 			}
 
+			/// <summary>Records the lifecycle callback for the service test.</summary>
 			public void RegisterServices()
 			{
 				RegisterServicesCalled = true;
 			}
 
+			/// <summary>Records the lifecycle callback for the service test.</summary>
 			public void UnregisterServices()
 			{
 				UnregisterServicesCalled = true;
@@ -191,6 +208,7 @@ namespace HawkNet.Tests
 			public TaskCompletionSource InitializeStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public TaskCompletionSource AllowInitialize { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+			/// <summary>Signals the start of initialization and waits for the test to release it.</summary>
 			public override async Task InitializeAsync(CancellationToken token = default)
 			{
 				InitializeCount++;
@@ -202,6 +220,7 @@ namespace HawkNet.Tests
 
 		private sealed class ErrorStateService : TestService
 		{
+			/// <summary>Places the test service in the error state.</summary>
 			public override Task InitializeAsync(CancellationToken token = default)
 			{
 				InitializeCount++;

@@ -9,8 +9,9 @@ namespace HawkNet.Tests
 {
 	public class ChatServiceTests
 	{
+		/// <summary>Verifies that incoming chat is recorded with the sending player's metadata.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_StoresChatEntryWithPlayerMetadata()
+		public async Task ChatMessageReceivedStoresChatEntryWithPlayerMetadata()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings());
@@ -24,8 +25,9 @@ namespace HawkNet.Tests
 			Assert.True(DateTime.UtcNow - entry.TimestampUtc < TimeSpan.FromSeconds(2));
 		}
 
+		/// <summary>Verifies that chat entries use the display name supplied by the identity service.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_UsesIdentityServiceDisplayName()
+		public async Task ChatMessageReceivedUsesIdentityServiceDisplayName()
 		{
 			var dispatcher = new EventDispatcher();
 			using var identityService = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -39,8 +41,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Duncan", entry.DisplayName);
 		}
 
+		/// <summary>Verifies that chat uses the latest name received from the player.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_UsesDisplayNameFromInboundUpdate()
+		public async Task ChatMessageReceivedUsesDisplayNameFromInboundUpdate()
 		{
 			var dispatcher = new EventDispatcher();
 			using var identityService = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());
@@ -54,8 +57,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Nova", entry.DisplayName);
 		}
 
+		/// <summary>Verifies that the history retains only the configured number of entries.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_CapsHistoryAtConfiguredLimit()
+		public async Task ChatMessageReceivedCapsHistoryAtConfiguredLimit()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings(maxHistoryMessages: 2));
@@ -70,8 +74,9 @@ namespace HawkNet.Tests
 			Assert.Equal("third", history[1].Message);
 		}
 
+		/// <summary>Verifies that an accepted chat message requests a broadcast.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_DispatchesBroadcastMessageEvent()
+		public async Task ChatMessageReceivedDispatchesBroadcastMessageEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings());
@@ -91,8 +96,9 @@ namespace HawkNet.Tests
 			Assert.Equal("broadcast me", entry.Message);
 		}
 
+		/// <summary>Verifies that an accepted message publishes a parsed chat entry.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_DispatchesParsedChatMessageLoggedEvent()
+		public async Task ChatMessageReceivedDispatchesParsedChatMessageLoggedEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings());
@@ -112,8 +118,9 @@ namespace HawkNet.Tests
 		}
 
 
+		/// <summary>Verifies that the chat service ignores empty messages.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_IgnoresEmptyMessages()
+		public async Task ChatMessageReceivedIgnoresEmptyMessages()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings());
@@ -130,8 +137,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0, broadcastCount);
 		}
 
+		/// <summary>Verifies that stored chat text respects the configured character limit.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_TrimsMessagesToConfiguredLimit()
+		public async Task ChatMessageReceivedTrimsMessagesToConfiguredLimit()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings(maxMessageLength: 4));
@@ -142,8 +150,9 @@ namespace HawkNet.Tests
 			Assert.Equal("abcd", entry.Message);
 		}
 
+		/// <summary>Verifies that oversized payloads are rejected before chat logging.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_RejectsPayloadOverConfiguredByteLimitBeforeLogging()
+		public async Task ChatMessageReceivedRejectsPayloadOverConfiguredByteLimitBeforeLogging()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings(maxMessageBytes: 4));
@@ -167,8 +176,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0, loggedCount);
 		}
 
+		/// <summary>Verifies that the chat service rejects messages above the configured rate.</summary>
 		[Fact]
-		public async Task ChatMessageReceived_RejectsMessagesOverConfiguredRateLimit()
+		public async Task ChatMessageReceivedRejectsMessagesOverConfiguredRateLimit()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(
@@ -198,8 +208,9 @@ namespace HawkNet.Tests
 			Assert.Equal(2, loggedCount);
 		}
 
+		/// <summary>Verifies that disconnecting clears the player's chat rate-limit state.</summary>
 		[Fact]
-		public async Task PlayerDisconnected_ClearsChatRateLimitState()
+		public async Task PlayerDisconnectedClearsChatRateLimitState()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(
@@ -217,8 +228,9 @@ namespace HawkNet.Tests
 			Assert.Equal("after reconnect window", history[1].Message);
 		}
 
+		/// <summary>Verifies that a history request addresses the current entries to the specified player.</summary>
 		[Fact]
-		public async Task SendHistoryToPlayerAsync_DispatchesCurrentHistoryToTargetPlayer()
+		public async Task SendHistoryToPlayerAsyncDispatchesCurrentHistoryToTargetPlayer()
 		{
 			var dispatcher = new EventDispatcher();
 			using var chatService = new ChatService(dispatcher, CreateSettings());
@@ -241,8 +253,9 @@ namespace HawkNet.Tests
 			Assert.Equal("old message", entry.Message);
 		}
 
+		/// <summary>Verifies that a name change updates existing entries and broadcasts the replacement history.</summary>
 		[Fact]
-		public async Task PlayerDisplayNameChanged_RewritesHistoryAndBroadcastsReplacementHistory()
+		public async Task PlayerDisplayNameChangedRewritesHistoryAndBroadcastsReplacementHistory()
 		{
 			var dispatcher = new EventDispatcher();
 			using var identityService = new PlayerIdentityService(dispatcher, new PlayerIdentitySettings());

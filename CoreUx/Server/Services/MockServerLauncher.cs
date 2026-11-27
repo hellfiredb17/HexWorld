@@ -8,12 +8,14 @@ public sealed class MockServerLauncher : IServerLauncher
 
     public int StopRequestCount { get; private set; }
 
+    /// <summary>Records the supplied configuration as the active mock server.</summary>
     public Task StartAsync(GameHostConfig config, CancellationToken token = default)
     {
         LastStartedConfig = config;
         return Task.CompletedTask;
     }
 
+    /// <summary>Records a stop request and clears the active mock configuration.</summary>
     public Task StopAsync(CancellationToken token = default)
     {
         StopRequestCount++;

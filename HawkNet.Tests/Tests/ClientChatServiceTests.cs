@@ -12,8 +12,9 @@ namespace HawkNet.Tests
 {
 	public class ClientChatServiceTests
 	{
+		/// <summary>Verifies that sending chat transmits a chat packet.</summary>
 		[Fact]
-		public async Task SendMessageAsync_SendsChatPacket()
+		public async Task SendMessageAsyncSendsChatPacket()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -36,8 +37,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that a name change sends a display-name update packet.</summary>
 		[Fact]
-		public async Task DisplayNameChangedEvent_SendsDisplayNameUpdatePacket()
+		public async Task DisplayNameChangedEventSendsDisplayNameUpdatePacket()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -60,8 +62,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that a single chat entry extends history and publishes a message event.</summary>
 		[Fact]
-		public async Task ChatPacket_WithSingleEntry_AddsHistoryAndDispatchesMessageEvent()
+		public async Task ChatPacketWithSingleEntryAddsHistoryAndDispatchesMessageEvent()
 		{
 			var client = CreateUnconnectedClient();
 			var dispatcher = new EventDispatcher();
@@ -83,8 +86,9 @@ namespace HawkNet.Tests
 			Assert.Equal(entry, Assert.Single(chatService.GetHistory()));
 		}
 
+		/// <summary>Verifies that a history packet replaces local history and publishes a history event.</summary>
 		[Fact]
-		public async Task ChatPacket_WithHistory_ReplacesHistoryAndDispatchesHistoryEvent()
+		public async Task ChatPacketWithHistoryReplacesHistoryAndDispatchesHistoryEvent()
 		{
 			var client = CreateUnconnectedClient();
 			var dispatcher = new EventDispatcher();
@@ -110,8 +114,9 @@ namespace HawkNet.Tests
 			Assert.Equal(history, chatService.GetHistory());
 		}
 
+		/// <summary>Verifies that a new entry appends to previously received history.</summary>
 		[Fact]
-		public async Task ChatPacket_WithNewEntry_AppendsAfterHistory()
+		public async Task ChatPacketWithNewEntryAppendsAfterHistory()
 		{
 			var client = CreateUnconnectedClient();
 			var dispatcher = new EventDispatcher();
@@ -132,8 +137,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new[] { history[0], nextEntry }, chatService.GetHistory());
 		}
 
+		/// <summary>Verifies that the client chat service ignores unrelated packet types.</summary>
 		[Fact]
-		public async Task NonChatPacket_IsIgnored()
+		public async Task NonChatPacketIsIgnored()
 		{
 			var client = CreateUnconnectedClient();
 			var dispatcher = new EventDispatcher();
@@ -153,8 +159,9 @@ namespace HawkNet.Tests
 			Assert.Equal(0, messageEvents);
 		}
 
+		/// <summary>Verifies that the client chat service ignores invalid chat payloads.</summary>
 		[Fact]
-		public async Task InvalidChatPayload_IsIgnored()
+		public async Task InvalidChatPayloadIsIgnored()
 		{
 			var client = CreateUnconnectedClient();
 			var dispatcher = new EventDispatcher();

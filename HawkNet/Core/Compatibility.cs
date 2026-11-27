@@ -13,6 +13,7 @@ namespace HawkNet.Core
 {
 	internal static class TaskCompatibility
 	{
+		/// <summary>Waits for the task to finish or for cancellation of the wait.</summary>
 		public static async Task WaitAsync(Task task, CancellationToken token)
 		{
 #if NET8_0_OR_GREATER
@@ -41,6 +42,7 @@ namespace HawkNet.Core
 
 	internal static class Guard
 	{
+		/// <summary>Throws an argument exception if the supplied value is null.</summary>
 		public static void NotNull<T>(T value, string? parameterName = null)
 			where T : class
 		{
@@ -50,6 +52,7 @@ namespace HawkNet.Core
 			}
 		}
 
+		/// <summary>Throws an object-disposed exception if the instance has been disposed.</summary>
 		public static void NotDisposed(bool disposed, object instance)
 		{
 			if(disposed)
@@ -61,6 +64,7 @@ namespace HawkNet.Core
 
 	internal static class TimeCompatibility
 	{
+		/// <summary>Returns the time elapsed since the supplied timestamp.</summary>
 		public static TimeSpan GetElapsedTime(long startingTimestamp)
 		{
 #if NET8_0_OR_GREATER
@@ -75,6 +79,7 @@ namespace HawkNet.Core
 
 	internal static class RandomCompatibility
 	{
+		/// <summary>Returns the requested number of cryptographically random bytes.</summary>
 		public static byte[] GetBytes(int count)
 		{
 #if NET8_0_OR_GREATER

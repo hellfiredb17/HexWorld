@@ -53,11 +53,13 @@ public class NavigatorEntity : InteractableEntity
         set => _movementRuntimeBehavior = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <summary>Replaces the navigator's route with the supplied sequence of waypoints.</summary>
     public void SetPath(IEnumerable<MapLocation> waypoints)
     {
         SetPath(waypoints, NullSimEventDispatcher.Instance);
     }
 
+    /// <summary>Replaces the navigator's route with the supplied sequence of waypoints.</summary>
     public void SetPath(IEnumerable<MapLocation> waypoints, ISimEventDispatcher events)
     {
         if (waypoints is null)
@@ -94,6 +96,7 @@ public class NavigatorEntity : InteractableEntity
         }
     }
 
+    /// <summary>Removes all waypoints and resets linear and angular velocity.</summary>
     public void ClearPath()
     {
         PathState = new NavigatorPathState();
@@ -101,11 +104,13 @@ public class NavigatorEntity : InteractableEntity
         RotationVelocity = 0;
     }
 
+    /// <summary>Stops the navigator and marks the current movement as canceled.</summary>
     public void CancelMovement()
     {
         CancelMovement(NullSimEventDispatcher.Instance);
     }
 
+    /// <summary>Stops the navigator and marks the current movement as canceled.</summary>
     public void CancelMovement(ISimEventDispatcher events)
     {
         Velocity = SimVector2.Zero;
@@ -114,11 +119,13 @@ public class NavigatorEntity : InteractableEntity
         DispatchMoveEvent(events, MoveStatus.Canceled);
     }
 
+    /// <summary>Advances movement along the active path by the elapsed simulation time.</summary>
     public override void Update(float deltaTime)
     {
         Update(deltaTime, NullSimEventDispatcher.Instance);
     }
 
+    /// <summary>Advances movement along the active path by the elapsed simulation time.</summary>
     public override void Update(float deltaTime, ISimEventDispatcher events)
     {
         if (deltaTime <= 0 || PathState.Status != NavigatorMovementStatus.Moving)

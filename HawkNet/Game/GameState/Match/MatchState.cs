@@ -12,8 +12,8 @@ namespace HawkNet.Game.GameState.Match
 		private readonly IPayloadCodec _payloadCodec;
 		private readonly ILogger _logger;
 		private readonly MatchPhaseSettings[] _phases;
-		private const string MatchTimerId = "match";
-		private const string MatchPhaseTimerId = "match_phase";
+		private const string _matchTimerId = "match";
+		private const string _matchPhaseTimerId = "match_phase";
 		private int _phaseIndex = -1;
 		private MatchPhaseSettings? _activePhase;
 		private DateTime _phaseStartedAtUtc;
@@ -23,6 +23,7 @@ namespace HawkNet.Game.GameState.Match
 		private bool _isMatchPhaseActive;
 		private bool _phaseAdvanceQueued;
 
+		/// <summary>Creates the state that drives the supplied match through its configured phases.</summary>
 		public MatchState(
 			IEventDispatcher eventDispatcher,
 			IGameMatch match,
@@ -54,6 +55,7 @@ namespace HawkNet.Game.GameState.Match
 		public bool IsActive => _isActive;
 		public bool IsComplete => _isComplete;
 
+		/// <summary>Signals completion of the active match phase with the supplied payload.</summary>
 		public Task CompleteCurrentPhaseAsync(byte[]? payload = null, CancellationToken token = default)
 		{
 			if(!_isActive || _isComplete || _activePhase is null || _phaseAdvanceQueued)
@@ -76,6 +78,7 @@ namespace HawkNet.Game.GameState.Match
 			}, token);
 		}
 
+		/// <summary>Activates the state with the supplied entry payload.</summary>
 		public override void Enter(byte[] transitionPayload)
 		{
 			_isActive = true;
@@ -83,7 +86,7 @@ namespace HawkNet.Game.GameState.Match
 			_phaseIndex = -1;
 			if(_context.Services.TryGet<UpdateLoop>(out var updateLoop))
 			{
-				updateLoop.StartTrackTime(MatchTimerId);
+				updateLoop.StartTrackTime(_matchTimerId);
 			}
 
 			var initialPayload = CreateInitialPayload(transitionPayload);
@@ -98,6 +101,7 @@ namespace HawkNet.Game.GameState.Match
 			_logger.Log($"Entered match variant '{VariantId}'.", nameof(MatchState));
 		}
 
+		/// <summary>Advances the active state by the elapsed time for this tick.</summary>
 		public override void Update(float deltaTime)
 		{
 			if(!_isActive || _isComplete)
@@ -117,13 +121,14 @@ namespace HawkNet.Game.GameState.Match
 			}
 		}
 
+		/// <summary>Leaves the current state and releases its active state data.</summary>
 		public override void Exit()
 		{
 			_isActive = false;
 			if(_context.Services.TryGet<UpdateLoop>(out var updateLoop))
 			{
-				updateLoop.RemoveTrackTime(MatchTimerId);
-				updateLoop.RemoveTrackTime(MatchPhaseTimerId);
+				updateLoop.RemoveTrackTime(_matchTimerId);
+				updateLoop.RemoveTrackTime(_matchPhaseTimerId);
 			}
 
 			ExecuteOperationAsync(async token =>
@@ -135,6 +140,7 @@ namespace HawkNet.Game.GameState.Match
 			_logger.Log("Exited.", nameof(MatchState));
 		}
 
+		/// <summary>Builds the state entry payload for the specified player.</summary>
 		public byte[] CreatePayloadForPlayer(int playerId, IPayloadCodec codec)
 		{
 			HawkNet.Core.Guard.NotNull(codec);
@@ -222,7 +228,7 @@ namespace HawkNet.Game.GameState.Match
 			_activePhase = phase;
 			if(_context.Services.TryGet<UpdateLoop>(out var updateLoop))
 			{
-				updateLoop.StartTrackTime(MatchPhaseTimerId);
+				updateLoop.StartTrackTime(_matchPhaseTimerId);
 			}
 
 			_phaseStartedAtUtc = DateTime.UtcNow;
@@ -250,7 +256,10 @@ namespace HawkNet.Game.GameState.Match
 			}
 
 			if (_context.ChatService is not null)
+			{
 				await _context.ChatService.SendSystemMessageAsync($"Phase changed to {phase.PhaseId}.", "Admin", token);
+			}
+
 			await EventDispatcher.DispatchAsync(new MatchPhaseChangedEvent(phase.PhaseId, phase, CreatePayload()), token);
 			await BroadcastPhaseChangeAsync(token);
 		}
@@ -305,7 +314,10 @@ namespace HawkNet.Game.GameState.Match
 			}
 
 			if (_context.ChatService is not null)
+			{
 				await _context.ChatService.SendSystemMessageAsync($"{gameEvent.Player.DisplayName} joined the match.", "Admin", token);
+			}
+
 			await BroadcastPhaseChangeAsync(token);
 		}
 
@@ -320,7 +332,10 @@ namespace HawkNet.Game.GameState.Match
 				? $"{gameEvent.Player.DisplayName} left the match."
 				: $"{gameEvent.Player.DisplayName} lost connection.";
 			if (_context.ChatService is not null)
+			{
 				await _context.ChatService.SendSystemMessageAsync(message, "Admin", token);
+			}
+
 			await BroadcastPhaseChangeAsync(token);
 		}
 

@@ -12,11 +12,16 @@ namespace HawkNet.Core.Server
 		ChatService? ChatService { get; }
 		IPlayerIdentityService? PlayerIdentityService { get; }
 		IPayloadCodec PayloadCodec { get; }
+		/// <summary>Returns the registered service of the requested type or throws if it is missing.</summary>
 		T GetRequired<T>() where T : class => Services.Get<T>();
+		/// <summary>Returns true and supplies the registered service if its type is available.</summary>
 		bool TryGet<T>(out T service) where T : class => Services.TryGet(out service);
 
+		/// <summary>Lists the player IDs currently connected to the server.</summary>
 		IEnumerable<int> GetConnectedPlayerIds();
+		/// <summary>Requests a transition to the named game state with the supplied payload.</summary>
 		Task RequestTransitionAsync(string toStateId, byte[] payload, CancellationToken token = default);
+		/// <summary>Signals completion of the active match phase with the supplied payload.</summary>
 		Task CompleteCurrentPhaseAsync(byte[]? payload = null, CancellationToken token = default);
 	}
 
@@ -24,14 +29,23 @@ namespace HawkNet.Core.Server
 	{
 		IReadOnlyCollection<MatchPlayer> Players { get; }
 
+		/// <summary>Initializes the match from its runtime context and entry payload.</summary>
 		Task InitializeAsync(IGameMatchContext context, MatchPayload payload, CancellationToken token = default);
+		/// <summary>Attaches the match's handlers to runtime events.</summary>
 		Task SubscribeAsync(CancellationToken token = default);
+		/// <summary>Removes the match's event subscriptions.</summary>
 		Task UnsubscribeAsync(CancellationToken token = default);
+		/// <summary>Runs the match's preparation hook before play begins.</summary>
 		Task PreMatchAsync(CancellationToken token = default);
+		/// <summary>Runs the match-start hook.</summary>
 		Task BeginMatchAsync(CancellationToken token = default);
+		/// <summary>Runs the match-end hook.</summary>
 		Task EndMatchAsync(CancellationToken token = default);
+		/// <summary>Runs the post-match hook after play ends.</summary>
 		Task PostMatchAsync(CancellationToken token = default);
+		/// <summary>Handles entry into the specified match phase.</summary>
 		Task EnterPhaseAsync(MatchPhaseSettings phase, CancellationToken token = default);
+		/// <summary>Advances the match by the elapsed time for this tick.</summary>
 		Task UpdateAsync(float deltaTime, CancellationToken token = default);
 	}
 
@@ -39,6 +53,7 @@ namespace HawkNet.Core.Server
 	{
 		private readonly Dictionary<string, Func<IGameMatchContext, IGameMatch>> _factories = new(StringComparer.OrdinalIgnoreCase);
 
+		/// <summary>Registers the factory for the named match variant.</summary>
 		public void Register(string id, Func<IGameMatchContext, IGameMatch> factory)
 		{
 			if(string.IsNullOrWhiteSpace(id))
@@ -54,6 +69,7 @@ namespace HawkNet.Core.Server
 			}
 		}
 
+		/// <summary>Creates the named match variant with the supplied context.</summary>
 		public IGameMatch Create(string id, IGameMatchContext context)
 		{
 			if(string.IsNullOrWhiteSpace(id))
@@ -82,6 +98,7 @@ namespace HawkNet.Core.Server
 			.OrderBy(player => player.PlayerId)
 			.ToArray();
 
+		/// <summary>Initializes the match from its runtime context and entry payload.</summary>
 		public virtual Task InitializeAsync(IGameMatchContext context, MatchPayload payload, CancellationToken token = default)
 		{
 			Context = context ?? throw new ArgumentNullException(nameof(context));
@@ -102,6 +119,7 @@ namespace HawkNet.Core.Server
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Attaches the match's handlers to runtime events.</summary>
 		public virtual Task SubscribeAsync(CancellationToken token = default)
 		{
 			_subscriptions.Add(Context.Events.Subscribe<PlayerConnectedEvent>(OnPlayerConnected));
@@ -114,6 +132,7 @@ namespace HawkNet.Core.Server
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Removes the match's event subscriptions.</summary>
 		public virtual Task UnsubscribeAsync(CancellationToken token = default)
 		{
 			foreach(var subscription in _subscriptions.ToArray())
@@ -125,31 +144,37 @@ namespace HawkNet.Core.Server
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Runs the match's preparation hook before play begins.</summary>
 		public virtual Task PreMatchAsync(CancellationToken token = default)
 		{
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Runs the match-start hook.</summary>
 		public virtual Task BeginMatchAsync(CancellationToken token = default)
 		{
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Runs the match-end hook.</summary>
 		public virtual Task EndMatchAsync(CancellationToken token = default)
 		{
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Runs the post-match hook after play ends.</summary>
 		public virtual Task PostMatchAsync(CancellationToken token = default)
 		{
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Handles entry into the specified match phase.</summary>
 		public virtual Task EnterPhaseAsync(MatchPhaseSettings phase, CancellationToken token = default)
 		{
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Advances the match by the elapsed time for this tick.</summary>
 		public virtual Task UpdateAsync(float deltaTime, CancellationToken token = default)
 		{
 			return Task.CompletedTask;
@@ -282,6 +307,7 @@ namespace HawkNet.Core.Server
 		private string GetDisplayName(int playerId) =>
 			Context.PlayerIdentityService?.GetDisplayName(playerId) ?? $"Player {playerId}";
 
+		/// <summary>Removes the event subscriptions held by this state.</summary>
 		public virtual void Dispose()
 		{
 			if(_disposed)
@@ -306,6 +332,7 @@ namespace HawkNet.Core.Server
 		private readonly Func<string, byte[], CancellationToken, Task> _requestTransition;
 		private Func<byte[]?, CancellationToken, Task> _completeCurrentPhase;
 
+		/// <summary>Makes the host services, player roster, and transition requests available to the match.</summary>
 		public GameMatchContext(
 			IEventDispatcher events,
 			ILogger logger,
@@ -336,19 +363,24 @@ namespace HawkNet.Core.Server
 		public ChatService? ChatService { get; }
 		public IPlayerIdentityService? PlayerIdentityService { get; }
 		public IPayloadCodec PayloadCodec { get; }
+		/// <summary>Returns the registered service of the requested type or throws if it is missing.</summary>
 		public T GetRequired<T>() where T : class => Services.Get<T>();
+		/// <summary>Returns true and supplies the registered service if its type is available.</summary>
 		public bool TryGet<T>(out T service) where T : class => Services.TryGet(out service);
 
+		/// <summary>Lists the player IDs currently connected to the server.</summary>
 		public IEnumerable<int> GetConnectedPlayerIds()
 		{
 			return _getConnectedPlayerIds();
 		}
 
+		/// <summary>Requests a transition to the named game state with the supplied payload.</summary>
 		public Task RequestTransitionAsync(string toStateId, byte[] payload, CancellationToken token = default)
 		{
 			return _requestTransition(toStateId, payload, token);
 		}
 
+		/// <summary>Signals completion of the active match phase with the supplied payload.</summary>
 		public Task CompleteCurrentPhaseAsync(byte[]? payload = null, CancellationToken token = default)
 		{
 			return _completeCurrentPhase(payload, token);

@@ -6,8 +6,9 @@ namespace HawkNet.Tests
 {
     public class ClanIronSimProjectTests
     {
+        /// <summary>Verifies that the simulation can be constructed independently of HawkNet types.</summary>
         [Fact]
-        public void Simulation_CanBeConstructedWithoutHawkNetTypes()
+        public void SimulationCanBeConstructedWithoutHawkNetTypes()
         {
             var simulation = new ClanIronSimulation(new ClanIronSimulationOptions
             {
@@ -17,8 +18,9 @@ namespace HawkNet.Tests
             Assert.Equal(42, simulation.Options.Seed);
         }
 
+        /// <summary>Verifies that the simulation project has no project references.</summary>
         [Fact]
-        public void Project_HasNoProjectReferences()
+        public void ProjectHasNoProjectReferences()
         {
             string projectPath = FindClanIronSimProject();
             XDocument document = XDocument.Load(projectPath);

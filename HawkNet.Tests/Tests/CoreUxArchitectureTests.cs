@@ -5,8 +5,9 @@ namespace HawkNet.Tests;
 
 public sealed class CoreUxArchitectureTests
 {
+    /// <summary>Verifies that the compiled CoreUx assembly has no ClanIron assembly reference.</summary>
     [Fact]
-    public void CompiledCoreUx_HasNoClanIronAssemblyReference()
+    public void CompiledCoreUxHasNoClanIronAssemblyReference()
     {
         string[] references = typeof(ICoreUxTool).Assembly
             .GetReferencedAssemblies()
@@ -18,8 +19,9 @@ public sealed class CoreUxArchitectureTests
         Assert.DoesNotContain("ClanIronSim.CoreUx", references);
     }
 
+    /// <summary>Verifies that the reusable CoreUx source tree contains no ClanIronSim references.</summary>
     [Fact]
-    public void CoreUxProjectTree_HasNoClanIronReferences()
+    public void CoreUxProjectTreeHasNoClanIronReferences()
     {
         string coreUxDirectory = FindCoreUxDirectory();
         string[] extensions = [".cs", ".csproj", ".axaml", ".json", ".md"];

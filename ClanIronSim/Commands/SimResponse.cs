@@ -10,6 +10,7 @@ public sealed class SimResponse
 
     public SimFailureResponsePayload? Failure { get; set; }
 
+    /// <summary>Creates an empty simulation response.</summary>
     public static SimResponse Empty()
     {
         return new SimResponse
@@ -19,6 +20,7 @@ public sealed class SimResponse
         };
     }
 
+    /// <summary>Creates a failure response carrying the supplied reason.</summary>
     public static SimResponse Failed(string reason)
     {
         return new SimResponse

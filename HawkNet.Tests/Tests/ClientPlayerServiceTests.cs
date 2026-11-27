@@ -6,8 +6,9 @@ namespace HawkNet.Tests
 {
 	public class ClientPlayerServiceTests
 	{
+		/// <summary>Verifies that connecting initializes the current player's identity.</summary>
 		[Fact]
-		public async Task ConnectedEvent_InitializesCurrentPlayer()
+		public async Task ConnectedEventInitializesCurrentPlayer()
 		{
 			var dispatcher = new EventDispatcher();
 			using var playerService = new ClientPlayerService(dispatcher);
@@ -17,8 +18,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new ClientPlayerData(7, "Player 7"), playerService.CurrentPlayer);
 		}
 
+		/// <summary>Verifies that reconnecting the same player preserves the display name.</summary>
 		[Fact]
-		public async Task ReconnectedEvent_PreservesExistingDisplayNameForSamePlayer()
+		public async Task ReconnectedEventPreservesExistingDisplayNameForSamePlayer()
 		{
 			var dispatcher = new EventDispatcher();
 			using var playerService = new ClientPlayerService(dispatcher);
@@ -30,8 +32,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new ClientPlayerData(7, "Nova"), playerService.CurrentPlayer);
 		}
 
+		/// <summary>Verifies that a different player ID on reconnect replaces the local identity.</summary>
 		[Fact]
-		public async Task ReconnectedEvent_ReplacesCurrentPlayerWhenPlayerIdChanges()
+		public async Task ReconnectedEventReplacesCurrentPlayerWhenPlayerIdChanges()
 		{
 			var dispatcher = new EventDispatcher();
 			using var playerService = new ClientPlayerService(dispatcher);
@@ -42,8 +45,9 @@ namespace HawkNet.Tests
 			Assert.Equal(new ClientPlayerData(8, "Player 8"), playerService.CurrentPlayer);
 		}
 
+		/// <summary>Verifies that changing the display name updates the player and raises an event.</summary>
 		[Fact]
-		public async Task ChangeDisplayNameAsync_UpdatesCurrentPlayerAndDispatchesEvent()
+		public async Task ChangeDisplayNameAsyncUpdatesCurrentPlayerAndDispatchesEvent()
 		{
 			var dispatcher = new EventDispatcher();
 			using var playerService = new ClientPlayerService(dispatcher);
@@ -63,8 +67,9 @@ namespace HawkNet.Tests
 			Assert.Equal("Nova", changedEvent.Value.DisplayName);
 		}
 
+		/// <summary>Verifies that a whitespace-only display name is rejected.</summary>
 		[Fact]
-		public async Task ChangeDisplayNameAsync_RejectsWhitespaceName()
+		public async Task ChangeDisplayNameAsyncRejectsWhitespaceName()
 		{
 			var dispatcher = new EventDispatcher();
 			using var playerService = new ClientPlayerService(dispatcher);
@@ -73,8 +78,9 @@ namespace HawkNet.Tests
 			await Assert.ThrowsAsync<ArgumentException>(() => playerService.ChangeDisplayNameAsync("   "));
 		}
 
+		/// <summary>Verifies that a name change before player initialization throws.</summary>
 		[Fact]
-		public async Task ChangeDisplayNameAsync_BeforePlayerKnown_Throws()
+		public async Task ChangeDisplayNameAsyncBeforePlayerKnownThrows()
 		{
 			var dispatcher = new EventDispatcher();
 			using var playerService = new ClientPlayerService(dispatcher);

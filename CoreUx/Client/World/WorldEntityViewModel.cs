@@ -4,7 +4,7 @@ namespace HawkNet.CoreUx.Client.World;
 
 public sealed class WorldEntityViewModel : ObservableObject
 {
-    private const float DistanceEpsilon = 0.0001f;
+    private const float _distanceEpsilon = 0.0001f;
     private float _worldX;
     private float _worldZ;
     private float _renderWorldX;
@@ -38,11 +38,13 @@ public sealed class WorldEntityViewModel : ObservableObject
     private bool _isLocalPlayer;
     private WorldCorrectionMode _lastCorrectionMode;
 
+    /// <summary>Creates a displayed entity from its snapshot and local player identity.</summary>
     public WorldEntityViewModel(WorldEntitySnapshot snapshot, int? localPlayerId)
         : this(snapshot, localPlayerId, WorldViewerConfig.CreateDefault())
     {
     }
 
+    /// <summary>Creates a displayed entity from its snapshot and local player identity.</summary>
     public WorldEntityViewModel(WorldEntitySnapshot snapshot, int? localPlayerId, WorldViewerConfig config)
     {
         Id = snapshot.Id;
@@ -206,11 +208,13 @@ public sealed class WorldEntityViewModel : ObservableObject
         private set => SetProperty(ref _lastCorrectionMode, value);
     }
 
+    /// <summary>Updates the displayed entity from its authoritative snapshot.</summary>
     public void Apply(WorldEntitySnapshot snapshot, int? localPlayerId)
     {
         Apply(snapshot, localPlayerId, WorldViewerConfig.CreateDefault());
     }
 
+    /// <summary>Updates the displayed entity from its authoritative snapshot.</summary>
     public void Apply(WorldEntitySnapshot snapshot, int? localPlayerId, WorldViewerConfig config)
     {
         WorldX = snapshot.WorldX;
@@ -237,6 +241,7 @@ public sealed class WorldEntityViewModel : ObservableObject
         ReconcileRenderPosition(config ?? WorldViewerConfig.CreateDefault());
     }
 
+    /// <summary>Advances the displayed position and movement correction for this frame.</summary>
     public void Update(float deltaTime)
     {
         if (deltaTime <= 0f)
@@ -257,6 +262,7 @@ public sealed class WorldEntityViewModel : ObservableObject
         MoveAlongPath(deltaTime);
     }
 
+    /// <summary>Tests whether the movement status indicates that movement has ended.</summary>
     public static bool IsTerminalMovementStatus(string status)
     {
         return string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase)
@@ -358,7 +364,7 @@ public sealed class WorldEntityViewModel : ObservableObject
         {
             WorldPoint target = PathWorldPositions[targetIndex];
             float distance = Distance(RenderWorldX, RenderWorldZ, target.X, target.Z);
-            if (distance <= DistanceEpsilon)
+            if (distance <= _distanceEpsilon)
             {
                 targetIndex++;
                 continue;

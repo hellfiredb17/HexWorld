@@ -4,6 +4,7 @@ namespace HawkNet.CoreUx.Client.ViewModels;
 
 public sealed class FoundServerViewModel
 {
+    /// <summary>Creates a server list entry from the discovered endpoint.</summary>
     public FoundServerViewModel(FoundServer server)
     {
         Host = server.Host;

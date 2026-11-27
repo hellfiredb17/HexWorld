@@ -8,12 +8,14 @@ public sealed partial class TextureSelectorWindow : Window
     private string? _closedTexturePath;
     private TextureSelectionDocument? _closedDocument;
 
+    /// <summary>Initializes the controls for the texture selector window.</summary>
     public TextureSelectorWindow()
     {
         InitializeComponent();
         Closed += OnClosed;
     }
 
+    /// <summary>Opens the texture selector window with the supplied editing context.</summary>
     public TextureSelectorWindow(TextureSelectorContext context) : this()
     {
         Initialize(context);
@@ -29,6 +31,7 @@ public sealed partial class TextureSelectorWindow : Window
 
     public event EventHandler<TextureSelectionSavedEventArgs>? SelectionSaved;
 
+    /// <summary>Binds the view to the supplied editing context.</summary>
     public void Initialize(TextureSelectorContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

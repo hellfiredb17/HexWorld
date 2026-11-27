@@ -19,6 +19,7 @@ public sealed class MapSectionEditorViewModel : ObservableObject
     private double _zoom = 1;
     private string _status = "Mouse wheel: Zoom  •  Middle drag: Pan  •  Click: Paint";
 
+    /// <summary>Prepares the section editor with its initial tile palette and editing commands.</summary>
     public MapSectionEditorViewModel()
     {
         Tiles = new ObservableCollection<TilePaletteItem>
@@ -43,18 +44,18 @@ public sealed class MapSectionEditorViewModel : ObservableObject
     public HexOrientation Orientation { get => _orientation; private set { if (SetProperty(ref _orientation, value)) { OnPropertyChanged(nameof(IsPointy)); OnPropertyChanged(nameof(IsFlat)); ResetGrid(); RequestFit(); } } }
     public int Columns { get => _columns; set { if (SetProperty(ref _columns, Math.Clamp(value, 1, 64))) { ResetGrid(); RequestFit(); } } }
     public int Rows { get => _rows; set { if (SetProperty(ref _rows, Math.Clamp(value, 1, 64))) { ResetGrid(); RequestFit(); } } }
-    public string Tool { get => _tool; set { if (SetProperty(ref _tool, value)) OnPropertyChanged(nameof(CanvasCursorHint)); } }
+    public string Tool { get => _tool; set { if (SetProperty(ref _tool, value)) { OnPropertyChanged(nameof(CanvasCursorHint)); } } }
     public string CanvasCursorHint => Tool switch { "Pan" => "Drag to pan", "Erase" => "Click a tile to erase", "Select" => "Click a tile to edit instance", _ => "Click or drag to paint" };
     public TilePaletteItem SelectedBrush { get => _selectedBrush; set => SetProperty(ref _selectedBrush, value); }
-    public SectionCellViewModel? SelectedCell { get => _selectedCell; set { if (SetProperty(ref _selectedCell, value)) OnPropertyChanged(nameof(HasSelectedCell)); } }
+    public SectionCellViewModel? SelectedCell { get => _selectedCell; set { if (SetProperty(ref _selectedCell, value)) { OnPropertyChanged(nameof(HasSelectedCell)); } } }
     public bool HasSelectedCell => SelectedCell is not null;
-    public double Zoom { get => _zoom; set { if (SetProperty(ref _zoom, Math.Clamp(value, .5, 2.5))) OnPropertyChanged(nameof(ZoomLabel)); } }
+    public double Zoom { get => _zoom; set { if (SetProperty(ref _zoom, Math.Clamp(value, .5, 2.5))) { OnPropertyChanged(nameof(ZoomLabel)); } } }
     public string ZoomLabel => $"{Zoom:P0}";
     public string Status { get => _status; set => SetProperty(ref _status, value); }
-    public bool IsSquare { get => Shape == MapTileShape.Rectangle; set { if (value) Shape = MapTileShape.Rectangle; } }
-    public bool IsHex { get => Shape == MapTileShape.Hex; set { if (value) Shape = MapTileShape.Hex; } }
-    public bool IsPointy { get => Orientation == HexOrientation.PointyTop; set { if (value) Orientation = HexOrientation.PointyTop; } }
-    public bool IsFlat { get => Orientation == HexOrientation.FlatTop; set { if (value) Orientation = HexOrientation.FlatTop; } }
+    public bool IsSquare { get => Shape == MapTileShape.Rectangle; set { if (value) { Shape = MapTileShape.Rectangle; } } }
+    public bool IsHex { get => Shape == MapTileShape.Hex; set { if (value) { Shape = MapTileShape.Hex; } } }
+    public bool IsPointy { get => Orientation == HexOrientation.PointyTop; set { if (value) { Orientation = HexOrientation.PointyTop; } } }
+    public bool IsFlat { get => Orientation == HexOrientation.FlatTop; set { if (value) { Orientation = HexOrientation.FlatTop; } } }
     public ObservableCollection<TilePaletteItem> Tiles { get; }
     public ObservableCollection<SectionCellViewModel> Cells { get; } = new();
     public RelayCommand<TilePaletteItem> SelectBrushCommand { get; }
@@ -69,22 +70,32 @@ public sealed class MapSectionEditorViewModel : ObservableObject
     public event Action<MapSectionDefinition>? SectionApplied;
     public event Action? FitRequested;
 
+    /// <summary>Applies the active editing tool at the given grid cell.</summary>
     public void Interact(int x, int z)
     {
         SectionCellViewModel? cell = Cells.FirstOrDefault(candidate => candidate.X == x && candidate.Z == z);
-        if (Tool == "Erase") { if (cell is not null) Cells.Remove(cell); SelectedCell = null; }
-        else if (Tool == "Select") SelectedCell = cell;
+        if (Tool == "Erase") { if (cell is not null) { Cells.Remove(cell); } SelectedCell = null; }
+        else if (Tool == "Select")
+        {
+            SelectedCell = cell;
+        }
         else if (Tool == "Paint")
         {
             if (cell is null) { cell = new SectionCellViewModel(x, z, SelectedBrush); Cells.Add(cell); }
-            else cell.Tile = SelectedBrush;
+            else
+            {
+                cell.Tile = SelectedBrush;
+            }
+
             SelectedCell = null;
         }
         OnPropertyChanged(nameof(Cells));
     }
 
+    /// <summary>Serializes the current definition to JSON.</summary>
     public string ToJson() => SimJson.ToJson(CreateDefinition(), writeIndented: true);
 
+    /// <summary>Populates the editor from the supplied JSON.</summary>
     public void LoadJson(string json)
     {
         MapSectionDefinition definition = SimJson.FromJson<MapSectionDefinition>(json);
@@ -99,6 +110,7 @@ public sealed class MapSectionEditorViewModel : ObservableObject
         OnPropertyChanged(string.Empty); Status = "Section JSON loaded";
     }
 
+    /// <summary>Builds a definition from the current editor settings.</summary>
     public MapSectionDefinition CreateDefinition() => new()
     {
         Name = Name.Trim(), Shape = Shape, HexOrientation = Orientation, Width = Columns, Depth = Rows,
@@ -108,16 +120,32 @@ public sealed class MapSectionEditorViewModel : ObservableObject
     private static List<MapAttribute> CreateAttributes(SectionCellViewModel cell)
     {
         var result = new List<MapAttribute>();
-        if (cell.Movement != 0) result.Add(new MapAttribute { Id = Guid.NewGuid().ToString("N"), ModifierKey = "movement", Amount = cell.Movement });
-        if (cell.IsBlocked) result.Add(new MapAttribute { Id = Guid.NewGuid().ToString("N"), ModifierKey = "blocking", Amount = 1 });
+        if (cell.Movement != 0)
+        {
+            result.Add(new MapAttribute { Id = Guid.NewGuid().ToString("N"), ModifierKey = "movement", Amount = cell.Movement });
+        }
+
+        if (cell.IsBlocked)
+        {
+            result.Add(new MapAttribute { Id = Guid.NewGuid().ToString("N"), ModifierKey = "blocking", Amount = 1 });
+        }
+
         return result;
     }
 
     private void ResetGrid() { Cells.Clear(); SelectedCell = null; OnPropertyChanged(nameof(Cells)); }
     private void RequestFit() => FitRequested?.Invoke();
-    private void SeedDemo() { for (int z = 1; z < 7; z++) for (int x = 1; x < 9; x++) Cells.Add(new SectionCellViewModel(x, z, (x + z) % 5 == 0 ? Tiles[1] : Tiles[0])); }
+    private void SeedDemo() { for (int z = 1; z < 7; z++)
+        {
+            for (int x = 1; x < 9; x++)
+            {
+                Cells.Add(new SectionCellViewModel(x, z, (x + z) % 5 == 0 ? Tiles[1] : Tiles[0]));
+            }
+        }
+    }
 }
 
+/// <summary>Identifies a tile palette entry and its artwork.</summary>
 public sealed record TilePaletteItem(string Name, string Tag, string AssetUri);
 
 public sealed class SectionCellViewModel : ObservableObject
@@ -125,6 +153,7 @@ public sealed class SectionCellViewModel : ObservableObject
     private TilePaletteItem _tile;
     private int _movement;
     private bool _isBlocked;
+    /// <summary>Associates a palette tile with a grid cell.</summary>
     public SectionCellViewModel(int x, int z, TilePaletteItem tile) { X = x; Z = z; _tile = tile; }
     public int X { get; }
     public int Z { get; }

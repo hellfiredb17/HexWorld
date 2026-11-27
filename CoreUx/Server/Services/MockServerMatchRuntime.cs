@@ -7,6 +7,7 @@ public sealed class MockServerMatchRuntime : IServerMatchRuntime
 {
     private ServerMatchSnapshot _snapshot;
 
+    /// <summary>Initializes the simulated runtime with its starting snapshot.</summary>
     public MockServerMatchRuntime()
         : this(new ServerMatchSnapshot
         {
@@ -31,6 +32,7 @@ public sealed class MockServerMatchRuntime : IServerMatchRuntime
     {
     }
 
+    /// <summary>Initializes the simulated runtime with its starting snapshot.</summary>
     public MockServerMatchRuntime(ServerMatchSnapshot snapshot)
     {
         _snapshot = snapshot;
@@ -56,11 +58,13 @@ public sealed class MockServerMatchRuntime : IServerMatchRuntime
 
     public Func<CancellationToken, Task>? StopMatchOverride { get; set; }
 
+    /// <summary>Returns the current match snapshot for the view.</summary>
     public Task<ServerMatchSnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
         return Task.FromResult(_snapshot);
     }
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     public async Task SendMessageAsync(string message, CancellationToken token = default)
     {
         SentMessages.Add(message);
@@ -73,6 +77,7 @@ public sealed class MockServerMatchRuntime : IServerMatchRuntime
         ChatMessageReceived?.Invoke(this, new ChatEntry(0, "Admin", DateTime.UtcNow, message));
     }
 
+    /// <summary>Requests a transition from the match back to the lobby.</summary>
     public async Task StopMatchAsync(CancellationToken token = default)
     {
         StopMatchRequestCount++;
@@ -82,6 +87,7 @@ public sealed class MockServerMatchRuntime : IServerMatchRuntime
         }
     }
 
+    /// <summary>Replaces the current state with the values from the snapshot.</summary>
     public void ApplySnapshot(ServerMatchSnapshot snapshot)
     {
         _snapshot = snapshot;
@@ -92,26 +98,31 @@ public sealed class MockServerMatchRuntime : IServerMatchRuntime
         }
     }
 
+    /// <summary>Publishes the phase change to match listeners.</summary>
     public void ApplyPhaseChange(MatchPhaseChangeResponse phaseChange)
     {
         PhaseChanged?.Invoke(this, phaseChange);
     }
 
+    /// <summary>Publishes the supplied chat entry to listeners.</summary>
     public void AddChatMessage(ChatEntry entry)
     {
         ChatMessageReceived?.Invoke(this, entry);
     }
 
+    /// <summary>Publishes the updated elapsed game time.</summary>
     public void ApplyGameTime(TimeSpan gameTime)
     {
         GameTimeChanged?.Invoke(this, gameTime);
     }
 
+    /// <summary>Publishes the updated elapsed phase time.</summary>
     public void ApplyPhaseTime(TimeSpan phaseTime)
     {
         PhaseTimeChanged?.Invoke(this, phaseTime);
     }
 
+    /// <summary>Completes disposal of the in-memory runtime.</summary>
     public void Dispose()
     {
     }

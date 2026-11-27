@@ -8,13 +8,15 @@ namespace HawkNet.Core.Shared
 
 	public static class GameStateMessageProtocol
 	{
-		private static readonly IPayloadCodec DefaultCodec = new JsonPayloadCodec();
+		private static readonly IPayloadCodec _defaultCodec = new JsonPayloadCodec();
 
+		/// <summary>Serializes the supplied value to a packet payload.</summary>
 		public static byte[] Encode(GameStateMessage message)
 		{
-			return Encode(message, DefaultCodec);
+			return Encode(message, _defaultCodec);
 		}
 
+		/// <summary>Serializes the supplied value to a packet payload.</summary>
 		public static byte[] Encode(GameStateMessage message, IPayloadCodec codec)
 		{
 			if(message is null)
@@ -26,11 +28,13 @@ namespace HawkNet.Core.Shared
 			return codec.Encode(message);
 		}
 
+		/// <summary>Reads a game state message from the supplied packet payload.</summary>
 		public static GameStateMessage Decode(byte[] payload)
 		{
-			return Decode(payload, DefaultCodec);
+			return Decode(payload, _defaultCodec);
 		}
 
+		/// <summary>Reads a game state message from the supplied packet payload.</summary>
 		public static GameStateMessage Decode(byte[] payload, IPayloadCodec codec)
 		{
 			HawkNet.Core.Guard.NotNull(payload);

@@ -7,6 +7,7 @@ internal sealed class TextureMaterialItemViewModel : ObservableObject, IDisposab
 {
     private bool _isSelected;
 
+    /// <summary>Creates a material list entry with its path, label, and thumbnail.</summary>
     public TextureMaterialItemViewModel(string displayName, string? filePath, Bitmap? thumbnail)
     {
         DisplayName = displayName;
@@ -30,5 +31,6 @@ internal sealed class TextureMaterialItemViewModel : ObservableObject, IDisposab
         set => SetProperty(ref _isSelected, value);
     }
 
+    /// <summary>Releases the material thumbnail.</summary>
     public void Dispose() => Thumbnail?.Dispose();
 }

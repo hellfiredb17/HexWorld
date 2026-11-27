@@ -5,6 +5,7 @@ namespace ClanIronSim.Entity.Movement;
 
 public sealed class SteeringNavigatorMovementRuntimeBehavior : INavigatorMovementRuntimeBehavior
 {
+    /// <summary>Updates steering and movement toward the navigator's current waypoint.</summary>
     public void Update(NavigatorEntity navigator, float deltaTime)
     {
         MapLocation waypoint = navigator.GetCurrentWaypoint();

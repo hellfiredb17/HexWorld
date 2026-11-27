@@ -7,8 +7,9 @@ namespace HawkNet.Tests;
 
 public sealed class LayerSelectionViewModelTests
 {
+    /// <summary>Verifies that a new layer starts without a texture or attributes.</summary>
     [Fact]
-    public async Task DefaultState_HasNoAttributesOrTexture()
+    public async Task DefaultStateHasNoAttributesOrTexture()
     {
         var adapter = new RecordingPreviewAdapter();
         var viewModel = CreateViewModel(adapter);
@@ -22,8 +23,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Null(adapter.AppliedPaths.Single());
     }
 
+    /// <summary>Verifies that initial attributes retain their order while their types are normalized.</summary>
     [Fact]
-    public void InitialState_NormalizesTypesAndPreservesOrder()
+    public void InitialStateNormalizesTypesAndPreservesOrder()
     {
         var adapter = new RecordingPreviewAdapter();
         var viewModel = CreateViewModel(adapter,
@@ -36,8 +38,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Equal("2 attributes", viewModel.AttributeCountText);
     }
 
+    /// <summary>Verifies that adding, removing, and moving attributes preserves list order.</summary>
     [Fact]
-    public void AddRemoveAndMove_MaintainOrderedAttributeList()
+    public void AddRemoveAndMoveMaintainOrderedAttributeList()
     {
         var viewModel = CreateViewModel(new RecordingPreviewAdapter(),
             new LayerAttributeDefinition("Movement", "one"),
@@ -55,8 +58,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Equal("2 attributes", viewModel.AttributeCountText);
     }
 
+    /// <summary>Verifies that an attribute can move across several positions at once.</summary>
     [Fact]
-    public void MoveAttribute_CanCrossMultipleSlotsInOneOperation()
+    public void MoveAttributeCanCrossMultipleSlotsInOneOperation()
     {
         var viewModel = CreateViewModel(new RecordingPreviewAdapter(),
             new LayerAttributeDefinition("Movement", "first"),
@@ -68,8 +72,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Equal(["second", "third", "first"], viewModel.Attributes.Select(attribute => attribute.Value));
     }
 
+    /// <summary>Verifies that selecting a material updates both the preview and layer.</summary>
     [Fact]
-    public async Task MaterialSelection_UpdatesPreviewAndCurrentLayer()
+    public async Task MaterialSelectionUpdatesPreviewAndCurrentLayer()
     {
         using var temp = new TemporaryDirectory();
         string texture = temp.Touch("forest.png");
@@ -83,8 +88,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Equal("forest.png", viewModel.MaterialName);
     }
 
+    /// <summary>Verifies that loading the initial texture preserves the default footer text.</summary>
     [Fact]
-    public async Task Initialization_AppliesTextureWithoutReplacingDefaultFooterMessage()
+    public async Task InitializationAppliesTextureWithoutReplacingDefaultFooterMessage()
     {
         using var temp = new TemporaryDirectory();
         string texture = temp.Touch("forest.png");
@@ -100,8 +106,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Equal("Layer details return when closed", viewModel.StatusMessage);
     }
 
+    /// <summary>Verifies that a preview failure restores the previous material.</summary>
     [Fact]
-    public async Task PreviewFailure_RestoresPreviousMaterial()
+    public async Task PreviewFailureRestoresPreviousMaterial()
     {
         using var temp = new TemporaryDirectory();
         string previous = temp.Touch("previous.png");
@@ -116,8 +123,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Contains("preview update failed", viewModel.StatusMessage, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Verifies that update and close events carry immutable snapshots in attribute order.</summary>
     [Fact]
-    public void UpdateAndClose_EmitImmutableOrderedSnapshots()
+    public void UpdateAndCloseEmitImmutableOrderedSnapshots()
     {
         var viewModel = CreateViewModel(new RecordingPreviewAdapter(),
             new LayerAttributeDefinition("Movement", "1"));
@@ -136,8 +144,9 @@ public sealed class LayerSelectionViewModelTests
         Assert.Equal(1, closeRequests);
     }
 
+    /// <summary>Verifies that the layer context accepts signed layer numbers and rejects missing dependencies.</summary>
     [Fact]
-    public void Context_AcceptsSignedLayersAndRejectsNullDependencies()
+    public void ContextAcceptsSignedLayersAndRejectsNullDependencies()
     {
         var adapter = new RecordingPreviewAdapter();
 
@@ -162,6 +171,7 @@ public sealed class LayerSelectionViewModelTests
 
         public string? RejectedPath { get; init; }
 
+        /// <summary>Records the requested preview texture unless the test rejects it.</summary>
         public ValueTask ApplyTextureAsync(string? texturePath, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -177,6 +187,7 @@ public sealed class LayerSelectionViewModelTests
 
     private sealed class TemporaryDirectory : IDisposable
     {
+        /// <summary>Creates an isolated directory for the test's files.</summary>
         public TemporaryDirectory()
         {
             Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"hawknet-layer-selector-{Guid.NewGuid():N}");
@@ -185,6 +196,7 @@ public sealed class LayerSelectionViewModelTests
 
         public string Path { get; }
 
+        /// <summary>Creates a file in the test directory and returns its path.</summary>
         public string Touch(string name)
         {
             string path = System.IO.Path.Combine(Path, name);
@@ -192,6 +204,7 @@ public sealed class LayerSelectionViewModelTests
             return path;
         }
 
+        /// <summary>Removes the test directory and all files created under it.</summary>
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }
 }

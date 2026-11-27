@@ -4,6 +4,7 @@ namespace HawkNet.CommandLine;
 
 public static class ServerCliRunner
 {
+    /// <summary>Runs the server console with the supplied extensions and returns its exit code.</summary>
     public static async Task<int> RunAsync(
         IReadOnlyList<string> args,
         IEnumerable<IHawkNetCliExtension>? extensions = null,
@@ -14,11 +15,26 @@ public static class ServerCliRunner
         IReadOnlyList<IHawkNetCliExtension> resolvedExtensions = CliExtensionRegistry.Resolve(extensions);
         ServerCliOptions options = CliOptions.ParseServer(args);
         GameHostConfig config = ServerConfiguration.Load(options.ConfigPath);
-        if (!string.IsNullOrWhiteSpace(options.Bind)) config = config with { Server = config.Server with { Host = options.Bind } };
-        if (options.Port.HasValue) config = config with { Server = config.Server with { Port = options.Port.Value } };
-        if (options.Protocol.HasValue) config = config with { Networking = config.Networking with { Protocol = options.Protocol.Value } };
+        if (!string.IsNullOrWhiteSpace(options.Bind))
+        {
+            config = config with { Server = config.Server with { Host = options.Bind } };
+        }
+
+        if (options.Port.HasValue)
+        {
+            config = config with { Server = config.Server with { Port = options.Port.Value } };
+        }
+
+        if (options.Protocol.HasValue)
+        {
+            config = config with { Networking = config.Networking with { Protocol = options.Protocol.Value } };
+        }
+
         if (options.UdpDelivery.HasOverrides)
+        {
             config = config with { Networking = config.Networking with { UdpDelivery = options.UdpDelivery.ApplyTo(config.Networking.UdpDelivery) } };
+        }
+
         ServerConfigValidationResult validation = ServerConfiguration.Validate(config);
         validation.ThrowIfInvalid();
 
@@ -33,12 +49,23 @@ public static class ServerCliRunner
         console.WriteLine("Starting HawkNet headless server...");
         console.WriteLine($"Config: {Path.GetFullPath(options.ConfigPath)}");
         WriteOverrides(options.Sources, console);
-        if (resolvedExtensions.Count > 0) console.WriteLine($"Extensions: {string.Join(", ", resolvedExtensions.Select(extension => extension.Id))}");
-        foreach (string warning in validation.Warnings) console.WriteLine($"Warning: {warning}");
+        if (resolvedExtensions.Count > 0)
+        {
+            console.WriteLine($"Extensions: {string.Join(", ", resolvedExtensions.Select(extension => extension.Id))}");
+        }
+
+        foreach (string warning in validation.Warnings)
+        {
+            console.WriteLine($"Warning: {warning}");
+        }
 
         GameHost server = HawkNetServer.Create(config, builder =>
         {
-            foreach (IHawkNetCliExtension extension in resolvedExtensions) extension.ConfigureServer(builder);
+            foreach (IHawkNetCliExtension extension in resolvedExtensions)
+            {
+                extension.ConfigureServer(builder);
+            }
+
             RegisterLogging(builder, console);
         });
 
@@ -47,7 +74,11 @@ public static class ServerCliRunner
             await server.BeginAsync();
             string endpoint = server.GetMonitorSnapshot().ListenEndPoint?.ToString() ?? $"{config.Server.Host}:{config.Server.Port}";
             console.WriteLine($"Effective endpoint: {endpoint} ({config.Networking.Protocol})");
-            if (config.Networking.Protocol == TransportProtocol.Udp) WriteUdpSettings(config.Networking.UdpDelivery, console);
+            if (config.Networking.Protocol == TransportProtocol.Udp)
+            {
+                WriteUdpSettings(config.Networking.UdpDelivery, console);
+            }
+
             console.WriteLine("HawkNet server running. Press Ctrl+C to stop.");
             try
             {
@@ -71,7 +102,9 @@ public static class ServerCliRunner
     private static void WriteOverrides(IReadOnlyDictionary<string, string> sources, ICliConsole console)
     {
         foreach ((string key, string source) in sources.Where(pair => pair.Value != "default"))
+        {
             console.WriteLine($"Override: {key} from {source}");
+        }
     }
 
     private static void WriteUdpSettings(HawkNet.Core.Shared.UdpDeliverySettings settings, ICliConsole console)

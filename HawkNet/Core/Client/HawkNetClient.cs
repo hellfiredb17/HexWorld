@@ -8,18 +8,22 @@ namespace HawkNet.Core.Client
 		IEventDispatcher Events { get; }
 		IServiceRegistry Services { get; }
 
+		/// <summary>Registers the service instance under the requested service type.</summary>
 		IHawkNetClientBuilder AddService<TService>(TService service)
 			where TService : class;
 
+		/// <summary>Installs the supplied implementation for the service type.</summary>
 		IHawkNetClientBuilder ReplaceService<TService>(TService service)
 			where TService : class;
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		IHawkNetClientBuilder RegisterServiceModule(
 			string id,
 			Func<IHawkNetClientModule> factory,
 			Type[] serviceTypes,
 			params string[] dependencies);
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		IHawkNetClientBuilder RegisterServiceModule(
 			string id,
 			string version,
@@ -27,12 +31,14 @@ namespace HawkNet.Core.Client
 			Type[] serviceTypes,
 			params string[] dependencies);
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		IHawkNetClientBuilder RegisterGameStateModule(
 			string id,
 			Func<IHawkNetClientModule> factory,
 			string[] gameStateIds,
 			params string[] dependencies);
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		IHawkNetClientBuilder RegisterGameStateModule(
 			string id,
 			string version,
@@ -40,10 +46,13 @@ namespace HawkNet.Core.Client
 			string[] gameStateIds,
 			params string[] dependencies);
 
+		/// <summary>Configures this builder with the supplied module.</summary>
 		IHawkNetClientBuilder AddModule(IHawkNetClientModule module);
+		/// <summary>Registers a factory for the named game state.</summary>
 		IHawkNetClientBuilder AddGameState(string id, Func<IHawkNetClientContext, IClientGameState> factory);
 	}
 
+	/// <summary>Describes a versioned service module, its factory, service types, and dependencies.</summary>
 	public sealed record HawkNetClientServiceModuleDescriptor(
 		string Id,
 		string Version,
@@ -51,6 +60,7 @@ namespace HawkNet.Core.Client
 		Type[] ServiceTypes,
 		string[] Dependencies);
 
+	/// <summary>Describes a versioned game state module, its factory, state IDs, and dependencies.</summary>
 	public sealed record HawkNetClientGameStateModuleDescriptor(
 		string Id,
 		string Version,
@@ -60,6 +70,7 @@ namespace HawkNet.Core.Client
 
 	public interface IHawkNetClientModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		void Configure(IHawkNetClientBuilder builder);
 	}
 
@@ -135,21 +146,25 @@ namespace HawkNet.Core.Client
 			GameClient.HandshakeResponseReceived += OnHandshakeResponseReceived;
 		}
 
+		/// <summary>Builds a client with the configured services and game states.</summary>
 		public static HawkNetClient Create(Action<IHawkNetClientBuilder> configure)
 		{
 			return Create("Config/game-client.json", configure);
 		}
 
+		/// <summary>Builds a client with the configured services and game states.</summary>
 		public static HawkNetClient Create(string configPath, Action<IHawkNetClientBuilder>? configure = null)
 		{
 			return new HawkNetClient(GameClientConfig.Load(configPath), configure);
 		}
 
+		/// <summary>Builds a client with the configured services and game states.</summary>
 		public static HawkNetClient Create(GameClientConfig config, Action<IHawkNetClientBuilder>? configure = null)
 		{
 			return new HawkNetClient(config, configure);
 		}
 
+		/// <summary>Connects the client to the configured server.</summary>
 		public async Task ConnectAsync(CancellationToken token = default)
 		{
 			HawkNet.Core.Guard.NotDisposed(_disposed, this);
@@ -166,6 +181,7 @@ namespace HawkNet.Core.Client
 			}
 		}
 
+		/// <summary>Requests a new connection for the player's existing session using its reconnect token.</summary>
 		public async Task ReconnectAsync(CancellationToken token = default)
 		{
 			HawkNet.Core.Guard.NotDisposed(_disposed, this);
@@ -182,6 +198,7 @@ namespace HawkNet.Core.Client
 			}
 		}
 
+		/// <summary>Closes the current connection.</summary>
 		public async Task DisconnectAsync(CancellationToken token = default)
 		{
 			if(_disposed)
@@ -193,6 +210,7 @@ namespace HawkNet.Core.Client
 			State = ServiceState.NotInitialized;
 		}
 
+		/// <summary>Disconnects the client and shuts down its active services.</summary>
 		public async Task ShutdownAsync(CancellationToken token = default)
 		{
 			if(_disposed)
@@ -205,6 +223,7 @@ namespace HawkNet.Core.Client
 			State = ServiceState.NotInitialized;
 		}
 
+		/// <summary>Releases the resources held by this instance and waits for cleanup.</summary>
 		public async ValueTask DisposeAsync()
 		{
 			if(_disposed)
@@ -364,6 +383,7 @@ namespace HawkNet.Core.Client
 		private readonly HashSet<string> _enabledGameStateModules = new(StringComparer.OrdinalIgnoreCase);
 		private readonly List<IService> _startupServices;
 
+		/// <summary>Prepares the client service and game state registries for configuration.</summary>
 		public HawkNetClientBuilder(
 			GameClientConfig config,
 			IEventDispatcher events,
@@ -383,6 +403,7 @@ namespace HawkNet.Core.Client
 		public IReadOnlyCollection<string> EnabledServiceModules => _enabledServiceModules;
 		public IReadOnlyCollection<string> EnabledGameStateModules => _enabledGameStateModules;
 
+		/// <summary>Registers the service instance under the requested service type.</summary>
 		public IHawkNetClientBuilder AddService<TService>(TService service)
 			where TService : class
 		{
@@ -395,6 +416,7 @@ namespace HawkNet.Core.Client
 			return this;
 		}
 
+		/// <summary>Installs the supplied implementation for the service type.</summary>
 		public IHawkNetClientBuilder ReplaceService<TService>(TService service)
 			where TService : class
 		{
@@ -402,6 +424,7 @@ namespace HawkNet.Core.Client
 			return this;
 		}
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		public IHawkNetClientBuilder RegisterServiceModule(
 			string id,
 			Func<IHawkNetClientModule> factory,
@@ -411,6 +434,7 @@ namespace HawkNet.Core.Client
 			return RegisterServiceModule(id, HandshakeProtocol.CurrentModuleVersion, factory, serviceTypes, dependencies);
 		}
 
+		/// <summary>Registers a named service module factory and its declared dependencies.</summary>
 		public IHawkNetClientBuilder RegisterServiceModule(
 			string id,
 			string version,
@@ -438,6 +462,7 @@ namespace HawkNet.Core.Client
 			return this;
 		}
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		public IHawkNetClientBuilder RegisterGameStateModule(
 			string id,
 			Func<IHawkNetClientModule> factory,
@@ -447,6 +472,7 @@ namespace HawkNet.Core.Client
 			return RegisterGameStateModule(id, HandshakeProtocol.CurrentModuleVersion, factory, gameStateIds, dependencies);
 		}
 
+		/// <summary>Registers a named game state module factory and its declared dependencies.</summary>
 		public IHawkNetClientBuilder RegisterGameStateModule(
 			string id,
 			string version,
@@ -474,6 +500,7 @@ namespace HawkNet.Core.Client
 			return this;
 		}
 
+		/// <summary>Configures this builder with the supplied module.</summary>
 		public IHawkNetClientBuilder AddModule(IHawkNetClientModule module)
 		{
 			HawkNet.Core.Guard.NotNull(module);
@@ -481,6 +508,7 @@ namespace HawkNet.Core.Client
 			return this;
 		}
 
+		/// <summary>Registers a factory for the named game state.</summary>
 		public IHawkNetClientBuilder AddGameState(string id, Func<IHawkNetClientContext, IClientGameState> factory)
 		{
 			if(string.IsNullOrWhiteSpace(id))
@@ -493,6 +521,7 @@ namespace HawkNet.Core.Client
 			return this;
 		}
 
+		/// <summary>Installs the required core services in the client runtime.</summary>
 		public void EnableCoreModule()
 		{
 			if(!_serviceModules.TryGetValue("core", out var descriptor))
@@ -504,6 +533,7 @@ namespace HawkNet.Core.Client
 			_enabledServiceModules.Add("core");
 		}
 
+		/// <summary>Validates the server's manifest and enables its required client modules.</summary>
 		public void EnableRuntimeModules(ClientRuntimeManifest manifest)
 		{
 			HawkNet.Core.Guard.NotNull(manifest);
@@ -788,6 +818,7 @@ namespace HawkNet.Core.Client
 
 	internal sealed class HawkNetClientContext : IHawkNetClientContext
 	{
+		/// <summary>Makes the client's connection, services, and dispatcher available to modules.</summary>
 		public HawkNetClientContext(
 			IEventDispatcher events,
 			IServiceRegistry services,
@@ -806,6 +837,7 @@ namespace HawkNet.Core.Client
 		public ClientGameStateManager GameStateManager => Services.Get<ClientGameStateManager>();
 	}
 
+	/// <summary>Associates a game state ID with its factory.</summary>
 	internal readonly record struct ClientGameStateRegistration(
 		string Id,
 		Func<IHawkNetClientContext, IClientGameState> Factory);
@@ -819,6 +851,7 @@ namespace HawkNet.Core.Client
 		private readonly ClientNetworkMessageHandler _networkMessageHandler;
 		private readonly ClientGameStateManager _gameStateManager;
 
+		/// <summary>Bundles the core client services for registration.</summary>
 		public ClientCoreModule(
 			EventDispatcher eventDispatcher,
 			ILogger logger,
@@ -835,6 +868,7 @@ namespace HawkNet.Core.Client
 			_gameStateManager = gameStateManager;
 		}
 
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetClientBuilder builder)
 		{
 			builder
@@ -855,28 +889,33 @@ namespace HawkNet.Core.Client
 
 		public ServiceState State => _state;
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Marks the service as ready for use.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Ready;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Resets the service to its uninitialized state.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.NotInitialized;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Completes unregistration without additional cleanup.</summary>
 		public void UnregisterServices()
 		{
 		}
@@ -884,6 +923,7 @@ namespace HawkNet.Core.Client
 
 	internal sealed class ClientPlayerIdentityModule : IHawkNetClientModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetClientBuilder builder)
 		{
 			builder.AddService(new ClientPlayerService(builder.Services.Get<IEventDispatcher>()));
@@ -892,6 +932,7 @@ namespace HawkNet.Core.Client
 
 	internal sealed class ClientDiagnosticsModule : IHawkNetClientModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetClientBuilder builder)
 		{
 			builder.AddService(new ClientDiagnostics());
@@ -900,6 +941,7 @@ namespace HawkNet.Core.Client
 
 	internal sealed class ClientChatServiceModule : IHawkNetClientModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetClientBuilder builder)
 		{
 			builder.AddService(new ClientChatService(
@@ -911,6 +953,7 @@ namespace HawkNet.Core.Client
 
 	internal sealed class ClientChatLobbyModule : IHawkNetClientModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetClientBuilder builder)
 		{
 			builder.AddGameState("chat_lobby", context =>
@@ -925,6 +968,7 @@ namespace HawkNet.Core.Client
 
 	internal sealed class ClientMatchModule : IHawkNetClientModule
 	{
+		/// <summary>Registers the module's contributions with the supplied builder.</summary>
 		public void Configure(IHawkNetClientBuilder builder)
 		{
 			builder.AddService(new ClientMatchService(

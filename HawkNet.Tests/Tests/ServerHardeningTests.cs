@@ -11,8 +11,9 @@ namespace HawkNet.Tests;
 
 public class ServerHardeningTests
 {
+    /// <summary>Verifies that server configuration resolves localhost and CIDR ranges.</summary>
     [Fact]
-    public void Configuration_ResolvesLocalhostAndCidr()
+    public void ConfigurationResolvesLocalhostAndCidr()
     {
         Assert.True(ServerConfiguration.TryResolveBindAddress("localhost", out IPAddress? address));
         Assert.Equal(IPAddress.Loopback, address);
@@ -21,8 +22,9 @@ public class ServerHardeningTests
         Assert.False(network.Contains(IPAddress.Parse("192.168.5.1")));
     }
 
+    /// <summary>Verifies that server configuration accepts UDP and rejects unknown transports and malformed JSON.</summary>
     [Fact]
-	public void Configuration_AcceptsUdpAndRejectsUnknownTransportAndInvalidJson()
+	public void ConfigurationAcceptsUdpAndRejectsUnknownTransportAndInvalidJson()
 	{
 		var udpConfig = new GameHostConfig { Networking = new NetworkingSettings { Protocol = TransportProtocol.Udp } };
 		Assert.True(ServerConfiguration.Validate(udpConfig).IsValid);
@@ -38,8 +40,9 @@ public class ServerHardeningTests
         finally { File.Delete(path); }
     }
 
+    /// <summary>Verifies that the server inbox respects its capacity and preserves execution order.</summary>
     [Fact]
-    public void ExecutionScheduler_IsBoundedAndPreservesOrder()
+    public void ExecutionSchedulerIsBoundedAndPreservesOrder()
     {
         var scheduler = new ServerExecutionScheduler(2);
         var observed = new List<long>();
@@ -59,8 +62,9 @@ public class ServerHardeningTests
         Assert.Equal(2, scheduler.Metrics.HighWaterMark);
     }
 
+    /// <summary>Verifies that entity updates preserve map topology and selection.</summary>
     [Fact]
-    public void WorldSnapshot_UpdatesEntitiesWithoutRebuildingTopologyOrSelection()
+    public void WorldSnapshotUpdatesEntitiesWithoutRebuildingTopologyOrSelection()
     {
         var world = new WorldViewModel();
         world.ApplySnapshot(World(1, 1, 10));
@@ -76,8 +80,9 @@ public class ServerHardeningTests
         Assert.Equal(20, entity.WorldX);
     }
 
+    /// <summary>Verifies that the match module can run with only its core dependencies.</summary>
     [Fact]
-    public async Task MatchModule_CanRunWithCoreOnly()
+    public async Task MatchModuleCanRunWithCoreOnly()
     {
         int port = GetAvailablePort();
         var config = new GameHostConfig
@@ -98,8 +103,9 @@ public class ServerHardeningTests
         finally { await host.StopAsync(); }
     }
 
+	/// <summary>Verifies that an idle connection is closed before authentication.</summary>
 	[Fact]
-	public async Task ConnectionManager_ClosesIdleUnauthenticatedConnection()
+	public async Task ConnectionManagerClosesIdleUnauthenticatedConnection()
 	{
 		int port = GetAvailablePort();
 		var config = new GameHostConfig
@@ -121,8 +127,9 @@ public class ServerHardeningTests
 		finally { await manager.StopAsync(); }
 	}
 
+	/// <summary>Verifies that a UDP client can handshake, exchange packets, and reconnect.</summary>
 	[Fact]
-	public async Task UdpClientAndServer_HandshakeSendAndReconnect()
+	public async Task UdpClientAndServerHandshakeSendAndReconnect()
 	{
 		int port = GetAvailableUdpPort();
 		var serverConfig = new GameHostConfig
@@ -172,8 +179,9 @@ public class ServerHardeningTests
 		}
 	}
 
+	/// <summary>Verifies that a datagram containing multiple frames or a truncated frame is rejected.</summary>
 	[Fact]
-	public void DatagramParser_RejectsMultipleOrTruncatedFramedPackets()
+	public void DatagramParserRejectsMultipleOrTruncatedFramedPackets()
 	{
 		byte[] packet = SignalShared.BuildHeaderOnlyPacket(PacketType.HeartBeat);
 		Assert.True(SignalShared.ReadNetworkDatagram(packet).Success);

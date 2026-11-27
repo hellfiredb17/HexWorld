@@ -8,8 +8,9 @@ namespace HawkNet.Tests
 {
 	public class InboundMessageRouterTests
 	{
+		/// <summary>Verifies that routing player input publishes its input event.</summary>
 		[Fact]
-		public async Task Route_PlayerInput_PublishesPlayerInputEvent()
+		public async Task RoutePlayerInputPublishesPlayerInputEvent()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var router = new InboundMessageRouter(eventDispatcher);
@@ -29,8 +30,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payloadBytes, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that routing chat publishes its chat event.</summary>
 		[Fact]
-		public async Task Route_ChatMessage_PublishesChatEvent()
+		public async Task RouteChatMessagePublishesChatEvent()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var router = new InboundMessageRouter(eventDispatcher);
@@ -50,8 +52,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payloadBytes, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that routing a display-name update publishes its identity event.</summary>
 		[Fact]
-		public async Task Route_DisplayNameUpdate_PublishesDisplayNameEvent()
+		public async Task RouteDisplayNameUpdatePublishesDisplayNameEvent()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var router = new InboundMessageRouter(eventDispatcher);
@@ -71,8 +74,9 @@ namespace HawkNet.Tests
 			Assert.Equal(payloadBytes, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that routing a match command publishes its command event.</summary>
 		[Fact]
-		public async Task Route_MatchCommandRequest_PublishesMatchCommandEvent()
+		public async Task RouteMatchCommandRequestPublishesMatchCommandEvent()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -99,8 +103,9 @@ namespace HawkNet.Tests
 			Assert.Equal(commandPayload, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that an invalid match command publishes a rejection event.</summary>
 		[Fact]
-		public async Task Route_InvalidMatchCommandRequest_PublishesRejectedEvent()
+		public async Task RouteInvalidMatchCommandRequestPublishesRejectedEvent()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var router = new InboundMessageRouter(eventDispatcher);
@@ -119,8 +124,9 @@ namespace HawkNet.Tests
 			Assert.Contains("Invalid", rejectedEvent.Value.Reason);
 		}
 
+		/// <summary>Verifies that routing a game state message publishes its decoded event.</summary>
 		[Fact]
-		public async Task Route_GameStateMessage_PublishesGameStateMessageEvent()
+		public async Task RouteGameStateMessagePublishesGameStateMessageEvent()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var codec = new JsonPayloadCodec();
@@ -147,8 +153,9 @@ namespace HawkNet.Tests
 			Assert.Equal(messagePayload, receivedEvent.Value.Payload);
 		}
 
+		/// <summary>Verifies that routing a malformed game state message reports failure.</summary>
 		[Fact]
-		public async Task Route_InvalidGameStateMessage_ReturnsFalse()
+		public async Task RouteInvalidGameStateMessageReturnsFalse()
 		{
 			var eventDispatcher = new EventDispatcher();
 			var router = new InboundMessageRouter(eventDispatcher);
@@ -165,11 +172,12 @@ namespace HawkNet.Tests
 			Assert.Null(receivedEvent);
 		}
 
+		/// <summary>Verifies that non-gameplay packets produce no gameplay events.</summary>
 		[Theory]
 		[InlineData(PacketType.HeartBeat)]
 		[InlineData(PacketType.ReconnectRequest)]
 		[InlineData(PacketType.Unknown)]
-		public async Task Route_NonGameplayPackets_DoNotPublishGameplayEvents(PacketType packetType)
+		public async Task RouteNonGameplayPacketsDoNotPublishGameplayEvents(PacketType packetType)
 		{
 			var eventDispatcher = new EventDispatcher();
 			var router = new InboundMessageRouter(eventDispatcher);

@@ -25,6 +25,7 @@ namespace HawkNet.Desktop;
 
 internal static class Program
 {
+    /// <summary>Starts the desktop application with the supplied arguments.</summary>
     [STAThread]
     public static void Main(string[] args)
     {
@@ -48,6 +49,7 @@ internal static class Program
         }
     }
 
+    /// <summary>Creates the Avalonia application builder with HawkNet's desktop settings.</summary>
     public static AppBuilder BuildAvaloniaApp()
     {
         return AppBuilder.Configure<App>()
@@ -151,7 +153,11 @@ internal static class Program
         home.TileCreatorRequested += () => viewModel.OpenTool(new DesktopTileCreatorTool(CreateTileCreatorContext));
         home.FindLobbyRequested += () => viewModel.MainMenu.FindLobbyCommand.Execute(null);
         viewModel.FindLobbyRequested += (_, _) => ReplaceMainWindow(CreateClientMainWindow(startAtMainMenu: false));
-        if (startupTool is not null) home.SignedIn += OpenStartupTool;
+        if (startupTool is not null)
+        {
+            home.SignedIn += OpenStartupTool;
+        }
+
         return window;
 
         void OpenStartupTool()

@@ -23,11 +23,13 @@ public sealed class WorldViewModel : ObservableObject
 	private long _topologyRevision = -1;
 	private long _entityRevision = -1;
 
+    /// <summary>Creates the world view model with its movement and display settings.</summary>
     public WorldViewModel()
         : this(WorldViewerConfig.CreateDefault())
     {
     }
 
+    /// <summary>Creates the world view model with its movement and display settings.</summary>
     public WorldViewModel(WorldViewerConfig config)
     {
         Config = config ?? WorldViewerConfig.CreateDefault();
@@ -42,6 +44,7 @@ public sealed class WorldViewModel : ObservableObject
     public event EventHandler<WorldMoveRequestEventArgs>? MoveRequested;
 	public event EventHandler<WorldEntityViewModel>? EntityFocusRequested;
 
+    /// <summary>Advances the displayed movement of each world entity.</summary>
     public void Update(float deltaTime)
     {
         if (deltaTime <= 0f)
@@ -248,6 +251,7 @@ public sealed class WorldViewModel : ObservableObject
 
     public IReadOnlyList<WorldEntityViewModel> VisibleMovementDebugEntities => GetVisibleMovementDebugEntities();
 
+    /// <summary>Updates player names and local player identity used by the world view.</summary>
     public void ApplyPlayers(IEnumerable<MatchPlayer> players, int? localPlayerId)
     {
         _playersById.Clear();
@@ -293,6 +297,7 @@ public sealed class WorldViewModel : ObservableObject
         OnPropertyChanged(nameof(VisibleMovementDebugEntities));
     }
 
+    /// <summary>Replaces the current state with the values from the snapshot.</summary>
     public void ApplySnapshot(WorldSnapshot snapshot)
     {
 		bool regionChanged = !string.Equals(RegionId, snapshot.RegionId, StringComparison.OrdinalIgnoreCase);
@@ -308,7 +313,11 @@ public sealed class WorldViewModel : ObservableObject
 		if (topologyChanged)
 		{
 			Tiles.Clear();
-			foreach (WorldTileSnapshot tile in snapshot.Tiles) Tiles.Add(new WorldTileViewModel(tile));
+			foreach (WorldTileSnapshot tile in snapshot.Tiles)
+			{
+				Tiles.Add(new WorldTileViewModel(tile));
+			}
+
 			_topologyRevision = snapshot.TopologyRevision;
 		}
 
@@ -316,13 +325,25 @@ public sealed class WorldViewModel : ObservableObject
 		{
 			var incoming = snapshot.Entities.ToDictionary(entity => entity.Id, StringComparer.OrdinalIgnoreCase);
 			for (int index = Entities.Count - 1; index >= 0; index--)
-				if (!incoming.ContainsKey(Entities[index].Id)) Entities.RemoveAt(index);
+			{
+				if (!incoming.ContainsKey(Entities[index].Id))
+				{
+					Entities.RemoveAt(index);
+				}
+			}
+
 			var existing = Entities.ToDictionary(entity => entity.Id, StringComparer.OrdinalIgnoreCase);
 			foreach (WorldEntitySnapshot entitySnapshot in snapshot.Entities)
 			{
 				WorldEntitySnapshot named = WithDisplayName(entitySnapshot);
-				if (existing.TryGetValue(named.Id, out WorldEntityViewModel? entity)) entity.Apply(named, snapshot.LocalPlayerId, Config);
-				else Entities.Add(CreateEntityViewModel(named, snapshot.LocalPlayerId));
+				if (existing.TryGetValue(named.Id, out WorldEntityViewModel? entity))
+				{
+					entity.Apply(named, snapshot.LocalPlayerId, Config);
+				}
+				else
+				{
+					Entities.Add(CreateEntityViewModel(named, snapshot.LocalPlayerId));
+				}
 			}
 			_entityRevision = snapshot.EntityRevision;
 		}
@@ -339,6 +360,7 @@ public sealed class WorldViewModel : ObservableObject
         OnPropertyChanged(nameof(VisibleMovementDebugEntities));
     }
 
+    /// <summary>Updates the displayed entity from its latest snapshot.</summary>
     public void ApplyEntity(WorldEntitySnapshot snapshot)
     {
         WorldEntitySnapshot named = WithDisplayName(snapshot);
@@ -360,16 +382,19 @@ public sealed class WorldViewModel : ObservableObject
         OnPropertyChanged(nameof(VisibleMovementDebugEntities));
     }
 
+    /// <summary>Sets the tile under the pointer, or clears it when the argument is null.</summary>
     public void HoverTile(WorldTileViewModel? tile)
     {
         HoveredTile = tile;
     }
 
+    /// <summary>Sets the entity under the pointer, or clears it when the argument is null.</summary>
     public void HoverEntity(WorldEntityViewModel? entity)
     {
         HoveredEntity = entity;
     }
 
+    /// <summary>Updates the entity selection and its status text.</summary>
     public void SelectEntity(WorldEntityViewModel? entity)
     {
         SelectedEntity = entity;
@@ -381,12 +406,14 @@ public sealed class WorldViewModel : ObservableObject
         }
     }
 
+	/// <summary>Selects the entity and asks the view to focus on it.</summary>
 	public void FocusEntity(WorldEntityViewModel entity)
 	{
 		SelectEntity(entity);
 		EntityFocusRequested?.Invoke(this, entity);
 	}
 
+    /// <summary>Selects the tile and requests movement when the destination is passable.</summary>
     public void ClickTile(WorldTileViewModel tile)
     {
         if (tile is null)
@@ -405,6 +432,7 @@ public sealed class WorldViewModel : ObservableObject
         MoveRequested?.Invoke(this, new WorldMoveRequestEventArgs(tile));
     }
 
+    /// <summary>Clears the selected tile and entity.</summary>
     public void ClearSelection()
     {
         SelectedTile = null;

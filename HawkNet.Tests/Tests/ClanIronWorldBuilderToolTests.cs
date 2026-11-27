@@ -14,8 +14,9 @@ namespace HawkNet.Tests;
 
 public sealed class ClanIronWorldBuilderToolTests
 {
+    /// <summary>Verifies that server tool navigation supports applying edits and returning to the menu.</summary>
     [Fact]
-    public void ServerMenu_OpensEditorsAppliesResultsAndClosesToMenu()
+    public void ServerMenuOpensEditorsAppliesResultsAndClosesToMenu()
     {
         var tool = new ClanIronWorldBuilderTool();
         var viewModel = new MainViewModel(
@@ -48,8 +49,9 @@ public sealed class ClanIronWorldBuilderToolTests
         Assert.Same(viewModel.MainMenu, viewModel.CurrentViewModel);
     }
 
+    /// <summary>Verifies that the client menu supports navigation through the world editors.</summary>
     [Fact]
-    public void ClientMenu_ProvidesFullyWorkingEditorNavigation()
+    public void ClientMenuProvidesFullyWorkingEditorNavigation()
     {
         var tool = new ClanIronWorldBuilderTool();
         var viewModel = new ClientMainViewModel(
@@ -70,10 +72,11 @@ public sealed class ClanIronWorldBuilderToolTests
         Assert.IsType<MapSectionEditorViewModel>(session.CurrentViewModel);
     }
 
+    /// <summary>Verifies that standalone world-builder modes open the requested editor.</summary>
     [Theory]
     [InlineData(WorldBuilderStartPage.TileEditor, typeof(MapTileEditorViewModel))]
     [InlineData(WorldBuilderStartPage.SectionEditor, typeof(MapSectionEditorViewModel))]
-    public void StandaloneModes_OpenRequestedEditor(WorldBuilderStartPage startPage, Type expectedType)
+    public void StandaloneModesOpenRequestedEditor(WorldBuilderStartPage startPage, Type expectedType)
     {
         var session = new ClanIronWorldBuilderSession(() => { }, startPage);
 

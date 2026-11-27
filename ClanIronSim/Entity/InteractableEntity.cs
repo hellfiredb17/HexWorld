@@ -11,15 +11,18 @@ public class InteractableEntity : Entity
 
     public List<EntityAttribute> Attributes { get; set; } = new();
 
+    /// <summary>Runs the interactable's per-tick behavior for the given elapsed time.</summary>
     public virtual void Update(float deltaTime)
     {
     }
 
+    /// <summary>Runs the interactable's per-tick behavior for the given elapsed time.</summary>
     public virtual void Update(float deltaTime, ISimEventDispatcher events)
     {
         Update(deltaTime);
     }
 
+    /// <summary>Finds an attribute by key and subtype, ignoring case.</summary>
     public bool TryGetAttribute(string key, string subtype, out EntityAttribute? attribute)
     {
         attribute = null;
@@ -34,6 +37,7 @@ public class InteractableEntity : Entity
         return attribute is not null;
     }
 
+    /// <summary>Reads the numeric value if the matching attribute is present and numeric.</summary>
     public bool TryGetNumberAttribute(string key, string subtype, out int value)
     {
         value = default;
@@ -41,6 +45,7 @@ public class InteractableEntity : Entity
             && attribute!.TryGetNumber(out value);
     }
 
+    /// <summary>Reads the Boolean value if the matching attribute is present and Boolean.</summary>
     public bool TryGetBooleanAttribute(string key, string subtype, out bool value)
     {
         value = default;
@@ -48,6 +53,7 @@ public class InteractableEntity : Entity
             && attribute!.TryGetBoolean(out value);
     }
 
+    /// <summary>Reads the string if the matching attribute is present and contains text.</summary>
     public bool TryGetTextAttribute(string key, string subtype, out string value)
     {
         value = string.Empty;

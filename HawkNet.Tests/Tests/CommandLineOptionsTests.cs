@@ -6,8 +6,9 @@ namespace HawkNet.Tests;
 
 public sealed class CommandLineOptionsTests
 {
+    /// <summary>Verifies that command-line server options take precedence over environment settings and defaults.</summary>
     [Fact]
-    public void ServerOptions_ApplyCliOverEnvironmentAndDefaults()
+    public void ServerOptionsApplyCliOverEnvironmentAndDefaults()
     {
         var environment = new Dictionary<string, string>
         {
@@ -38,8 +39,9 @@ public sealed class CommandLineOptionsTests
         Assert.Equal("environment", options.Sources["udp-ack-delay"]);
     }
 
+    /// <summary>Verifies that client options use environment settings before falling back to defaults.</summary>
     [Fact]
-    public void ClientOptions_UseEnvironmentThenDefaults()
+    public void ClientOptionsUseEnvironmentThenDefaults()
     {
         ClientCliOptions options = CliOptions.ParseClient(
             [],
@@ -53,18 +55,20 @@ public sealed class CommandLineOptionsTests
         Assert.Equal("environment", options.Sources["host"]);
     }
 
+    /// <summary>Verifies that invalid server options are rejected.</summary>
     [Theory]
     [InlineData("--port", "0")]
     [InlineData("--port", "65536")]
     [InlineData("--protocol", "quic")]
     [InlineData("--unknown", "value")]
-    public void InvalidServerOptions_AreRejected(string key, string value)
+    public void InvalidServerOptionsAreRejected(string key, string value)
     {
         Assert.Throws<ArgumentException>(() => CliOptions.ParseServer([key, value], _ => null, "server.json"));
     }
 
+    /// <summary>Verifies that UDP overrides preserve settings omitted from the command line.</summary>
     [Fact]
-    public void UdpOverrides_ApplyWithoutReplacingUnspecifiedConfiguration()
+    public void UdpOverridesApplyWithoutReplacingUnspecifiedConfiguration()
     {
         ClientCliOptions options = CliOptions.ParseClient(
             ["--udp-retries", "9", "--udp-rto-max", "2500"],
@@ -84,15 +88,17 @@ public sealed class CommandLineOptionsTests
         Assert.Equal(2500, applied.MaximumRetransmitMilliseconds);
     }
 
+    /// <summary>Verifies that a nonnumeric UDP option is rejected.</summary>
     [Fact]
-    public void NonNumericUdpOverride_IsRejected()
+    public void NonNumericUdpOverrideIsRejected()
     {
         Assert.Throws<ArgumentException>(() =>
             CliOptions.ParseClient(["--udp-window", "many"], _ => null, "client.json"));
     }
 
+    /// <summary>Verifies that top-level and subcommand help return a successful exit code.</summary>
     [Fact]
-    public async Task RootAndSubcommandHelp_ReturnSuccess()
+    public async Task RootAndSubcommandHelpReturnSuccess()
     {
         var console = new TestCliConsole();
 
@@ -105,8 +111,11 @@ public sealed class CommandLineOptionsTests
     {
         private readonly StringWriter _writer = new();
         public string Output => _writer.ToString();
+        /// <summary>Writes text to the console without appending a newline.</summary>
         public void Write(string value) => _writer.Write(value);
+        /// <summary>Writes a line of text to the console.</summary>
         public void WriteLine(string value = "") => _writer.WriteLine(value);
+        /// <summary>Returns end of input for the test console.</summary>
         public ValueTask<string?> ReadLineAsync(CancellationToken token = default) => ValueTask.FromResult<string?>(null);
     }
 }

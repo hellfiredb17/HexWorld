@@ -6,8 +6,9 @@ namespace HawkNet.CoreUx.Client.Services;
 
 public static class ClientConfigLoader
 {
-    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+    private static readonly JsonSerializerOptions _jsonOptions = CreateJsonOptions();
 
+    /// <summary>Reads the configuration file or supplies defaults when no file is available.</summary>
     public static GameClientConfig LoadOrDefault(string? path = null)
     {
         string? resolvedPath = path ?? FindDefaultConfigPath();
@@ -19,7 +20,7 @@ public static class ClientConfigLoader
         try
         {
             string json = File.ReadAllText(resolvedPath);
-            return JsonSerializer.Deserialize<GameClientConfig>(json, JsonOptions) ?? new GameClientConfig();
+            return JsonSerializer.Deserialize<GameClientConfig>(json, _jsonOptions) ?? new GameClientConfig();
         }
         catch
         {
@@ -27,6 +28,7 @@ public static class ClientConfigLoader
         }
     }
 
+    /// <summary>Writes the client configuration to the specified path.</summary>
     public static async Task SaveAsync(GameClientConfig config, string path, CancellationToken token = default)
     {
         string? directory = Path.GetDirectoryName(path);
@@ -35,10 +37,11 @@ public static class ClientConfigLoader
             Directory.CreateDirectory(directory);
         }
 
-        string json = JsonSerializer.Serialize(config, JsonOptions);
+        string json = JsonSerializer.Serialize(config, _jsonOptions);
         await File.WriteAllTextAsync(path, json, token);
     }
 
+    /// <summary>Searches for the default configuration file relative to the application directory.</summary>
     public static string? FindDefaultConfigPath()
     {
         string baseDirectory = AppContext.BaseDirectory;

@@ -9,7 +9,7 @@ namespace HawkNet.Desktop.Services;
 
 public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
 {
-    private const string MatchStateId = "match";
+    private const string _matchStateId = "match";
     private readonly GameHost? _host;
     private readonly List<IDisposable> _subscriptions = new();
     private readonly Func<Action, Task>? _dispatchAsync;
@@ -18,6 +18,7 @@ public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
     private int _lastCountdownWholeSeconds = -1;
     private bool _disposed;
 
+    /// <summary>Subscribes the desktop lobby to the server host's events.</summary>
     public DesktopChatLobbyRuntime(GameHost? host, Func<Action, Task>? dispatchAsync = null)
     {
         _host = host;
@@ -35,20 +36,23 @@ public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
 
     public event EventHandler? MatchStarted;
 
+    /// <summary>Returns the current lobby roster, chat history, and readiness snapshot.</summary>
     public Task<ChatLobbySnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
         return Task.FromResult(CreateSnapshot());
     }
 
+    /// <summary>Sends a chat message through the runtime.</summary>
     public Task SendMessageAsync(string message, CancellationToken token = default)
     {
         return GetChatService().SendSystemMessageAsync(message, "Admin", token);
     }
 
+    /// <summary>Requests a transition from the lobby to the match.</summary>
     public async Task StartMatchAsync(CancellationToken token = default)
     {
         GameHost host = GetHost();
-        if (string.Equals(host.ActiveGameStateId, MatchStateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(host.ActiveGameStateId, _matchStateId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -65,7 +69,7 @@ public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
 
         try
         {
-            await host.RequestGameStateTransitionAsync(MatchStateId, BuildReadyTransitionPayload(), token);
+            await host.RequestGameStateTransitionAsync(_matchStateId, BuildReadyTransitionPayload(), token);
             await completion.Task;
         }
         finally
@@ -77,6 +81,7 @@ public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
         }
     }
 
+    /// <summary>Detaches the runtime from the host's events and update loop.</summary>
     public void Dispose()
     {
         if (_disposed)
@@ -164,7 +169,7 @@ public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
 
     private Task OnTransitionCompletedAsync(GameStateTransitionCompletedEvent gameEvent, CancellationToken token)
     {
-        if (string.Equals(gameEvent.ToStateId, MatchStateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(gameEvent.ToStateId, _matchStateId, StringComparison.OrdinalIgnoreCase))
         {
             _matchTransitionCompletion?.TrySetResult();
             DispatchToUi(() => MatchStarted?.Invoke(this, EventArgs.Empty));
@@ -175,7 +180,7 @@ public sealed class DesktopChatLobbyRuntime : IChatLobbyRuntime
 
     private Task OnTransitionFailedAsync(GameStateTransitionFailedEvent gameEvent, CancellationToken token)
     {
-        if (string.Equals(gameEvent.ToStateId, MatchStateId, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(gameEvent.ToStateId, _matchStateId, StringComparison.OrdinalIgnoreCase))
         {
             _matchTransitionCompletion?.TrySetException(new InvalidOperationException(gameEvent.Reason));
         }

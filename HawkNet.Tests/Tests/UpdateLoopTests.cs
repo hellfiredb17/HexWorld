@@ -5,8 +5,9 @@ namespace HawkNet.Tests
 {
 	public class UpdateLoopTests
 	{
+		/// <summary>Verifies that callbacks wait until a full fixed update interval has elapsed.</summary>
 		[Fact]
-		public void ProcessElapsedForTesting_RunsCallbacksOnlyAfterFixedUpdateTime()
+		public void ProcessElapsedForTestingRunsCallbacksOnlyAfterFixedUpdateTime()
 		{
 			var updateLoop = new UpdateLoop();
 			int updateCount = 0;
@@ -29,8 +30,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, Volatile.Read(ref updateCount));
 		}
 
+		/// <summary>Verifies that loop callbacks run in order with a fixed time step.</summary>
 		[Fact]
-		public async Task StartUpdateLoop_InvokesCallbacksWithFixedDeltaInOrder()
+		public async Task StartUpdateLoopInvokesCallbacksWithFixedDeltaInOrder()
 		{
 			var updateLoop = new UpdateLoop();
 			var callbackOrder = new List<string>();
@@ -78,8 +80,9 @@ namespace HawkNet.Tests
 			}
 		}
 
+		/// <summary>Verifies that stopping the loop prevents subsequent callbacks.</summary>
 		[Fact]
-		public async Task StopUpdateLoopAsync_StopsFutureCallbacks()
+		public async Task StopUpdateLoopAsyncStopsFutureCallbacks()
 		{
 			var updateLoop = new UpdateLoop();
 			int updateCount = 0;
@@ -98,8 +101,9 @@ namespace HawkNet.Tests
 			Assert.False(updateLoop.IsRunning);
 		}
 
+		/// <summary>Verifies that catch-up processing respects the configured tick limit.</summary>
 		[Fact]
-		public void ProcessElapsedForTesting_CapsCatchUpTicks()
+		public void ProcessElapsedForTestingCapsCatchUpTicks()
 		{
 			var updateLoop = new UpdateLoop();
 			int updateCount = 0;
@@ -119,8 +123,9 @@ namespace HawkNet.Tests
 			Assert.Equal(2, updateLoop.Metrics.SkippedCatchUpTicks);
 		}
 
+		/// <summary>Verifies that tick processing records its timing metrics.</summary>
 		[Fact]
-		public void ProcessElapsedForTesting_RecordsTickDurationMetrics()
+		public void ProcessElapsedForTestingRecordsTickDurationMetrics()
 		{
 			var updateLoop = new UpdateLoop();
 			updateLoop.Update += _ => Thread.Sleep(5);
@@ -138,8 +143,9 @@ namespace HawkNet.Tests
 			Assert.True(metrics.MaxTickDurationMilliseconds >= metrics.LastTickDurationMilliseconds);
 		}
 
+		/// <summary>Verifies that named timers accumulate simulation time and support reset, restart, and removal.</summary>
 		[Fact]
-		public void TrackedTime_AccumulatesOnEachUpdateAndCanResetRestartAndRemove()
+		public void TrackedTimeAccumulatesOnEachUpdateAndCanResetRestartAndRemove()
 		{
 			var updateLoop = new UpdateLoop();
 			updateLoop.StartTrackTime("match");

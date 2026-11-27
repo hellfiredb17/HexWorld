@@ -6,6 +6,7 @@ public sealed class PlayerService
 
     public List<PlayerRuntime> Runtimes { get; set; } = new();
 
+    /// <summary>Adds the profile and ensures it has runtime state, returning false for a duplicate player.</summary>
     public bool TryRegisterPlayer(PlayerProfile profile)
     {
         if (profile is null || Profiles.Any(candidate => candidate.Id == profile.Id))
@@ -22,6 +23,7 @@ public sealed class PlayerService
         return true;
     }
 
+    /// <summary>Removes the registered player and associated runtime state if present.</summary>
     public bool TryRemovePlayer(int playerId)
     {
         PlayerProfile? profile = Profiles.FirstOrDefault(candidate => candidate.Id == playerId);
@@ -35,18 +37,21 @@ public sealed class PlayerService
         return true;
     }
 
+    /// <summary>Finds the registered profile for the player ID.</summary>
     public bool TryGetProfile(int playerId, out PlayerProfile? profile)
     {
         profile = Profiles.FirstOrDefault(candidate => candidate.Id == playerId);
         return profile is not null;
     }
 
+    /// <summary>Finds runtime state for the player ID.</summary>
     public bool TryGetRuntime(int playerId, out PlayerRuntime? runtime)
     {
         runtime = Runtimes.FirstOrDefault(candidate => candidate.PlayerId == playerId);
         return runtime is not null;
     }
 
+    /// <summary>Assigns an available navigator ID to a registered player.</summary>
     public bool TryAssignNavigator(int playerId, string navigatorId)
     {
         if (string.IsNullOrWhiteSpace(navigatorId)
@@ -66,6 +71,7 @@ public sealed class PlayerService
         return true;
     }
 
+    /// <summary>Clears the assignment if the player has a navigator.</summary>
     public bool TryUnassignNavigator(int playerId)
     {
         if (!TryGetRuntime(playerId, out PlayerRuntime? runtime)
@@ -78,6 +84,7 @@ public sealed class PlayerService
         return true;
     }
 
+    /// <summary>Finds the navigator ID currently assigned to the player.</summary>
     public bool TryGetNavigatorId(int playerId, out string navigatorId)
     {
         navigatorId = string.Empty;
@@ -91,6 +98,7 @@ public sealed class PlayerService
         return true;
     }
 
+    /// <summary>Finds the player currently assigned to the navigator.</summary>
     public bool TryGetPlayerIdForNavigator(string navigatorId, out int playerId)
     {
         playerId = default;

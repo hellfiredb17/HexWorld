@@ -24,12 +24,20 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 	private Task? _receiveTask;
 	private bool _isRunning;
 
+	/// <summary>Configures the UDP listener and its delivery settings for the server endpoint.</summary>
 	public UdpServerTransport(GameHostConfig config)
 	{
-		if (config is null) throw new ArgumentNullException(nameof(config));
+		if (config is null)
+		{
+			throw new ArgumentNullException(nameof(config));
+		}
+
 		_settings = config.Networking;
 		if (!ServerConfiguration.TryResolveBindAddress(config.Server.Host, out IPAddress? address))
+		{
 			throw new InvalidOperationException($"Invalid server bind address '{config.Server.Host}'.");
+		}
+
 		IPAddress = address!;
 		Port = config.Server.Port;
 	}
@@ -39,15 +47,24 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 	public IPEndPoint? LocalEndPoint => _client?.Client.LocalEndPoint as IPEndPoint;
 	internal bool IsRunning => Volatile.Read(ref _isRunning);
 
+	/// <summary>Starts listening for incoming connections.</summary>
 	public Task StartAsync(CancellationToken token = default)
 	{
 		lock (_lifecycleLock)
 		{
-			if (_isRunning) return Task.CompletedTask;
+			if (_isRunning)
+			{
+				return Task.CompletedTask;
+			}
+
 			var client = new UdpClient(IPAddress.AddressFamily);
 			client.Client.ReceiveBufferSize = Math.Max(1, _settings.ReceiveBufferSize);
 			client.Client.SendBufferSize = Math.Max(1, _settings.SendBufferSize);
-			if (IPAddress.Equals(IPAddress.IPv6Any)) client.Client.DualMode = true;
+			if (IPAddress.Equals(IPAddress.IPv6Any))
+			{
+				client.Client.DualMode = true;
+			}
+
 			client.Client.Bind(new IPEndPoint(IPAddress, Port));
 			_client = client;
 			_receiveCts = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -57,21 +74,31 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 		return Task.CompletedTask;
 	}
 
+	/// <summary>Waits for the next incoming transport connection.</summary>
 	public async Task<ITransportConnection> AcceptConnectionAsync(CancellationToken token = default)
 	{
 		while (true)
 		{
-			if (_pendingConnections.TryDequeue(out ITransportConnection? connection)) return connection;
+			if (_pendingConnections.TryDequeue(out ITransportConnection? connection))
+			{
+				return connection;
+			}
+
 			await _pendingSignal.WaitAsync(token);
 		}
 	}
 
+	/// <summary>Stops listening for incoming connections.</summary>
 	public async Task StopAsync()
 	{
 		Task? receiveTask;
 		lock (_lifecycleLock)
 		{
-			if (!_isRunning) return;
+			if (!_isRunning)
+			{
+				return;
+			}
+
 			_isRunning = false;
 			_receiveCts?.Cancel();
 			_client?.Close();
@@ -80,7 +107,11 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 
 		UdpServerTransportConnection[] connections = _connections.Values.ToArray();
 		_connections.Clear();
-		foreach (UdpServerTransportConnection connection in connections) RetireMetrics(connection.GetUdpDeliveryMetrics());
+		foreach (UdpServerTransportConnection connection in connections)
+		{
+			RetireMetrics(connection.GetUdpDeliveryMetrics());
+		}
+
 		await Task.WhenAll(connections.Select(connection => connection.CloseFromOwnerAsync()));
 
 		if (receiveTask is not null)
@@ -92,6 +123,7 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 		}
 	}
 
+	/// <summary>Stops the UDP transport and releases its socket and receive resources.</summary>
 	public async ValueTask DisposeAsync()
 	{
 		await StopAsync();
@@ -103,7 +135,10 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 	internal async Task SendToAsync(byte[] packet, IPEndPoint remoteEndPoint, CancellationToken token)
 	{
 		if (packet.Length > _settings.UdpDelivery.MaxDatagramBytes)
+		{
 			throw new ArgumentOutOfRangeException(nameof(packet), $"UDP datagrams cannot exceed {_settings.UdpDelivery.MaxDatagramBytes} bytes.");
+		}
+
 		UdpClient client = _client ?? throw new InvalidOperationException("UDP server transport is not running.");
 #if NET8_0_OR_GREATER
 		await client.SendAsync(packet.AsMemory(), remoteEndPoint, token);
@@ -114,18 +149,23 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 #endif
 	}
 
+	/// <summary>Returns a snapshot of the UDP delivery counters and timing measurements.</summary>
 	public UdpDeliveryMetricsSnapshot GetUdpDeliveryMetrics()
 	{
 		IEnumerable<UdpDeliveryMetricsSnapshot> active = _connections.Values.Select(connection => connection.GetUdpDeliveryMetrics());
 		lock (_metricsLock)
+		{
 			return UdpDeliveryMetricsSnapshot.Aggregate(_hasRetiredMetrics ? active.Prepend(_retiredMetrics) : active);
+		}
 	}
 
 	internal void Remove(IPEndPoint remoteEndPoint, UdpServerTransportConnection connection)
 	{
 		if (((ICollection<KeyValuePair<IPEndPoint, UdpServerTransportConnection>>)_connections)
 			.Remove(new KeyValuePair<IPEndPoint, UdpServerTransportConnection>(remoteEndPoint, connection)))
+		{
 			RetireMetrics(connection.GetUdpDeliveryMetrics());
+		}
 	}
 
 	private void RetireMetrics(UdpDeliveryMetricsSnapshot snapshot)
@@ -171,12 +211,18 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 			}
 
 			if (!UdpEnvelopeCodec.TryDecode(received.Buffer, out UdpEnvelope envelope, out _, _settings.UdpDelivery.MaxDatagramBytes))
+			{
 				continue;
+			}
 
 			UdpServerTransportConnection connection = null!;
 			while (!_connections.TryGetValue(received.RemoteEndPoint, out connection!))
 			{
-				if (!IsInitialSessionEnvelope(envelope)) break;
+				if (!IsInitialSessionEnvelope(envelope))
+				{
+					break;
+				}
+
 				var candidate = new UdpServerTransportConnection(
 					this,
 					received.RemoteEndPoint,
@@ -192,13 +238,20 @@ public sealed class UdpServerTransport : IServerTransport, IUdpDeliveryMetricsSo
 				await candidate.CloseFromOwnerAsync();
 			}
 
-			if (connection is not null) connection.TryProcessDatagram(received.Buffer);
+			if (connection is not null)
+			{
+				connection.TryProcessDatagram(received.Buffer);
+			}
 		}
 	}
 
 	private static bool IsInitialSessionEnvelope(UdpEnvelope envelope)
 	{
-		if (!envelope.HasPayload || !envelope.IsReliable || envelope.Channel != UdpDeliveryChannel.Control) return false;
+		if (!envelope.HasPayload || !envelope.IsReliable || envelope.Channel != UdpDeliveryChannel.Control)
+		{
+			return false;
+		}
+
 		ReadNetworkPacketResult packet = SignalShared.ReadNetworkDatagram(envelope.Payload);
 		return packet.Success && packet.PacketType is PacketType.HandshakeRequest or PacketType.ReconnectRequest;
 	}
@@ -211,6 +264,7 @@ internal sealed class UdpServerTransportConnection : ITransportConnection, IUdpD
 	private readonly UdpDeliveryPeer _deliveryPeer;
 	private int _closed;
 
+	/// <summary>Creates a delivery peer for the remote endpoint on the server transport.</summary>
 	public UdpServerTransportConnection(UdpServerTransport owner, IPEndPoint remoteEndPoint, UdpDeliverySettings settings, int receiveQueueCapacity)
 	{
 		_owner = owner;
@@ -221,26 +275,42 @@ internal sealed class UdpServerTransportConnection : ITransportConnection, IUdpD
 	public bool IsConnected => Volatile.Read(ref _closed) == 0 && _owner.IsRunning;
 	public EndPoint RemoteEndPoint => _remoteEndPoint;
 
+	/// <summary>Sends a framed packet over the connection.</summary>
 	public Task SendAsync(byte[] packet, CancellationToken token = default)
 	{
 		ReadNetworkPacketResult parsed = SignalShared.ReadNetworkDatagram(packet);
-		if (!parsed.Success) throw new ArgumentException("The UDP transport requires one valid framed HawkNet packet.", nameof(packet));
+		if (!parsed.Success)
+		{
+			throw new ArgumentException("The UDP transport requires one valid framed HawkNet packet.", nameof(packet));
+		}
+
 		return SendAsync(packet, PacketDeliveryPolicy.GetDefault(parsed.PacketType), token);
 	}
 
+	/// <summary>Sends a framed packet over the connection.</summary>
 	public Task SendAsync(byte[] packet, DeliveryOptions delivery, CancellationToken token = default)
 	{
-		if (!IsConnected) throw new InvalidOperationException("UDP endpoint is disconnected.");
+		if (!IsConnected)
+		{
+			throw new InvalidOperationException("UDP endpoint is disconnected.");
+		}
+
 		return _deliveryPeer.SendAsync(packet, delivery, token);
 	}
 
+	/// <summary>Reads the next framed packet and returns its read result.</summary>
 	public async Task<ReadNetworkPacketResult> ReadPacketAsync(CancellationToken token = default)
 	{
-		if (!IsConnected) return FailedRead("UDP endpoint disconnected.");
+		if (!IsConnected)
+		{
+			return FailedRead("UDP endpoint disconnected.");
+		}
+
 		try { return SignalShared.ReadNetworkDatagram(await _deliveryPeer.ReceiveAsync(token)); }
 		catch (IOException exception) { return FailedRead(exception.Message); }
 	}
 
+	/// <summary>Closes the current connection.</summary>
 	public async Task DisconnectAsync()
 	{
 		if (Interlocked.Exchange(ref _closed, 1) == 0)
@@ -250,6 +320,7 @@ internal sealed class UdpServerTransportConnection : ITransportConnection, IUdpD
 		}
 	}
 
+	/// <summary>Closes the transport connection and releases its resources.</summary>
 	public ValueTask DisposeAsync()
 	{
 		return new ValueTask(DisconnectAsync());
@@ -257,7 +328,11 @@ internal sealed class UdpServerTransportConnection : ITransportConnection, IUdpD
 
 	internal bool TryProcessDatagram(byte[] datagram)
 	{
-		if (!IsConnected) return false;
+		if (!IsConnected)
+		{
+			return false;
+		}
+
 		try { _deliveryPeer.ProcessDatagram(datagram); return !_deliveryPeer.IsFailed; }
 		catch (InvalidDataException) { return true; }
 		catch (IOException) { return false; }
@@ -271,7 +346,9 @@ internal sealed class UdpServerTransportConnection : ITransportConnection, IUdpD
 		}
 	}
 
+	/// <summary>Returns a snapshot of the UDP delivery counters and timing measurements.</summary>
 	public UdpDeliveryMetricsSnapshot GetUdpDeliveryMetrics() => _deliveryPeer.GetUdpDeliveryMetrics();
+	/// <summary>Counts a pending send replaced by a newer one.</summary>
 	public void RecordSupersededSend() => _deliveryPeer.RecordSupersededSend();
 
 	private static ReadNetworkPacketResult FailedRead(string message) => new()

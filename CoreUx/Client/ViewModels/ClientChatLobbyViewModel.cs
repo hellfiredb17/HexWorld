@@ -20,11 +20,13 @@ public sealed class ClientChatLobbyViewModel : ObservableObject, IDisposable
     private bool _isReady;
     private int? _currentPlayerId;
 
+    /// <summary>Creates the lobby view model and subscribes it to runtime updates.</summary>
     public ClientChatLobbyViewModel()
         : this(new MockClientChatLobbyRuntime())
     {
     }
 
+    /// <summary>Creates the lobby view model and subscribes it to runtime updates.</summary>
     public ClientChatLobbyViewModel(IClientChatLobbyRuntime runtime)
     {
         _runtime = runtime;
@@ -306,6 +308,7 @@ public sealed class ClientChatLobbyViewModel : ObservableObject, IDisposable
         UpdateCountdownText();
     }
 
+    /// <summary>Detaches the view model from runtime updates.</summary>
     public void Dispose()
     {
         _runtime.SnapshotChanged -= OnSnapshotChanged;

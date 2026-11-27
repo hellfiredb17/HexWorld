@@ -23,6 +23,7 @@ namespace HawkNet.Core.Client
 
 		//---- Ctor
 		//---------
+		/// <summary>Connects the packet decoder to the client and its event dispatcher.</summary>
 		public ClientNetworkMessageHandler(
 			GameClient client,
 			IEventDispatcher eventDispatcher,
@@ -37,6 +38,7 @@ namespace HawkNet.Core.Client
 
 		//---- Public
 		//-----------
+		/// <summary>Subscribes to the game client's connection and packet events.</summary>
 		public void Start()
 		{
 			HawkNet.Core.Guard.NotDisposed(_disposed, this);
@@ -54,6 +56,7 @@ namespace HawkNet.Core.Client
 			_state = ServiceState.Ready;
 		}
 
+		/// <summary>Detaches the handler from the game client's events.</summary>
 		public void Stop()
 		{
 			if(!_isStarted)
@@ -69,6 +72,7 @@ namespace HawkNet.Core.Client
 			_state = ServiceState.NotInitialized;
 		}
 
+		/// <summary>Stops handling client events and marks the handler disposed.</summary>
 		public void Dispose()
 		{
 			if(_disposed)
@@ -80,28 +84,33 @@ namespace HawkNet.Core.Client
 			_disposed = true;
 		}
 
+		/// <summary>Marks the service as initializing.</summary>
 		public Task CreateAsync(CancellationToken token = default)
 		{
 			_state = ServiceState.Initializing;
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Starts listening for client connection and packet events.</summary>
 		public Task InitializeAsync(CancellationToken token = default)
 		{
 			Start();
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Stops listening for client connection and packet events.</summary>
 		public Task ShutdownAsync(CancellationToken token = default)
 		{
 			Stop();
 			return Task.CompletedTask;
 		}
 
+		/// <summary>Completes registration without adding dependent services.</summary>
 		public void RegisterServices()
 		{
 		}
 
+		/// <summary>Stops listening for client connection and packet events.</summary>
 		public void UnregisterServices()
 		{
 			Stop();

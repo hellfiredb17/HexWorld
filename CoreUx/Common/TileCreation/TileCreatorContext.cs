@@ -7,6 +7,7 @@ namespace HawkNet.CoreUx.Common.TileCreation;
 /// Adapters created by this component are disposed when they implement IDisposable.</summary>
 public sealed class TileCreatorContext
 {
+    /// <summary>Sets the factory used to create independent tile layer previews.</summary>
     public TileCreatorContext(Func<ITexturePreviewAdapter> previewAdapterFactory)
     {
         PreviewAdapterFactory = previewAdapterFactory ?? throw new ArgumentNullException(nameof(previewAdapterFactory));
@@ -25,9 +26,16 @@ public sealed class TileCreatorContext
 
     internal ITexturePreviewAdapter CreatePreview(TileModel model)
     {
-        if (ModelPreviewAdapterFactory is { } factory) return factory(model);
+        if (ModelPreviewAdapterFactory is { } factory)
+        {
+            return factory(model);
+        }
+
         if (model != InitialModel)
+        {
             throw new NotSupportedException("This host must supply a model-aware preview factory to change the tile model.");
+        }
+
         return PreviewAdapterFactory();
     }
     public string? FilePath { get; init; }

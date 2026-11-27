@@ -61,11 +61,13 @@ public sealed class ServerSettingsViewModel : ObservableObject
     private string _serviceModules = string.Empty;
     private string _gameStateModules = string.Empty;
 
+    /// <summary>Initializes the server settings form and launch commands.</summary>
     public ServerSettingsViewModel()
         : this(ServerConfigLoader.LoadOrDefault(), new MockServerLauncher())
     {
     }
 
+    /// <summary>Initializes the server settings form and launch commands.</summary>
     public ServerSettingsViewModel(GameHostConfig config, IServerLauncher serverLauncher)
     {
         _sourceConfig = config;
@@ -193,8 +195,11 @@ public sealed class ServerSettingsViewModel : ObservableObject
         get => _protocol;
         set
         {
-            if (SetProperty(ref _protocol, value)) OnPropertyChanged(nameof(IsUdpSelected));
-        }
+            if (SetProperty(ref _protocol, value))
+			{
+				OnPropertyChanged(nameof(IsUdpSelected));
+			}
+		}
     }
 
     public bool IsUdpSelected => Protocol == TransportProtocol.Udp;
@@ -316,6 +321,7 @@ public sealed class ServerSettingsViewModel : ObservableObject
         set => SetProperty(ref _gameStateModules, value);
     }
 
+    /// <summary>Builds a configuration using the values entered in the settings form.</summary>
     public GameHostConfig ToConfig()
     {
         return _sourceConfig with

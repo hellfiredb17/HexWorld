@@ -11,8 +11,9 @@ namespace HawkNet.Tests
 {
 	public class ClientNetworkMessageHandlerTests
 	{
+		/// <summary>Verifies that the client connection event includes the handshake data.</summary>
 		[Fact]
-		public async Task Connected_DispatchesClientConnectedEventWithHandshakeData()
+		public async Task ConnectedDispatchesClientConnectedEventWithHandshakeData()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -43,8 +44,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that a received packet is published to client event subscribers.</summary>
 		[Fact]
-		public async Task PacketReceived_DispatchesClientPacketReceivedEvent()
+		public async Task PacketReceivedDispatchesClientPacketReceivedEvent()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -76,8 +78,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that a valid state change raises both the parsed and raw packet events.</summary>
 		[Fact]
-		public async Task GameStateChangePacket_DispatchesParsedStateChangeEventAndRawPacketEvent()
+		public async Task GameStateChangePacketDispatchesParsedStateChangeEventAndRawPacketEvent()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -124,8 +127,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that invalid state change data suppresses the parsed event.</summary>
 		[Fact]
-		public async Task GameStateChangePacket_WithInvalidPayload_DoesNotDispatchParsedStateChangeEvent()
+		public async Task GameStateChangePacketWithInvalidPayloadDoesNotDispatchParsedStateChangeEvent()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -163,8 +167,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that a valid game message raises both the parsed and raw packet events.</summary>
 		[Fact]
-		public async Task GameStateMessagePacket_DispatchesParsedGameStateMessageEventAndRawPacketEvent()
+		public async Task GameStateMessagePacketDispatchesParsedGameStateMessageEventAndRawPacketEvent()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -212,8 +217,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that transport disconnection publishes a client disconnection event.</summary>
 		[Fact]
-		public async Task Disconnected_DispatchesClientDisconnectedEvent()
+		public async Task DisconnectedDispatchesClientDisconnectedEvent()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -240,8 +246,9 @@ namespace HawkNet.Tests
 			await disconnectedTcs.Task.WaitAsync(TimeSpan.FromSeconds(2));
 		}
 
+		/// <summary>Verifies that one failing subscriber allows subsequent packet handlers to run.</summary>
 		[Fact]
-		public async Task PacketDispatch_ContinuesWhenOneSubscriberFails()
+		public async Task PacketDispatchContinuesWhenOneSubscriberFails()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -277,8 +284,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that stopping the handler detaches it from client events.</summary>
 		[Fact]
-		public async Task Stop_UnsubscribesFromGameClientEvents()
+		public async Task StopUnsubscribesFromGameClientEvents()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);

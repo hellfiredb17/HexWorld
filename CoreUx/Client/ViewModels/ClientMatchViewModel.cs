@@ -25,18 +25,21 @@ public sealed class ClientMatchViewModel : ObservableObject, IDisposable
     private string _commandId = "ping";
     private string _commandPayload = string.Empty;
     private string _statusMessage = "Match state received.";
-    private const string DefaultRegionId = "rect island";
+    private const string _defaultRegionId = "rect island";
 
+    /// <summary>Creates the match view model and subscribes to match and world updates.</summary>
     public ClientMatchViewModel()
         : this(new MockClientMatchRuntime())
     {
     }
 
+    /// <summary>Creates the match view model and subscribes to match and world updates.</summary>
     public ClientMatchViewModel(IClientMatchRuntime runtime)
         : this(runtime, WorldViewerConfig.CreateDefault())
     {
     }
 
+    /// <summary>Creates the match view model and subscribes to match and world updates.</summary>
     public ClientMatchViewModel(IClientMatchRuntime runtime, WorldViewerConfig worldViewerConfig)
     {
         _runtime = runtime;
@@ -174,7 +177,7 @@ public sealed class ClientMatchViewModel : ObservableObject, IDisposable
             ApplySnapshot(snapshot);
             if (snapshot.World is null || snapshot.World.Entities.Count == 0)
             {
-                await _runtime.RequestWorldStateAsync(DefaultRegionId);
+                await _runtime.RequestWorldStateAsync(_defaultRegionId);
             }
         }
         catch (OperationCanceledException)
@@ -333,7 +336,7 @@ public sealed class ClientMatchViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            await _runtime.RequestWorldStateAsync(string.IsNullOrWhiteSpace(World.RegionId) ? DefaultRegionId : World.RegionId);
+            await _runtime.RequestWorldStateAsync(string.IsNullOrWhiteSpace(World.RegionId) ? _defaultRegionId : World.RegionId);
         }
         catch (OperationCanceledException)
         {
@@ -410,6 +413,7 @@ public sealed class ClientMatchViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Detaches the view model from runtime updates.</summary>
     public void Dispose()
     {
         _disposed = true;

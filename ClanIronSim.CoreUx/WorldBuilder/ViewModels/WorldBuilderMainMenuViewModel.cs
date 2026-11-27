@@ -7,6 +7,7 @@ public sealed class WorldBuilderMainMenuViewModel : ObservableObject
 {
     private string _statusMessage = "Choose how to start world authoring.";
 
+    /// <summary>Creates the commands exposed by the world builder menu.</summary>
     public WorldBuilderMainMenuViewModel()
     {
         ModifyExistingCommand = new AsyncRelayCommand(_ =>

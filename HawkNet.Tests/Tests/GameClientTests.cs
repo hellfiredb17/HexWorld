@@ -10,8 +10,9 @@ namespace HawkNet.Tests
 {
 	public class GameClientTests
 	{
+		/// <summary>Verifies that the client requests a session and retains the server's confirmation.</summary>
 		[Fact]
-		public async Task ConnectAsync_SendsSessionRequestAndStoresServerConfirmation()
+		public async Task ConnectAsyncSendsSessionRequestAndStoresServerConfirmation()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -43,8 +44,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that receiving a packet raises the client packet event.</summary>
 		[Fact]
-		public async Task ReceivePacket_RaisesPacketReceived()
+		public async Task ReceivePacketRaisesPacketReceived()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -69,8 +71,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that a client send writes the framed packet to the server stream.</summary>
 		[Fact]
-		public async Task SendPacketAsync_WritesToServerStream()
+		public async Task SendPacketAsyncWritesToServerStream()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -93,8 +96,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that the client sends header-only heartbeats after connection confirmation.</summary>
 		[Fact]
-		public async Task HeartbeatLoop_SendsHeaderOnlyHeartbeatAfterConnectionConfirmation()
+		public async Task HeartbeatLoopSendsHeaderOnlyHeartbeatAfterConnectionConfirmation()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port, heartbeatIntervalSeconds: 1);
@@ -114,8 +118,9 @@ namespace HawkNet.Tests
 			await client.DisconnectAsync();
 		}
 
+		/// <summary>Verifies that repeated disconnect calls raise a single disconnection event.</summary>
 		[Fact]
-		public async Task DisconnectAsync_IsIdempotentAndRaisesDisconnectedOnce()
+		public async Task DisconnectAsyncIsIdempotentAndRaisesDisconnectedOnce()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
@@ -138,8 +143,9 @@ namespace HawkNet.Tests
 			Assert.Equal(1, disconnectedCount);
 		}
 
+		/// <summary>Verifies that reconnect sends the saved player ID and reconnect token.</summary>
 		[Fact]
-		public async Task ReconnectAsync_SendsStoredPlayerIdAndReconnectToken()
+		public async Task ReconnectAsyncSendsStoredPlayerIdAndReconnectToken()
 		{
 			using var listener = StartListener(out int port);
 			var client = CreateClient(port);
