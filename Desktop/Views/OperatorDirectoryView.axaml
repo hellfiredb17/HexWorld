@@ -21,8 +21,14 @@
         <Button x:Name="SubmitButton" Content="Sign in" Classes="primary" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" IsDefault="True" Click="SubmitClicked" />
         <Button x:Name="SwitchButton" Content="Create account" HorizontalAlignment="Center" Click="SwitchFormClicked" />
+        <StackPanel x:Name="BackendActions" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+          <Button x:Name="EditBackendButton" Content="Edit backend" Click="EditBackendClicked" />
+          <Button x:Name="RemoveBackendButton" Content="Remove backend" Click="RemoveBackendClicked" />
+        </StackPanel>
       </StackPanel>
     </Border>
+
+    <ContentControl x:Name="BackendSetup" IsVisible="False" />
 
     <Grid x:Name="Dashboard" RowDefinitions="*,*" IsVisible="False">
       <Grid RowDefinitions="Auto,*,Auto" Margin="0,0,0,20">

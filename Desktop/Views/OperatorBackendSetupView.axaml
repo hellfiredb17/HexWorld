@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HawkNet.Desktop.Views.OperatorBackendSetupView">
+  <ScrollViewer>
+    <Border Classes="settings-section" Padding="32" MaxWidth="460"
+            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12">
+      <StackPanel Spacing="12" MinWidth="300">
+        <TextBlock Text="Backend setup" FontSize="30" FontWeight="SemiBold" />
+        <TextBlock Text="Choose how HawkNet connects to your backend." TextWrapping="Wrap" />
+        <TextBlock Text="Sign-in type" />
+        <ComboBox x:Name="SignInTypes" AutomationProperties.Name="Sign-in type"
+                  HorizontalAlignment="Stretch" SelectionChanged="SignInTypeChanged" />
+        <TextBlock Text="Provider name" />
+        <TextBox x:Name="ProviderName" AutomationProperties.Name="Provider name" />
+        <StackPanel x:Name="CredentialFields" Spacing="12" />
+        <TextBlock x:Name="SetupError" Foreground="{DynamicResource DangerHoverBrush}"
+                   IsVisible="False" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button x:Name="CancelButton" Content="Cancel" Click="CancelClicked" />
+          <Button x:Name="SaveButton" Content="Save" Classes="primary" IsDefault="True" Click="SaveClicked" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

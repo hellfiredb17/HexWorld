@@ -9,6 +9,59 @@ namespace HawkNet.Tests;
 
 public sealed class OperatorBackendTests
 {
+    /// <summary>Verifies first run, persistence, and removal using a temporary per-user config folder.</summary>
+    [Fact]
+    public async Task OperatorConfigSupportsFirstRunSaveReloadAndRemoval()
+    {
+        using var files = new TemporaryConfigDirectory();
+        using var operatorClient = new Operator();
+        string path = Path.Combine(files.Path, "operator.json");
+        string backendPath = Path.Combine(files.Path, "backend.json");
+
+        var result = await operatorClient.ConfigureFromFileAsync(path);
+
+        Assert.True(result.Success, result.ErrorMessage);
+        Assert.False(operatorClient.IsReady);
+        Assert.False(File.Exists(backendPath));
+        using (var initial = JsonDocument.Parse(await File.ReadAllTextAsync(path)))
+        {
+            Assert.False(initial.RootElement.GetProperty("allowAutoRedirect").GetBoolean());
+            Assert.Equal(15, initial.RootElement.GetProperty("timeoutRequestInSec").GetInt32());
+            Assert.Equal(JsonValueKind.Null, initial.RootElement.GetProperty("operatorBackendPath").ValueKind);
+        }
+
+        await File.WriteAllTextAsync(path, """{"timeoutRequestInSec":23,"allowAutoRedirect":true}""");
+        var values = new Dictionary<string, string>
+        {
+            ["projectUrl"] = "https://example.test",
+            ["publishableKey"] = "sb_publishable_test",
+            ["unused"] = "ignored"
+        };
+        var saved = await operatorClient.SaveBackendAsync(path, SignInType.UrlAndKey, "Display name only", values);
+        Assert.True(saved.Success, saved.ErrorMessage);
+        using (var backend = JsonDocument.Parse(await File.ReadAllTextAsync(backendPath)))
+        {
+            Assert.Equal("UrlAndKey", backend.RootElement.GetProperty("signin").GetString());
+            Assert.Equal("Display name only", backend.RootElement.GetProperty("provider").GetString());
+            Assert.False(backend.RootElement.TryGetProperty("unused", out _));
+        }
+
+        using var reopened = new Operator();
+        var reloaded = await reopened.ConfigureFromFileAsync(path);
+        Assert.True(reloaded.Success, reloaded.ErrorMessage);
+        var first = Assert.IsType<OperatorUrlAndKeyBackend>(reopened.CreateBackend());
+        Assert.NotSame(first, reopened.CreateBackend());
+
+        var removed = await reopened.RemoveBackendAsync(path);
+        Assert.True(removed.Success, removed.ErrorMessage);
+        Assert.False(reopened.IsReady);
+        Assert.False(File.Exists(backendPath));
+        using var updated = JsonDocument.Parse(await File.ReadAllTextAsync(path));
+        Assert.Equal(JsonValueKind.Null, updated.RootElement.GetProperty("operatorBackendPath").ValueKind);
+        Assert.True(updated.RootElement.GetProperty("allowAutoRedirect").GetBoolean());
+        Assert.Equal(23, updated.RootElement.GetProperty("timeoutRequestInSec").GetInt32());
+    }
+
     /// <summary>Checks sign-in, token refresh, ownership-safe retries, and unsuccessful deletes.</summary>
     [Fact]
     public async Task InstanceMutationsUseAuthenticatedOwnerAndStableLaunchId()
@@ -158,7 +211,7 @@ public sealed class OperatorBackendTests
         await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => session.ListRunningInstancesAsync(default));
     }
 
-    private static SupabaseOperatorBackend Backend(HttpClient http) =>
+    private static OperatorUrlAndKeyBackend Backend(HttpClient http) =>
         new(http, new Uri("https://operator.test"), "sb_publishable_fixture");
 
     private static HttpResponseMessage Grant(string access, int expires = 3600) => new(HttpStatusCode.OK)
@@ -179,5 +232,18 @@ public sealed class OperatorBackendTests
             Assert.Equal("sb_publishable_fixture", Assert.Single(request.Headers.GetValues("apikey")));
             return Steps.Dequeue()(request);
         }
+    }
+}
+
+internal sealed class TemporaryConfigDirectory : IDisposable
+{
+    public string Path { get; } = Directory.CreateTempSubdirectory("hawknet-config-").FullName;
+
+    /// <summary>Deletes the test's config files and their temporary directory.</summary>
+    public void Dispose()
+    {
+        File.Delete(System.IO.Path.Combine(Path, "backend.json"));
+        File.Delete(System.IO.Path.Combine(Path, "operator.json"));
+        Directory.Delete(Path);
     }
 }

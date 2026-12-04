@@ -1,5 +1,6 @@
 {
   "provider": "Supabase",
+  "signin": "UrlAndKey",
   "projectUrl": "https://fbxjljjqejndcdzroimj.supabase.co",
   "publishableKey": "sb_publishable_Bs-40eJMnfZjBtdghBpjNA_NRzQZm02"
 }

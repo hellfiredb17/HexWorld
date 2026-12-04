@@ -24,7 +24,6 @@
 
   <ItemGroup>
     <None Include="Config\desktop-flow.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Config\backend.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Config\game-client.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Config\game-server.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

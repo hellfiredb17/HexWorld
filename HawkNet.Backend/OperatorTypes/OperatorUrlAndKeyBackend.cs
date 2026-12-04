@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace HawkNet.Backend.Supabase;
 
-public sealed class SupabaseOperatorBackend : IOperatorBackend
+public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 {
 	private static readonly JsonSerializerOptions _json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 	private readonly HttpClient _http;
@@ -14,7 +14,15 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 	private Session? _activeSession;
 
 	/// <summary>Creates a backend for an HTTPS Supabase project and validates its URL and publishable key.</summary>
-	public SupabaseOperatorBackend(HttpClient http, Uri project, string publishableKey)
+	public OperatorUrlAndKeyBackend(HttpClient http, Uri project, string publishableKey)
+	{
+		ValidateSettings(project, publishableKey);
+		_http = http;
+		_project = project;
+		_key = publishableKey;
+	}
+
+	internal static void ValidateSettings(Uri project, string publishableKey)
 	{
 		if (!project.IsAbsoluteUri || project.Scheme != Uri.UriSchemeHttps ||
 			project.PathAndQuery != "/" || project.UserInfo.Length != 0 || project.Fragment.Length != 0)
@@ -26,10 +34,6 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 		{
 			throw new ArgumentException("Configure a Supabase publishable key in backend.json.");
 		}
-
-		_http = http;
-		_project = project;
-		_key = publishableKey;
 	}
 
 	/// <summary>Authenticates the operator with their email and password and returns a session.</summary>
@@ -174,7 +178,7 @@ public sealed class SupabaseOperatorBackend : IOperatorBackend
 	private enum InstanceOperation { Register, Unregister, Heartbeat }
 
 	/// <summary>Uses the issued credentials to access the operator directory on the supplied backend.</summary>
-	private sealed class Session(SupabaseOperatorBackend backend, Credentials initial) : IOperatorSession
+	private sealed class Session(OperatorUrlAndKeyBackend backend, Credentials initial) : IOperatorSession
 	{
 		// Refresh tokens rotate. Serialize exchanges and sign-out for this session.
 		private readonly SemaphoreSlim _gate = new(1, 1);

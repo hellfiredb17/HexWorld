@@ -20,6 +20,63 @@ public sealed class OperatorDesktopFlowTests
     /// <summary>Creates the headless Avalonia application used by the operator flow test.</summary>
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new());
 
+    /// <summary>Verifies the setup screen can save, edit, and remove a backend before sign-in.</summary>
+    [Fact]
+    public async Task OperatorSetupCanSaveEditAndRemoveBackend()
+    {
+        using var files = new TemporaryConfigDirectory();
+        using var operatorClient = new Operator();
+        using var ui = HeadlessUnitTestSession.StartNew(typeof(OperatorDesktopFlowTests));
+        await ui.Dispatch<bool>(async () =>
+        {
+            var home = new OperatorDirectoryView(operatorClient, Path.Combine(files.Path, "operator.json"));
+            var window = Desktop.Program.CreateServerMainWindow(home);
+            window.Show();
+            try
+            {
+                var login = home.FindControl<Border>("LoginPage")!;
+                var setupHost = home.FindControl<ContentControl>("BackendSetup")!;
+                await WaitUntilAsync(() => setupHost.IsVisible && home.IsEnabled);
+                Assert.False(login.IsVisible);
+                var setup = Assert.IsType<OperatorBackendSetupView>(setupHost.Content);
+                var provider = setup.FindControl<TextBox>("ProviderName")!;
+                provider.Text = "Test backend";
+                var fields = setup.FindControl<StackPanel>("CredentialFields")!.Children.OfType<TextBox>().ToArray();
+                Assert.Equal(2, fields.Length);
+                fields[0].Text = "https://example.test";
+
+                Click(setup, "SaveButton");
+                await WaitUntilAsync(() => setup.FindControl<TextBlock>("SetupError")!.IsVisible);
+                Assert.Equal("Test backend", provider.Text);
+                Assert.False(operatorClient.IsReady);
+
+                fields[1].Text = "sb_publishable_ui_test";
+                Click(setup, "SaveButton");
+                await WaitUntilAsync(() => login.IsVisible);
+                Assert.True(operatorClient.IsReady);
+
+                Click(home, "EditBackendButton");
+                setup = Assert.IsType<OperatorBackendSetupView>(setupHost.Content);
+                provider = setup.FindControl<TextBox>("ProviderName")!;
+                Assert.Equal("Test backend", provider.Text);
+                provider.Text = "Renamed backend";
+                Click(setup, "SaveButton");
+                await WaitUntilAsync(() => login.IsVisible);
+                Assert.Equal("Renamed backend", operatorClient.BackendConfig?.GetProperty("provider").GetString());
+
+                Click(home, "RemoveBackendButton");
+                await WaitUntilAsync(() => setupHost.IsVisible && home.IsEnabled);
+                Assert.False(operatorClient.IsReady);
+                Assert.False(File.Exists(Path.Combine(files.Path, "backend.json")));
+                return true;
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
     /// <summary>Verifies that the operator dashboard requires successful authentication.</summary>
     [Fact]
     public async Task OperatorMustAuthenticateBeforeSeeingDashboard()
@@ -86,6 +143,20 @@ public sealed class OperatorDesktopFlowTests
             }
             finally { window.Close(); }
         }, CancellationToken.None);
+    }
+
+    private static void Click(Control parent, string name)
+    {
+        parent.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+        {
+            await Task.Delay(10, timeout.Token);
+        }
     }
 
     private sealed class TestBackend : IOperatorBackend, IOperatorSession

@@ -23,7 +23,7 @@ namespace HawkNet.Tests
 			string path = Path.Combine(Path.GetTempPath(), $"hawknet-directory-{Guid.NewGuid():N}.json");
 			var database = new DirectoryHandler();
 			using var http = new HttpClient(database);
-			var backend = new SupabaseOperatorBackend(http, new Uri("https://directory.test"), "sb_publishable_test");
+			var backend = new OperatorUrlAndKeyBackend(http, new Uri("https://directory.test"), "sb_publishable_test");
 			await backend.SignInAsync("test", "test", default);
 			var launcher = new DesktopServerLauncher(path, builder => builder.AddModule(new ClanIronSimMatchModule()), () => backend);
 			var config = CreateConfig(GetAvailablePort(), includeMatch: true);

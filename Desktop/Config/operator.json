@@ -1,0 +1,5 @@
+{
+  "allowAutoRedirect": false,
+  "timeoutRequestInSec": 15,
+  "operatorBackendPath": null
+}

@@ -2,14 +2,16 @@ using System.Net.Mail;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using HawkNet.Backend;
-using HawkNet.Desktop.Services;
 
 namespace HawkNet.Desktop.Views;
 
 public sealed partial class OperatorDirectoryView : UserControl
 {
     private readonly Func<IOperatorBackend> _createBackend;
+    private readonly Operator? _operatorClient;
+    private readonly string? _configPath;
     private IOperatorSession? _session;
+    private bool _initialized;
     private bool _registering;
 
     public event Action? SignedIn;
@@ -21,24 +23,66 @@ public sealed partial class OperatorDirectoryView : UserControl
     internal IOperatorBackend? SignedInBackend { get; private set; }
 
     /// <summary>Creates the operator sign-in and instance directory view.</summary>
-    public OperatorDirectoryView() : this(OperatorBackendFactory.CreateBackend) { }
+    public OperatorDirectoryView() : this(new Operator(), Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "HawkNet", "Config", "operator.json"))
+    {
+    }
 
     /// <summary>Creates the operator sign-in and instance directory view.</summary>
     public OperatorDirectoryView(Func<IOperatorBackend> createBackend)
     {
         InitializeComponent();
         _createBackend = createBackend;
-        Loaded += async (_, _) =>
+        BackendActions.IsVisible = false;
+        Loaded += OnLoaded;
+    }
+
+    internal OperatorDirectoryView(Operator operatorClient, string configPath)
+        : this(operatorClient.CreateBackend)
+    {
+        _operatorClient = operatorClient;
+        _configPath = configPath;
+        BackendActions.IsVisible = true;
+        LoginPage.IsVisible = false;
+    }
+
+    private async void OnLoaded(object? sender, RoutedEventArgs args)
+    {
+        if (!_initialized)
         {
-            if (_session is null)
+            _initialized = true;
+            if (_operatorClient is { } operatorClient)
             {
-                EmailBox.Focus();
+                await RunAsync(async () =>
+                {
+                    ResponseStatus status = await operatorClient.ConfigureFromFileAsync(_configPath!);
+                    if (!status.Success)
+                    {
+                        LoginPage.IsVisible = true;
+                        SubmitButton.IsEnabled = false;
+                        throw new InvalidDataException(status.ErrorMessage);
+                    }
+
+                    if (!operatorClient.IsReady)
+                    {
+                        ShowBackendSetup();
+                        return;
+                    }
+
+                    LoginPage.IsVisible = true;
+                });
             }
-            else
-            {
-                await RunAsync(LoadRowsAsync);
-            }
-        };
+        }
+
+        if (_session is not null)
+        {
+            await RunAsync(LoadRowsAsync);
+        }
+        else if (LoginPage.IsVisible)
+        {
+            EmailBox.Focus();
+        }
     }
 
     private void SetForm(bool registering)
@@ -107,6 +151,42 @@ public sealed partial class OperatorDirectoryView : UserControl
         {
             SignedIn?.Invoke();
         }
+    }
+
+    private void EditBackendClicked(object? sender, RoutedEventArgs args) => ShowBackendSetup();
+
+    private async void RemoveBackendClicked(object? sender, RoutedEventArgs args)
+    {
+        await RunAsync(async () =>
+        {
+            ResponseStatus status = await _operatorClient!.RemoveBackendAsync(_configPath!);
+            if (!status.Success)
+            {
+                throw new InvalidDataException(status.ErrorMessage);
+            }
+
+            ShowBackendSetup();
+        });
+    }
+
+    private void ShowBackendSetup()
+    {
+        ClearPasswords();
+        var setup = new OperatorBackendSetupView(_operatorClient!, _configPath!);
+        setup.Closed += CloseBackendSetup;
+        BackendSetup.Content = setup;
+        LoginPage.IsVisible = false;
+        BackendSetup.IsVisible = true;
+    }
+
+    private void CloseBackendSetup()
+    {
+        BackendSetup.Content = null;
+        BackendSetup.IsVisible = false;
+        LoginPage.IsVisible = true;
+        SubmitButton.IsEnabled = _operatorClient!.IsReady;
+        SetForm(false);
+        EmailBox.Focus();
     }
 
     private async Task LoadRowsAsync()

@@ -17,4 +17,8 @@
     <None Update="Resources\WorldData\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="StateMachine\" />
+  </ItemGroup>
+
 </Project>
