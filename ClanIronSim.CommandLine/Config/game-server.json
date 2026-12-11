@@ -1,4 +1,10 @@
 {
+  "Services": [
+    {"Name": "EventDispatcher", "Dependencies": ["ILogger"]},
+    {"Name": "PlayerIdentityService", "Dependencies": ["IEventDispatcher", "IConfigService", "ILogger"]},
+    {"Name": "ChatService", "Dependencies": ["IEventDispatcher", "IConfigService", "IPlayerIdentityService", "IPayloadCodec", "ILogger"]},
+    {"Name": "ServerDiagnostics", "Dependencies": ["IConfigService", "ILogger", "UpdateLoop"]}
+  ],
   "Description": "ClanIronSim HawkNet command-line server configuration.",
   "Server": {
     "Host": "127.0.0.1", "Port": 7777, "MaxPlayers": 64, "MaxConcurrentConnections": 100,

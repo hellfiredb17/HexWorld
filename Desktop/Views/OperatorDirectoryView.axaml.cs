@@ -2,6 +2,7 @@ using System.Net.Mail;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using HawkNet.Backend;
+using HawkNet.Core.UI;
 
 namespace HawkNet.Desktop.Views;
 
@@ -13,6 +14,8 @@ public sealed partial class OperatorDirectoryView : UserControl
     private IOperatorSession? _session;
     private bool _initialized;
     private bool _registering;
+    private IViewStagehand _navigation = null!;
+    private Task _startup = Task.CompletedTask;
 
     public event Action? SignedIn;
     public event Action? CreateInstanceRequested;
@@ -52,6 +55,7 @@ public sealed partial class OperatorDirectoryView : UserControl
         if (!_initialized)
         {
             _initialized = true;
+            await _startup;
             if (_operatorClient is { } operatorClient)
             {
                 await RunAsync(async () =>
@@ -59,18 +63,16 @@ public sealed partial class OperatorDirectoryView : UserControl
                     ResponseStatus status = await operatorClient.ConfigureFromFileAsync(_configPath!);
                     if (!status.Success)
                     {
-                        LoginPage.IsVisible = true;
                         SubmitButton.IsEnabled = false;
                         throw new InvalidDataException(status.ErrorMessage);
                     }
 
                     if (!operatorClient.IsReady)
                     {
-                        ShowBackendSetup();
+                        await ShowBackendSetupAsync();
                         return;
                     }
 
-                    LoginPage.IsVisible = true;
                 });
             }
         }
@@ -143,8 +145,7 @@ public sealed partial class OperatorDirectoryView : UserControl
             }
             EmailBox.Text = string.Empty;
             SignedInBackend = backend;
-            LoginPage.IsVisible = false;
-            Dashboard.IsVisible = true;
+            await _navigation.DispatchAsync("Authenticated");
             await LoadRowsAsync();
         });
         if (_session is not null)
@@ -153,7 +154,10 @@ public sealed partial class OperatorDirectoryView : UserControl
         }
     }
 
-    private void EditBackendClicked(object? sender, RoutedEventArgs args) => ShowBackendSetup();
+    private async void EditBackendClicked(object? sender, RoutedEventArgs args)
+    {
+        await ShowBackendSetupAsync();
+    }
 
     private async void RemoveBackendClicked(object? sender, RoutedEventArgs args)
     {
@@ -165,25 +169,49 @@ public sealed partial class OperatorDirectoryView : UserControl
                 throw new InvalidDataException(status.ErrorMessage);
             }
 
-            ShowBackendSetup();
+            await ShowBackendSetupAsync();
         });
     }
 
-    private void ShowBackendSetup()
+    internal void AttachNavigation(IViewStagehand navigation, Task startup)
     {
-        ClearPasswords();
+        _navigation = navigation;
+        _startup = startup;
+    }
+
+    internal Control ResolveView(string viewId)
+    {
+        return viewId switch
+        {
+            "SignIn" => LoginPage,
+            "Directory" => Dashboard,
+            "BackendSetup" => CreateBackendSetup(),
+            _ => throw new InvalidDataException($"Unknown desktop view '{viewId}'.")
+        };
+    }
+
+    private Control CreateBackendSetup()
+    {
         var setup = new OperatorBackendSetupView(_operatorClient!, _configPath!);
         setup.Closed += CloseBackendSetup;
         BackendSetup.Content = setup;
-        LoginPage.IsVisible = false;
-        BackendSetup.IsVisible = true;
+        return BackendSetup;
     }
 
-    private void CloseBackendSetup()
+    private Task ShowBackendSetupAsync()
     {
+        ClearPasswords();
+        return _navigation.DispatchAsync("ConfigureBackend");
+    }
+
+    private async void CloseBackendSetup()
+    {
+        await _navigation.DispatchAsync("Done");
+        if (BackendSetup.Content is OperatorBackendSetupView setup)
+        {
+            setup.Closed -= CloseBackendSetup;
+        }
         BackendSetup.Content = null;
-        BackendSetup.IsVisible = false;
-        LoginPage.IsVisible = true;
         SubmitButton.IsEnabled = _operatorClient!.IsReady;
         SetForm(false);
         EmailBox.Focus();
@@ -198,7 +226,7 @@ public sealed partial class OperatorDirectoryView : UserControl
         DirectoryStatus.Text = rows.Count == 0 ? "You have no running instances." : string.Empty;
     }
 
-    private void ReturnToSignIn()
+    private async Task ReturnToSignInAsync()
     {
         _session = null;
         SignedInBackend = null;
@@ -206,14 +234,16 @@ public sealed partial class OperatorDirectoryView : UserControl
         DirectoryStatus.Text = string.Empty;
         SetMessage(DirectoryError, null);
         SetForm(false);
-        Dashboard.IsVisible = false;
-        LoginPage.IsVisible = true;
+        if (Dashboard.IsVisible)
+        {
+            await _navigation.DispatchAsync("SignedOut");
+        }
     }
 
     private async void SignOutClicked(object? sender, RoutedEventArgs args)
     {
         var session = _session!;
-        ReturnToSignIn();
+        await ReturnToSignInAsync();
         await RunAsync(() => session.SignOutAsync(CancellationToken.None));
     }
 
@@ -225,7 +255,7 @@ public sealed partial class OperatorDirectoryView : UserControl
         try { await operation(); }
         catch (OperatorSignInRequiredException ex)
         {
-            ReturnToSignIn();
+            await ReturnToSignInAsync();
             SetMessage(AuthError, ex.Message);
         }
         catch (Exception ex)

@@ -157,6 +157,115 @@ namespace HawkNet.Tests
 			await Assert.ThrowsAsync<InvalidOperationException>(() => Services.GetAsync<TestService>());
 		}
 
+		/// <summary>Checks cycle rejection and rollback for forward registrations and aliased replacements.</summary>
+		[Fact]
+		public void RegistryValidatesProposedGraphBeforeCommitting()
+		{
+			var registry = new ServiceRegistry([
+				new() { Name = nameof(TestService), Dependencies = [nameof(BlockingService)] },
+				new() { Name = nameof(BlockingService), Dependencies = [nameof(ErrorStateService)] }
+			]);
+			var first = new TestService();
+			var second = new BlockingService();
+			registry.Register(first);
+			registry.Register(second);
+			Assert.Throws<InvalidOperationException>(() => registry.Replace<TestService>(second));
+			Assert.Same(first, registry.Get<TestService>());
+
+			var cycle = new ServiceRegistry([
+				new() { Name = nameof(TestService), Dependencies = [nameof(BlockingService)] },
+				new() { Name = nameof(BlockingService), Dependencies = [nameof(TestService)] }
+			]);
+			cycle.Register(first);
+			var error = Assert.Throws<InvalidOperationException>(() => cycle.Register(second));
+			Assert.Contains("TestService -> BlockingService -> TestService", error.Message);
+			Assert.False(cycle.TryGet<BlockingService>(out _));
+		}
+
+		/// <summary>Checks forward dependencies, concurrent retrieval, aliases, and isolation between registries.</summary>
+		[Fact]
+		public async Task InstanceStartupWaitsForConfiguredDependencies()
+		{
+			var registry = new ServiceRegistry([
+				new() { Name = nameof(TestService), Dependencies = [nameof(BlockingService)] }
+			]);
+			var dependent = new TestService();
+			registry.Register(dependent);
+			await Assert.ThrowsAsync<InvalidOperationException>(() => registry.GetAsync<TestService>());
+			var dependency = new BlockingService();
+			registry.Register(dependency);
+			registry.Register<IService>(dependency);
+			var startup = registry.InitializeAsync();
+			await dependency.InitializeStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+			var lookup = registry.GetAsync<TestService>();
+			Assert.False(lookup.IsCompleted);
+			Assert.Equal(0, dependent.InitializeCount);
+
+			var other = new ServiceRegistry();
+			other.Register(new TestService());
+			Assert.NotSame(dependent, await other.GetAsync<TestService>());
+			dependency.AllowInitialize.SetResult();
+			await Task.WhenAll(startup, lookup).WaitAsync(TimeSpan.FromSeconds(2));
+			Assert.Equal(1, dependent.InitializeCount);
+			Assert.Equal(1, dependency.InitializeCount);
+		}
+
+		/// <summary>Exercises lookup while registration is still publishing a service's startup.</summary>
+		[Fact]
+		public async Task LookupDuringRegistrationWaitsForActualStartup()
+		{
+			using var release = new ManualResetEventSlim();
+			var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			var service = new RegistrationHookService(() =>
+			{
+				entered.SetResult();
+				Assert.True(release.Wait(TimeSpan.FromSeconds(5)));
+			});
+			var registration = Task.Run(() => Services.RegisterService(service));
+			try
+			{
+				await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+				var lookup = Services.GetAsync<RegistrationHookService>();
+				Assert.False(lookup.IsCompleted);
+				release.Set();
+				Assert.Same(service, await lookup.WaitAsync(TimeSpan.FromSeconds(2)));
+			}
+			finally
+			{
+				release.Set();
+				await registration;
+			}
+		}
+
+		/// <summary>Checks that a startup callback cannot deadlock either registry by waiting for itself.</summary>
+		[Fact]
+		public async Task SelfWaitFailsDuringInitialization()
+		{
+			var registry = new ServiceRegistry();
+			registry.Register(new SelfWaitingService(() => registry.GetAsync<SelfWaitingService>()));
+			await Assert.ThrowsAsync<InvalidOperationException>(
+				() => registry.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(2)));
+
+			Services.RegisterService(new SelfWaitingService(() => Services.GetAsync<SelfWaitingService>()));
+			await Assert.ThrowsAsync<InvalidOperationException>(
+				() => Services.GetAsync<SelfWaitingService>().WaitAsync(TimeSpan.FromSeconds(2)));
+		}
+
+		private sealed class SelfWaitingService(Func<Task> wait) : TestService
+		{
+			/// <summary>Attempts to resolve its own startup task.</summary>
+			public override Task InitializeAsync(CancellationToken token = default) => wait();
+		}
+
+		private sealed class RegistrationHookService(Action hook) : TestService
+		{
+			/// <summary>Invokes the supplied callback during registration.</summary>
+			public override void RegisterServices()
+			{
+				hook();
+			}
+		}
+
 		private class TestService : IService
 		{
 			public ServiceState State { get; protected set; } = ServiceState.NotInitialized;
@@ -191,7 +300,7 @@ namespace HawkNet.Tests
 			}
 
 			/// <summary>Records the lifecycle callback for the service test.</summary>
-			public void RegisterServices()
+			public virtual void RegisterServices()
 			{
 				RegisterServicesCalled = true;
 			}

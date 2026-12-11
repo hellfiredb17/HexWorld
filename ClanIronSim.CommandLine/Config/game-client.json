@@ -1,4 +1,14 @@
 {
+  "Services": [
+    {"Name": "EventDispatcher", "Dependencies": ["ILogger"]},
+    {"Name": "GameClient", "Dependencies": ["IPayloadCodec"]},
+    {"Name": "ClientNetworkMessageHandler", "Dependencies": ["GameClient", "IEventDispatcher", "IPayloadCodec"]},
+    {"Name": "ClientGameStateManager", "Dependencies": ["IEventDispatcher"]},
+    {"Name": "ClientChatService", "Dependencies": ["GameClient", "IEventDispatcher", "IPayloadCodec"]},
+    {"Name": "ClientPlayerService", "Dependencies": ["IEventDispatcher"]},
+    {"Name": "ClientMatchService", "Dependencies": ["GameClient", "IPayloadCodec"]},
+    {"Name": "ClientDiagnostics", "Dependencies": []}
+  ],
   "Server": { "Host": "127.0.0.1", "Port": 7777 },
   "Networking": {
     "Protocol": "Tcp", "HeartbeatIntervalSeconds": 15, "ReconnectEnabled": true,

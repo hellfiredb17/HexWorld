@@ -2,11 +2,11 @@
 
 ## Current Priority
 
-The reusable Desktop server/client flow is complete enough for current LAN development. CoreUx is ClanIron-free, game tools are optional integrations, and both server and client setup screens expose validated TCP/UDP configuration.
+The reusable Desktop server/client flow is complete enough for current LAN development. CoreUx is game-independent, game tools are optional integrations, and both server and client setup screens expose validated TCP/UDP configuration.
 
 Near-term work should stay focused on:
 
-- Completing the ClanIron World Builder in `ClanIronSim.CoreUx`.
+- Completing the World Builder in the game's UX integration project.
 - Tuning the world viewer from real playtesting.
 - Running expanded integration and sustained LAN soak testing.
 - Keeping the Avalonia UI usable and easy to iterate on.

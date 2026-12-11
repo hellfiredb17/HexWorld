@@ -24,7 +24,7 @@ namespace HawkNet.Core.Server
 		private readonly UpdateLoop _updateLoop;
 		private readonly IPayloadCodec _payloadCodec;
 		private readonly GameStateManager _gameStateManager;
-		private readonly ServiceRegistry _services = new();
+		private readonly ServiceRegistry _services;
 		private readonly HawkNetServerContext _context;
 		private readonly IReadOnlyList<ServerGameStateRegistration> _gameStateRegistrations;
 		private readonly string[] _clientServiceModules;
@@ -83,6 +83,7 @@ namespace HawkNet.Core.Server
 		{
 			_config = config ?? throw new ArgumentNullException(nameof(config));
 			ServerConfiguration.Validate(_config).ThrowIfInvalid();
+			_services = new ServiceRegistry(_config.Services);
 			_configService = new ConfigService(_config);
 			_logger = CreateLogger(_config);
 
@@ -170,6 +171,7 @@ namespace HawkNet.Core.Server
 			_services.TryGet<IServerTransportFactory>(out var transportFactory);
 			_connectionManager = new ConnectionManager(_config, _logger, diagnostics, transportFactory);
 			_services.Replace(_connectionManager);
+			await _services.InitializeAsync();
 			_messageDispatcher = new MessageDispatcher(_connectionManager, _logger, diagnostics);
 			RegisterConfiguredGameStates();
 
@@ -212,6 +214,7 @@ namespace HawkNet.Core.Server
 		{
 			if(_connectionManager is null)
 			{
+				await _services.ShutdownAsync();
 				return;
 			}
 			lock (_lifecycleLock)
@@ -252,6 +255,7 @@ namespace HawkNet.Core.Server
 			{
 				await diagnostics.StopAsync();
 			}
+			await _services.ShutdownAsync();
 			_logger.Log("Stopped.", nameof(GameHost));
 			lock (_lifecycleLock)
 			{

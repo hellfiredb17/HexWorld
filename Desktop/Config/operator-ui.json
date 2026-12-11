@@ -1,0 +1,25 @@
+{
+  "entryPoints": {
+    "Startup": { "replacePage": "SignIn" }
+  },
+  "pages": {
+    "SignIn": {
+      "actions": {
+        "ConfigureBackend": { "openModal": "BackendSetup" },
+        "Authenticated": { "replacePage": "Directory" }
+      }
+    },
+    "Directory": {
+      "actions": {
+        "SignedOut": { "replacePage": "SignIn" }
+      }
+    }
+  },
+  "modals": {
+    "BackendSetup": {
+      "actions": {
+        "Done": { "closeModal": {} }
+      }
+    }
+  }
+}

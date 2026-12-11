@@ -1,4 +1,10 @@
 {
+  "Services": [
+    {"Name": "EventDispatcher", "Dependencies": ["ILogger"]},
+    {"Name": "PlayerIdentityService", "Dependencies": ["IEventDispatcher", "IConfigService", "ILogger"]},
+    {"Name": "ChatService", "Dependencies": ["IEventDispatcher", "IConfigService", "IPlayerIdentityService", "IPayloadCodec", "ILogger"]},
+    {"Name": "ServerDiagnostics", "Dependencies": ["IConfigService", "ILogger", "UpdateLoop"]}
+  ],
   "Description": "HawkNet game server configuration. Edit values to match environment.",
   "Server": {
     "Host": "0.0.0.0",

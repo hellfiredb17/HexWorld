@@ -32,6 +32,9 @@ namespace HawkNet.Core
 
 	public interface IServiceRegistry
 	{
+		/// <summary>Initializes the requested service and its dependencies in this registry.</summary>
+		Task<TService> GetAsync<TService>(CancellationToken token = default) where TService : class;
+
 		/// <summary>Registers the instance for its service type, rejecting duplicate registrations.</summary>
 		void Register<TService>(TService service)
 			where TService : class;
@@ -49,62 +52,12 @@ namespace HawkNet.Core
 			where TService : class;
 	}
 
-	public sealed class ServiceRegistry : IServiceRegistry
-	{
-		private readonly Dictionary<Type, object> _services = new();
-
-		/// <summary>Registers the instance for its service type, rejecting duplicate registrations.</summary>
-		public void Register<TService>(TService service)
-			where TService : class
-		{
-			HawkNet.Core.Guard.NotNull(service);
-
-			if(!_services.TryAdd(typeof(TService), service))
-			{
-				throw new InvalidOperationException($"Service '{typeof(TService).Name}' is already registered.");
-			}
-		}
-
-		/// <summary>Sets the service instance for the requested type, replacing any previous registration.</summary>
-		public void Replace<TService>(TService service)
-			where TService : class
-		{
-			HawkNet.Core.Guard.NotNull(service);
-			_services[typeof(TService)] = service;
-		}
-
-		/// <summary>Returns the registered service of the requested type or throws if it is missing.</summary>
-		public TService Get<TService>()
-			where TService : class
-		{
-			if(!TryGet<TService>(out var service))
-			{
-				throw new InvalidOperationException($"Service '{typeof(TService).Name}' is not registered.");
-			}
-
-			return service;
-		}
-
-		/// <summary>Returns true and supplies the registered service if its type is available.</summary>
-		public bool TryGet<TService>(out TService service)
-			where TService : class
-		{
-			if(_services.TryGetValue(typeof(TService), out var value) && value is TService typedService)
-			{
-				service = typedService;
-				return true;
-			}
-
-			service = null!;
-			return false;
-		}
-	}
-
 	public static class Services
 	{
 		//---- Variables
 		//--------------
 		private static readonly object _lock = new();
+		private static readonly AsyncLocal<ServiceEntry?> _starting = new();
 		private static readonly Dictionary<Type, ServiceEntry> _services = new();
 
 		//---- Public
@@ -122,7 +75,7 @@ namespace HawkNet.Core
 				}
 			}
 
-			return GetReadyServiceAsync<T>(entry, token);
+			return WaitForServiceAsync<T>(_starting.Value, entry, token);
 		}
 
 		/// <summary>Returns whether the registered service completed startup and is ready.</summary>
@@ -155,19 +108,29 @@ namespace HawkNet.Core
 				_services.Add(typeof(T), entry);
 			}
 
+			var parent = _starting.Value;
+			_starting.Value = entry;
 			try
 			{
 				service.RegisterServices();
-				entry.StartupTask = StartServiceAsync(service);
+				_ = StartServiceAsync(entry);
 			}
-			catch
+			catch(Exception error)
 			{
+				entry.Completion.TrySetException(error);
 				lock(_lock)
 				{
-					_services.Remove(typeof(T));
+					if(_services.TryGetValue(typeof(T), out var current) && current == entry)
+					{
+						_services.Remove(typeof(T));
+					}
 				}
 
 				throw;
+			}
+			finally
+			{
+				_starting.Value = parent;
 			}
 		}
 
@@ -224,6 +187,44 @@ namespace HawkNet.Core
 
 		//---- Private
 		//------------
+		private static async Task<T> WaitForServiceAsync<T>(ServiceEntry? caller, ServiceEntry target, CancellationToken token)
+			where T : class, IService
+		{
+			if(caller == null || caller.StartupTask.IsCompleted || target.StartupTask.IsCompleted)
+			{
+				return await GetReadyServiceAsync<T>(target, token);
+			}
+
+			lock(_lock)
+			{
+				if(CanReach(target, caller, new HashSet<ServiceEntry>()))
+				{
+					throw new InvalidOperationException($"Circular startup wait between '{caller.Service.GetType().Name}' and '{typeof(T).Name}'.");
+				}
+				caller.Waits.Add(target);
+			}
+			try
+			{
+				return await GetReadyServiceAsync<T>(target, token);
+			}
+			finally
+			{
+				lock(_lock)
+				{
+					caller.Waits.Remove(target);
+				}
+			}
+		}
+
+		private static bool CanReach(ServiceEntry entry, ServiceEntry target, HashSet<ServiceEntry> visited)
+		{
+			if(entry.StartupTask.IsCompleted || !visited.Add(entry))
+			{
+				return false;
+			}
+			return entry == target || entry.Waits.Any(next => CanReach(next, target, visited));
+		}
+
 		private static async Task<T> GetReadyServiceAsync<T>(ServiceEntry entry, CancellationToken token)
 			where T : class, IService
 		{
@@ -247,16 +248,30 @@ namespace HawkNet.Core
 			return (T)entry.Service;
 		}
 
-		private static async Task StartServiceAsync(IService service)
+		private static async Task StartServiceAsync(ServiceEntry entry)
 		{
-			await service.CreateAsync();
-			await service.InitializeAsync();
+			try
+			{
+				await entry.Service.CreateAsync();
+				await entry.Service.InitializeAsync();
+				entry.Completion.SetResult(true);
+			}
+			catch(OperationCanceledException error)
+			{
+				entry.Completion.TrySetCanceled(error.CancellationToken);
+			}
+			catch(Exception error)
+			{
+				entry.Completion.SetException(error);
+			}
 		}
 
 		private sealed class ServiceEntry
 		{
+			public List<ServiceEntry> Waits { get; } = new();
 			public IService Service { get; }
-			public Task StartupTask { get; set; } = Task.CompletedTask;
+			public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			public Task StartupTask => Completion.Task;
 
 			/// <summary>Records a service and its startup state.</summary>
 			public ServiceEntry(IService service)

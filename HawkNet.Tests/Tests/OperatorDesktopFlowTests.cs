@@ -15,6 +15,14 @@ using Xunit;
 
 namespace HawkNet.Tests;
 
+// A headless session installs Avalonia application services while other test collections create controls.
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class HeadlessDesktopCollection
+{
+    public const string Name = "Headless desktop";
+}
+
+[Collection(HeadlessDesktopCollection.Name)]
 public sealed class OperatorDesktopFlowTests
 {
     /// <summary>Creates the headless Avalonia application used by the operator flow test.</summary>

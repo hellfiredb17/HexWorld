@@ -1,4 +1,14 @@
 {
+  "Services": [
+    {"Name": "EventDispatcher", "Dependencies": ["ILogger"]},
+    {"Name": "GameClient", "Dependencies": ["IPayloadCodec"]},
+    {"Name": "ClientNetworkMessageHandler", "Dependencies": ["GameClient", "IEventDispatcher", "IPayloadCodec"]},
+    {"Name": "ClientGameStateManager", "Dependencies": ["IEventDispatcher"]},
+    {"Name": "ClientChatService", "Dependencies": ["GameClient", "IEventDispatcher", "IPayloadCodec"]},
+    {"Name": "ClientPlayerService", "Dependencies": ["IEventDispatcher"]},
+    {"Name": "ClientMatchService", "Dependencies": ["GameClient", "IPayloadCodec"]},
+    {"Name": "ClientDiagnostics", "Dependencies": []}
+  ],
   "Description": "HawkNet desktop client configuration. Edit values to match the target server.",
   "Server": {
     "Host": "127.0.0.1",

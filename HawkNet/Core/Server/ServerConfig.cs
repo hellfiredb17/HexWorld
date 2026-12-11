@@ -12,6 +12,7 @@ namespace HawkNet.Core.Server
 
 	public record GameHostConfig
 	{
+		public ServiceDefinition[] Services { get; init; } = Array.Empty<ServiceDefinition>();
 		// TODO: Move module/state settings behind a ConfigService once config ownership grows beyond this root record.
 		public ServerSettings Server { get; init; } = new();
 		public NetworkingSettings Networking { get; init; } = new();

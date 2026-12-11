@@ -86,15 +86,12 @@ namespace HawkNet.Core.Client
 
 	public sealed class HawkNetClient : IAsyncDisposable
 	{
-		private readonly ServiceRegistry _services = new();
-		private readonly List<IService> _startupServices = new();
+		private readonly ServiceRegistry _services;
 		private readonly ILogger _logger;
 		private readonly IPayloadCodec _payloadCodec;
 		private readonly HawkNetClientContext _context;
 		private readonly HawkNetClientBuilder _builder;
-		private int _startedServiceCount;
 		private int _registeredGameStateCount;
-		private bool _servicesInitialized;
 		private bool _disposed;
 
 		public EventDispatcher EventDispatcher { get; }
@@ -109,6 +106,7 @@ namespace HawkNet.Core.Client
 
 		private HawkNetClient(GameClientConfig config, Action<IHawkNetClientBuilder>? configure)
 		{
+			_services = new ServiceRegistry(config.Services);
 			_logger = new NetLogger();
 			EventDispatcher = new EventDispatcher(_logger);
 			_payloadCodec = new JsonPayloadCodec();
@@ -120,7 +118,7 @@ namespace HawkNet.Core.Client
 				_services,
 				GameClient);
 
-			_builder = new HawkNetClientBuilder(config, EventDispatcher, _services, _startupServices);
+			_builder = new HawkNetClientBuilder(config, EventDispatcher, _services);
 			_builder.RegisterServiceModule(
 				"core",
 				() => new ClientCoreModule(
@@ -219,7 +217,7 @@ namespace HawkNet.Core.Client
 			}
 
 			await GameClient.DisconnectAsync(token);
-			await ShutdownServicesAsync(token);
+			await _services.ShutdownAsync(token);
 			State = ServiceState.NotInitialized;
 		}
 
@@ -250,39 +248,8 @@ namespace HawkNet.Core.Client
 
 		private async Task InitializeServicesAsync(CancellationToken token)
 		{
-			if(_servicesInitialized && _startedServiceCount == _startupServices.Count)
-			{
-				return;
-			}
-
 			State = ServiceState.Initializing;
-			for(int index = _startedServiceCount; index < _startupServices.Count; index++)
-			{
-				var service = _startupServices[index];
-				service.RegisterServices();
-				await service.CreateAsync(token);
-				await service.InitializeAsync(token);
-				_startedServiceCount++;
-			}
-
-			_servicesInitialized = true;
-		}
-
-		private async Task ShutdownServicesAsync(CancellationToken token)
-		{
-			if(!_servicesInitialized)
-			{
-				return;
-			}
-
-			foreach(var service in _startupServices.AsEnumerable().Reverse())
-			{
-				await service.ShutdownAsync(token);
-				service.UnregisterServices();
-			}
-
-			_startedServiceCount = 0;
-			_servicesInitialized = false;
+			await _services.InitializeAsync(token);
 		}
 
 		private static void AddDefaults(IHawkNetClientBuilder builder)
@@ -381,19 +348,16 @@ namespace HawkNet.Core.Client
 		private readonly Dictionary<string, HawkNetClientGameStateModuleDescriptor> _gameStateModules = new(StringComparer.OrdinalIgnoreCase);
 		private readonly HashSet<string> _enabledServiceModules = new(StringComparer.OrdinalIgnoreCase);
 		private readonly HashSet<string> _enabledGameStateModules = new(StringComparer.OrdinalIgnoreCase);
-		private readonly List<IService> _startupServices;
 
 		/// <summary>Prepares the client service and game state registries for configuration.</summary>
 		public HawkNetClientBuilder(
 			GameClientConfig config,
 			IEventDispatcher events,
-			IServiceRegistry services,
-			List<IService> startupServices)
+			IServiceRegistry services)
 		{
 			Config = config;
 			Events = events;
 			Services = services;
-			_startupServices = startupServices;
 		}
 
 		public GameClientConfig Config { get; }
@@ -408,11 +372,6 @@ namespace HawkNet.Core.Client
 			where TService : class
 		{
 			Services.Register(service);
-			if(service is IService lifecycleService)
-			{
-				_startupServices.Add(lifecycleService);
-			}
-
 			return this;
 		}
 
