@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace HawkNet.Backend;
 
 public interface IOperatorBackend

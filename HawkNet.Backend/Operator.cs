@@ -23,6 +23,9 @@ public interface IOperator
 
     /// <summary>Creates a backend with independent sign-in state using the loaded configuration.</summary>
     IOperatorBackend CreateBackend();
+
+    /// <summary>Creates the selected provider's account adapter if installed.</summary>
+    IAccountProvider CreateAccountProvider();
 }
 
 /// <summary>Loads and saves operator settings and creates configured backends.</summary>
@@ -30,7 +33,7 @@ public sealed class Operator : IOperator, IDisposable
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    private readonly Dictionary<SignInType, IOperatorBackendHandler> _handlers;
+    private readonly Dictionary<string, IOperatorBackendHandler> _handlers;
     private readonly Dictionary<(bool AllowAutoRedirect, int Timeout), HttpClient> _clients = new();
     private readonly SemaphoreSlim _configGate = new(1);
     private Func<IOperatorBackend>? _createBackend;
@@ -40,6 +43,8 @@ public sealed class Operator : IOperator, IDisposable
 
     public JsonElement? BackendConfig { get; private set; }
 
+    public string? ConfiguredProviderId => BackendConfig is { } config ? ResolveHandler(config).ProviderId : null;
+
     public IReadOnlyCollection<IOperatorBackendHandler> BackendHandlers => _handlers.Values;
 
     /// <summary>Creates an operator with the built-in backend handlers.</summary>
@@ -47,10 +52,10 @@ public sealed class Operator : IOperator, IDisposable
     {
     }
 
-    /// <summary>Creates an operator that uses the supplied handlers by sign-in type.</summary>
+    /// <summary>Registers installed handlers by their stable provider IDs.</summary>
     public Operator(IEnumerable<IOperatorBackendHandler> handlers)
     {
-        _handlers = handlers.ToDictionary(handler => handler.SignInType);
+        _handlers = handlers.ToDictionary(handler => handler.ProviderId, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Loads or creates the operator settings. Success can also indicate that backend setup is needed.</summary>
@@ -86,35 +91,14 @@ public sealed class Operator : IOperator, IDisposable
     public Task<ResponseStatus> SaveBackendAsync(string filePath, SignInType signInType, string provider,
         IReadOnlyDictionary<string, string> values, CancellationToken token = default)
     {
-        return UpdateConfigurationAsync(async () =>
-        {
-            string configPath = Path.GetFullPath(filePath);
-            OperatorConfig config = await LoadOrCreateConfigAsync(configPath, token).ConfigureAwait(false);
-            string? previousBackendPath = ResolveBackendPath(configPath, config.OperatorBackendPath);
-            string backendPath = previousBackendPath ?? ResolveBackendPath(configPath, "backend.json")!;
-            string relativePath = Path.GetRelativePath(Path.GetDirectoryName(configPath)!, backendPath);
-            IOperatorBackendHandler handler = GetHandler(signInType);
-            var properties = new Dictionary<string, string>
-            {
-                ["signin"] = signInType.ToString(),
-                ["provider"] = provider.Trim()
-            };
-            foreach (OperatorBackendField field in handler.Fields)
-            {
-                properties.Add(field.JsonName, values.GetValueOrDefault(field.JsonName)?.Trim() ?? string.Empty);
-            }
+        return SaveConfigurationAsync(filePath, () => GetLegacyHandler(signInType), provider, values, token);
+    }
 
-            JsonElement backendConfig = JsonSerializer.SerializeToElement(properties, _json);
-            Func<IOperatorBackend> createBackend = PrepareBackend(config, backendConfig);
-            await WriteJsonAsync(backendPath, backendConfig, token).ConfigureAwait(false);
-            if (config.OperatorBackendPath != relativePath)
-            {
-                await WriteJsonAsync(configPath, config with { OperatorBackendPath = relativePath }, token)
-                    .ConfigureAwait(false);
-            }
-
-            SetBackend(backendConfig, createBackend);
-        }, token);
+    /// <summary>Saves the selected installed provider independently of its user-facing name.</summary>
+    public Task<ResponseStatus> SaveBackendAsync(string filePath, string providerId, string provider,
+        IReadOnlyDictionary<string, string> values, CancellationToken token = default)
+    {
+        return SaveConfigurationAsync(filePath, () => GetHandler(providerId), provider, values, token);
     }
 
     /// <summary>Removes the saved backend config and clears its path while preserving other settings.</summary>
@@ -157,6 +141,20 @@ public sealed class Operator : IOperator, IDisposable
             ?? throw new InvalidOperationException("Operator backend is not configured.");
     }
 
+    /// <summary>Creates the configured account adapter when the installed handler supplies one.</summary>
+    public IAccountProvider CreateAccountProvider()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var config = BackendConfig ?? throw new InvalidOperationException("Operator backend is not configured.");
+        var handler = ResolveHandler(config);
+        if (handler is not IAccountProviderFactory factory)
+        {
+            throw new NotSupportedException($"Provider '{handler.ProviderId}' has no account adapter.");
+        }
+
+        return factory.CreateAccountProvider(CreateBackend());
+    }
+
     /// <summary>Disposes the HTTP clients after all issued backends are finished.</summary>
     public void Dispose()
     {
@@ -169,6 +167,41 @@ public sealed class Operator : IOperator, IDisposable
 
         _clients.Clear();
         _configGate.Dispose();
+    }
+
+    private Task<ResponseStatus> SaveConfigurationAsync(string filePath, Func<IOperatorBackendHandler> resolve,
+        string provider, IReadOnlyDictionary<string, string> values, CancellationToken token)
+    {
+        return UpdateConfigurationAsync(async () =>
+        {
+            string configPath = Path.GetFullPath(filePath);
+            OperatorConfig config = await LoadOrCreateConfigAsync(configPath, token).ConfigureAwait(false);
+            string? previousBackendPath = ResolveBackendPath(configPath, config.OperatorBackendPath);
+            string backendPath = previousBackendPath ?? ResolveBackendPath(configPath, "backend.json")!;
+            string relativePath = Path.GetRelativePath(Path.GetDirectoryName(configPath)!, backendPath);
+            IOperatorBackendHandler handler = resolve();
+            var properties = new Dictionary<string, string>
+            {
+                ["signin"] = handler.SignInType.ToString(),
+                ["providerId"] = handler.ProviderId,
+                ["provider"] = provider.Trim()
+            };
+            foreach (OperatorBackendField field in handler.Fields)
+            {
+                properties.Add(field.JsonName, values.GetValueOrDefault(field.JsonName)?.Trim() ?? string.Empty);
+            }
+
+            JsonElement backendConfig = JsonSerializer.SerializeToElement(properties, _json);
+            Func<IOperatorBackend> createBackend = PrepareBackend(config, backendConfig);
+            await WriteJsonAsync(backendPath, backendConfig, token).ConfigureAwait(false);
+            if (config.OperatorBackendPath != relativePath)
+            {
+                await WriteJsonAsync(configPath, config with { OperatorBackendPath = relativePath }, token)
+                    .ConfigureAwait(false);
+            }
+
+            SetBackend(backendConfig, createBackend);
+        }, token);
     }
 
     private async Task<ResponseStatus> UpdateConfigurationAsync(Func<Task> update, CancellationToken token)
@@ -267,14 +300,30 @@ public sealed class Operator : IOperator, IDisposable
         return fullPath;
     }
 
-    private IOperatorBackendHandler GetHandler(SignInType signInType)
+    private IOperatorBackendHandler GetHandler(string providerId)
     {
-        return _handlers.TryGetValue(signInType, out var handler)
+        return _handlers.TryGetValue(providerId, out var handler)
             ? handler
-            : throw new InvalidDataException($"Sign-in type '{signInType}' is not supported.");
+            : throw new InvalidDataException($"Provider '{providerId}' is not installed.");
     }
 
-    private Func<IOperatorBackend> PrepareBackend(OperatorConfig config, JsonElement backendConfig)
+    private IOperatorBackendHandler GetLegacyHandler(SignInType signInType)
+    {
+        if (signInType == SignInType.UrlAndKey && _handlers.TryGetValue("supabase", out var supabase))
+        {
+            return supabase;
+        }
+
+        var matches = _handlers.Values.Where(handler => handler.SignInType == signInType).ToArray();
+        if (matches.Length != 1)
+        {
+            throw new InvalidDataException($"Sign-in type '{signInType}' requires an explicit installed provider ID.");
+        }
+
+        return matches[0];
+    }
+
+    private IOperatorBackendHandler ResolveHandler(JsonElement backendConfig)
     {
         if (backendConfig.ValueKind != JsonValueKind.Object
             || !backendConfig.TryGetProperty("signin", out var signIn)
@@ -285,7 +334,28 @@ public sealed class Operator : IOperator, IDisposable
             throw new InvalidDataException("Backend config must specify a valid signin name.");
         }
 
-        Func<HttpClient, IOperatorBackend> create = GetHandler(signInType).PrepareBackend(backendConfig);
+        if (!backendConfig.TryGetProperty("providerId", out var id))
+        {
+            return GetLegacyHandler(signInType);
+        }
+
+        if (id.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(id.GetString()))
+        {
+            throw new InvalidDataException("providerId must be a nonempty string.");
+        }
+
+        var handler = GetHandler(id.GetString()!);
+        if (handler.SignInType != signInType)
+        {
+            throw new InvalidDataException($"Provider '{handler.ProviderId}' does not use {signInType}.");
+        }
+
+        return handler;
+    }
+
+    private Func<IOperatorBackend> PrepareBackend(OperatorConfig config, JsonElement backendConfig)
+    {
+        Func<HttpClient, IOperatorBackend> create = ResolveHandler(backendConfig).PrepareBackend(backendConfig);
         var settings = (config.AllowAutoRedirect, config.TimeoutRequestInSec);
         if (!_clients.TryGetValue(settings, out var client))
         {

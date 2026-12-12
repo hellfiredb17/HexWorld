@@ -4,6 +4,7 @@ namespace HawkNet.Backend.Supabase;
 
 internal sealed class UrlAndKeyBackendHandler : IOperatorBackendHandler
 {
+    public string ProviderId => "supabase";
     public SignInType SignInType => SignInType.UrlAndKey;
     public string DisplayName => "URL and key";
 

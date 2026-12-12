@@ -11,8 +11,8 @@ internal sealed partial class OperatorBackendSetupView : UserControl
     private readonly Operator _operatorClient;
     private readonly string _configPath;
     private readonly Dictionary<string, TextBox> _fields = new();
-    private readonly Dictionary<SignInType, Dictionary<string, string>> _draftFields = new();
-    private SignInType _displayedSignInType;
+    private readonly Dictionary<string, Dictionary<string, string>> _draftFields = new();
+    private string _displayedProviderId = string.Empty;
 
     internal event Action? Closed;
 
@@ -33,11 +33,11 @@ internal sealed partial class OperatorBackendSetupView : UserControl
         JsonElement? existing = operatorClient.BackendConfig;
         ProviderName.Text = ReadString(existing, "provider");
         int selectedIndex = Array.FindIndex(handlers, handler => string.Equals(
-            handler.SignInType.ToString(), ReadString(existing, "signin"), StringComparison.OrdinalIgnoreCase));
+            handler.ProviderId, operatorClient.ConfiguredProviderId, StringComparison.OrdinalIgnoreCase));
         if (selectedIndex >= 0)
         {
             IOperatorBackendHandler handler = handlers[selectedIndex];
-            _draftFields.Add(handler.SignInType, handler.Fields.ToDictionary(
+            _draftFields.Add(handler.ProviderId, handler.Fields.ToDictionary(
                 field => field.JsonName, field => ReadString(existing, field.JsonName)));
         }
 
@@ -64,13 +64,13 @@ internal sealed partial class OperatorBackendSetupView : UserControl
 
         if (_fields.Count > 0)
         {
-            _draftFields[_displayedSignInType] = _fields.ToDictionary(
+            _draftFields[_displayedProviderId] = _fields.ToDictionary(
                 entry => entry.Key, entry => entry.Value.Text ?? string.Empty);
         }
 
         SetupError.IsVisible = false;
-        _displayedSignInType = handler.SignInType;
-        _draftFields.TryGetValue(handler.SignInType, out var draft);
+        _displayedProviderId = handler.ProviderId;
+        _draftFields.TryGetValue(handler.ProviderId, out var draft);
         _fields.Clear();
         CredentialFields.Children.Clear();
         foreach (OperatorBackendField field in handler.Fields)
@@ -100,7 +100,7 @@ internal sealed partial class OperatorBackendSetupView : UserControl
         {
             var values = _fields.ToDictionary(entry => entry.Key, entry => entry.Value.Text ?? string.Empty);
             ResponseStatus status = await _operatorClient.SaveBackendAsync(
-                _configPath, _displayedSignInType, ProviderName.Text ?? string.Empty, values);
+                _configPath, _displayedProviderId, ProviderName.Text ?? string.Empty, values);
             if (!status.Success)
             {
                 SetupError.Text = status.ErrorMessage;
