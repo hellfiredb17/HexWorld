@@ -53,7 +53,7 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 		{
 			if (response.StatusCode == HttpStatusCode.TooManyRequests)
 			{
-				throw new InvalidOperationException("Too many registration attempts. Try again later.");
+				throw new SupabaseAccountRejectedException("Too many registration attempts. Try again later.");
 			}
 
 			if ((int)response.StatusCode is >= 400 and < 500)
@@ -61,7 +61,7 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 				var error = await response.Content.ReadFromJsonAsync<JsonElement>(_json, token);
 				string? message = error.TryGetProperty("msg", out var detail) && detail.ValueKind == JsonValueKind.String
 					? detail.GetString() : null;
-				throw new InvalidOperationException(message ?? "Could not create the account. Check your email and password.");
+				throw new SupabaseAccountRejectedException(message ?? "Could not create the account. Check your email and password.");
 			}
 			response.EnsureSuccessStatusCode();
 		}
@@ -95,6 +95,20 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 	public Task<ResponseStatus> HeartbeatInstanceAsync(GameInstanceKey instance, int currentPlayers, CancellationToken token)
 	{
 		return ChangeInstanceAsync(InstanceOperation.Heartbeat, instance, currentPlayers, token);
+	}
+
+	internal async Task<RecoveryRequestResult> RequestRecoveryEmailAsync(string email, CancellationToken token)
+	{
+		using var request = Request(HttpMethod.Post, "auth/v1/recover");
+		request.Content = JsonContent.Create(new { email = email.Trim() });
+		using var response = await _http.SendAsync(request, token);
+		if (response.StatusCode == HttpStatusCode.TooManyRequests)
+		{
+			return new RecoveryRequestResult.Rejected("Too many requests. Try again later.");
+		}
+
+		response.EnsureSuccessStatusCode();
+		return new RecoveryRequestResult.Accepted();
 	}
 
 	private Session Activate(Credentials credentials)
@@ -150,7 +164,7 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 				throw new OperatorSignInRequiredException();
 			}
 
-			throw new InvalidOperationException("Sign-in failed. Check the email, password, and account confirmation.");
+			throw new SupabaseAccountRejectedException("Sign-in failed. Check the email, password, and account confirmation.");
 		}
 		response.EnsureSuccessStatusCode();
 		var credentials = await response.Content.ReadFromJsonAsync<Credentials>(_json, token);

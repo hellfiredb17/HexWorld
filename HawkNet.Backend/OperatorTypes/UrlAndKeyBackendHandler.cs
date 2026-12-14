@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace HawkNet.Backend.Supabase;
 
-internal sealed class UrlAndKeyBackendHandler : IOperatorBackendHandler
+internal sealed class UrlAndKeyBackendHandler : IAccountProviderFactory
 {
     public string ProviderId => "supabase";
     public SignInType SignInType => SignInType.UrlAndKey;
@@ -13,6 +13,12 @@ internal sealed class UrlAndKeyBackendHandler : IOperatorBackendHandler
         new("projectUrl", "Project URL"),
         new("publishableKey", "Publishable key", IsSensitive: true)
     ];
+
+    /// <summary>Shares the configured Supabase backend and its authenticated session with the account adapter.</summary>
+    public IAccountProvider CreateAccountProvider(IOperatorBackend backend)
+    {
+        return new SupabaseAccountProvider((OperatorUrlAndKeyBackend)backend);
+    }
 
     /// <summary>Validates the project URL and key and prepares a Supabase backend factory.</summary>
     public Func<HttpClient, IOperatorBackend> PrepareBackend(JsonElement config)

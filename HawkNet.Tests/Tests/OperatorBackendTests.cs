@@ -50,6 +50,7 @@ public sealed class OperatorBackendTests
         var reloaded = await reopened.ConfigureFromFileAsync(path);
         Assert.True(reloaded.Success, reloaded.ErrorMessage);
         var first = Assert.IsType<OperatorUrlAndKeyBackend>(reopened.CreateBackend());
+        Assert.IsType<SupabaseAccountProvider>(reopened.CreateAccountProvider());
         Assert.NotSame(first, reopened.CreateBackend());
 
         var removed = await reopened.RemoveBackendAsync(path);
@@ -209,6 +210,39 @@ public sealed class OperatorBackendTests
         var session = await Backend(http).SignInAsync("user", "test", default);
         await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => session.ListRunningInstancesAsync(default));
         await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => session.ListRunningInstancesAsync(default));
+    }
+
+    /// <summary>Checks typed outcomes and the browser recovery request on the Supabase account adapter.</summary>
+    [Fact]
+    public async Task SupabaseAccountContractsMapProviderResponses()
+    {
+        using var http = new HttpClient(new ScriptedHandler(
+            _ => Task.FromResult(Grant("signin")),
+            _ => Reply(HttpStatusCode.BadRequest),
+            _ => Reply(HttpStatusCode.OK, new { id = Guid.NewGuid() }),
+            _ => Task.FromResult(Grant("signup")),
+            _ => Reply(HttpStatusCode.UnprocessableEntity, new { msg = "Password rejected." }),
+            async request =>
+            {
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal("/auth/v1/recover", request.RequestUri!.PathAndQuery);
+                Assert.Null(request.Headers.Authorization);
+                var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal("player@example.test", body.GetProperty("email").GetString());
+                return await Reply(HttpStatusCode.OK);
+            },
+            _ => Reply(HttpStatusCode.TooManyRequests),
+            _ => Reply(HttpStatusCode.ServiceUnavailable)));
+        IAccountProvider accounts = new SupabaseAccountProvider(Backend(http));
+        const string email = " player@example.test ";
+        Assert.IsType<AccountResult.Authenticated>(await accounts.SignInAsync(email, "valid", default));
+        Assert.IsType<AccountResult.Rejected>(await accounts.SignInAsync(email, "invalid", default));
+        Assert.IsType<AccountResult.EmailConfirmationRequired>(await accounts.RegisterAsync(email, "valid", default));
+        Assert.IsType<AccountResult.Authenticated>(await accounts.RegisterAsync(email, "valid", default));
+        Assert.IsType<AccountResult.Rejected>(await accounts.RegisterAsync(email, "weak", default));
+        Assert.IsType<RecoveryRequestResult.Accepted>(await accounts.RequestPasswordResetAsync(email, default));
+        Assert.IsType<RecoveryRequestResult.Rejected>(await accounts.RequestPasswordResetAsync(email, default));
+        await Assert.ThrowsAsync<HttpRequestException>(() => accounts.RequestPasswordResetAsync(email, default));
     }
 
     private static OperatorUrlAndKeyBackend Backend(HttpClient http) =>
