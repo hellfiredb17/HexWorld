@@ -151,9 +151,13 @@ internal static class Program
         MainViewModel viewModel = CreateMainViewModel(home);
         var window = new MainView { DataContext = viewModel };
         string mapPath = Path.Combine(AppContext.BaseDirectory, "Config", "operator-ui.json");
-        var stagehand = new ViewStagehand(new DesktopViewHost(home.ResolveView), [File.ReadAllText(mapPath)]);
+        var stagehand = new ViewStagehand(new DesktopViewHost(home.ResolveView), [File.ReadAllText(mapPath)], home.AccountFlow.Handlers);
         home.AttachNavigation(stagehand, stagehand.StartAsync("Startup"));
-        window.Closed += async (_, _) => await stagehand.ShutdownAsync();
+        window.Closed += async (_, _) =>
+        {
+            home.CancelAccountOperations();
+            await stagehand.ShutdownAsync();
+        };
         home.CreateInstanceRequested += () => viewModel.MainMenu.CreateServerCommand.Execute(null);
         home.WorldBuilderRequested += () => viewModel.OpenTool(new ClanIronWorldBuilderTool());
         home.TileCreatorRequested += () => viewModel.OpenTool(new DesktopTileCreatorTool(CreateTileCreatorContext));

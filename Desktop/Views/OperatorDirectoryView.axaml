@@ -10,7 +10,7 @@
         <TextBlock x:Name="FormTitle" Text="Operator sign-in" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,8" />
         <TextBlock Text="Email" />
         <TextBox x:Name="EmailBox" AutomationProperties.Name="Email" IsUndoEnabled="False" />
-        <TextBlock Text="Password" />
+        <TextBlock x:Name="PasswordLabel" Text="Password" />
         <TextBox x:Name="PasswordBox" AutomationProperties.Name="Password" PasswordChar="●" IsUndoEnabled="False" />
         <StackPanel x:Name="ConfirmPanel" IsVisible="False" Spacing="12">
           <TextBlock Text="Confirm password" />
@@ -21,6 +21,7 @@
         <Button x:Name="SubmitButton" Content="Sign in" Classes="primary" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" IsDefault="True" Click="SubmitClicked" />
         <Button x:Name="SwitchButton" Content="Create account" HorizontalAlignment="Center" Click="SwitchFormClicked" />
+        <Button x:Name="ForgotButton" Content="Forgot password?" HorizontalAlignment="Center" Click="ForgotClicked" />
         <StackPanel x:Name="BackendActions" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
           <Button x:Name="EditBackendButton" Content="Edit backend" Click="EditBackendClicked" />
           <Button x:Name="RemoveBackendButton" Content="Remove backend" Click="RemoveBackendClicked" />

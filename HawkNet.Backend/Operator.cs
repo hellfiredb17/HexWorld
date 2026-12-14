@@ -142,7 +142,10 @@ public sealed class Operator : IOperator, IDisposable
     }
 
     /// <summary>Creates the configured account adapter when the installed handler supplies one.</summary>
-    public IAccountProvider CreateAccountProvider()
+    public IAccountProvider CreateAccountProvider() => CreateAccountProvider(out _);
+
+    /// <summary>Creates an account adapter and returns the same backend instance used by its session.</summary>
+    public IAccountProvider CreateAccountProvider(out IOperatorBackend backend)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var config = BackendConfig ?? throw new InvalidOperationException("Operator backend is not configured.");
@@ -152,7 +155,8 @@ public sealed class Operator : IOperator, IDisposable
             throw new NotSupportedException($"Provider '{handler.ProviderId}' has no account adapter.");
         }
 
-        return factory.CreateAccountProvider(CreateBackend());
+        backend = CreateBackend();
+        return factory.CreateAccountProvider(backend);
     }
 
     /// <summary>Disposes the HTTP clients after all issued backends are finished.</summary>

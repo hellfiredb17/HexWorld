@@ -86,8 +86,10 @@ public sealed class OperatorDesktopFlowTests
     }
 
     /// <summary>Verifies that the operator dashboard requires successful authentication.</summary>
-    [Fact]
-    public async Task OperatorMustAuthenticateBeforeSeeingDashboard()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OperatorMustAuthenticateBeforeSeeingDashboard(bool enterThroughRegistration)
     {
         using var ui = HeadlessUnitTestSession.StartNew(typeof(OperatorDesktopFlowTests));
         await ui.Dispatch(() =>
@@ -115,6 +117,19 @@ public sealed class OperatorDesktopFlowTests
                 Click("SubmitButton");
                 Assert.Equal("Rejected credentials.", error.Text);
                 Assert.False(dashboard.IsVisible);
+                Click("ForgotButton");
+                Assert.False(Find<TextBox>("PasswordBox").IsVisible);
+                Assert.Equal("operator@example.test", Find<TextBox>("EmailBox").Text);
+                backend.RejectRecovery = true;
+                Click("SubmitButton");
+                Assert.Equal("Try again later.", error.Text);
+                Assert.False(Find<TextBox>("PasswordBox").IsVisible);
+                backend.RejectRecovery = false;
+                Click("SubmitButton");
+                Assert.Equal("operator@example.test", backend.RecoveryEmail);
+                Assert.True(Find<TextBox>("PasswordBox").IsVisible);
+                Assert.Contains("password reset link", Find<TextBlock>("AuthNotice").Text);
+                Assert.False(dashboard.IsVisible);
                 Click("SwitchButton");
                 Find<TextBox>("PasswordBox").Text = "test";
                 Find<TextBox>("ConfirmBox").Text = "test";
@@ -122,6 +137,11 @@ public sealed class OperatorDesktopFlowTests
                 Assert.True(Find<TextBlock>("AuthNotice").IsVisible);
                 Assert.False(dashboard.IsVisible);
                 Assert.False(Find<StackPanel>("ConfirmPanel").IsVisible);
+                if (enterThroughRegistration)
+                {
+                    Click("SwitchButton");
+                    Find<TextBox>("ConfirmBox").Text = "valid";
+                }
                 Find<TextBox>("PasswordBox").Text = "valid";
                 Click("SubmitButton");
                 Dispatcher.UIThread.RunJobs();
@@ -167,9 +187,30 @@ public sealed class OperatorDesktopFlowTests
         }
     }
 
-    private sealed class TestBackend : IOperatorBackend, IOperatorSession
+    private sealed class TestBackend : IOperatorBackend, IOperatorSession, IAccountProvider
     {
         public bool Expired { get; set; }
+        public bool RejectRecovery { get; set; }
+        public string? RecoveryEmail { get; private set; }
+        Task<AccountResult> IAccountProvider.SignInAsync(string email, string password, CancellationToken token)
+        {
+            return Task.FromResult<AccountResult>(password == "valid"
+                ? new AccountResult.Authenticated(this) : new AccountResult.Rejected("Rejected credentials."));
+        }
+
+        Task<AccountResult> IAccountProvider.RegisterAsync(string email, string password, CancellationToken token)
+        {
+            return Task.FromResult<AccountResult>(password == "valid"
+                ? new AccountResult.Authenticated(this) : new AccountResult.EmailConfirmationRequired());
+        }
+
+        Task<RecoveryRequestResult> IAccountProvider.RequestPasswordResetAsync(string email, CancellationToken token)
+        {
+            RecoveryEmail = email;
+            return Task.FromResult<RecoveryRequestResult>(RejectRecovery
+                ? new RecoveryRequestResult.Rejected("Try again later.") : new RecoveryRequestResult.Accepted());
+        }
+
         /// <summary>Simulates registration that requires email confirmation.</summary>
         public Task<IOperatorSession?> RegisterAsync(string email, string password, CancellationToken token) =>
             Task.FromResult<IOperatorSession?>(null);

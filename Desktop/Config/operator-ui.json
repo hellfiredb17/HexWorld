@@ -1,24 +1,87 @@
 {
   "entryPoints": {
-    "Startup": { "replacePage": "SignIn" }
+    "Startup": {
+      "replacePage": "SignIn"
+    }
   },
   "pages": {
     "SignIn": {
       "actions": {
-        "ConfigureBackend": { "openModal": "BackendSetup" },
-        "Authenticated": { "replacePage": "Directory" }
+        "ConfigureBackend": {
+          "openModal": "BackendSetup"
+        },
+        "SwitchForm": {
+          "replacePage": "Register"
+        },
+        "ForgotPassword": {
+          "replacePage": "ForgotPassword"
+        },
+        "Submit": {
+          "run": "Authenticate",
+          "branchOnResult": {
+            "Authenticated": {
+              "replacePage": "Directory"
+            },
+            "Rejected": {
+              "stay": true
+            }
+          }
+        }
       }
     },
     "Directory": {
       "actions": {
-        "SignedOut": { "replacePage": "SignIn" }
+        "SignedOut": {
+          "replacePage": "SignIn"
+        }
+      }
+    },
+    "Register": {
+      "actions": {
+        "SwitchForm": {
+          "replacePage": "SignIn"
+        },
+        "Submit": {
+          "run": "RegisterAccount",
+          "branchOnResult": {
+            "Authenticated": {
+              "replacePage": "Directory"
+            },
+            "EmailConfirmationRequired": {
+              "replacePage": "SignIn"
+            },
+            "Rejected": {
+              "stay": true
+            }
+          }
+        }
+      }
+    },
+    "ForgotPassword": {
+      "actions": {
+        "SwitchForm": {
+          "replacePage": "SignIn"
+        },
+        "Submit": {
+          "run": "RequestPasswordReset",
+          "branchOnResult": {
+            "Accepted": {
+              "replacePage": "SignIn"
+            },
+            "Rejected": {
+              "stay": true
+            }
+          }
+        }
       }
     }
   },
   "modals": {
     "BackendSetup": {
       "actions": {
-        "Done": { "closeModal": {} }
+        "Done": {
+          "closeModal": {}
+        }
       }
     }
   }

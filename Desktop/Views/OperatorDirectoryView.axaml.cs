@@ -3,17 +3,17 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using HawkNet.Backend;
 using HawkNet.Core.UI;
+using HawkNet.Desktop.UI;
 
 namespace HawkNet.Desktop.Views;
 
 public sealed partial class OperatorDirectoryView : UserControl
 {
-    private readonly Func<IOperatorBackend> _createBackend;
     private readonly Operator? _operatorClient;
     private readonly string? _configPath;
-    private IOperatorSession? _session;
+    private readonly CancellationTokenSource _lifetime = new();
     private bool _initialized;
-    private bool _registering;
+    private string _route = "SignIn";
     private IViewStagehand _navigation = null!;
     private Task _startup = Task.CompletedTask;
 
@@ -23,7 +23,8 @@ public sealed partial class OperatorDirectoryView : UserControl
     public event Action? TileCreatorRequested;
     public event Action? FindLobbyRequested;
 
-    internal IOperatorBackend? SignedInBackend { get; private set; }
+    internal DesktopAccountFlow AccountFlow { get; }
+    internal IOperatorBackend? SignedInBackend => AccountFlow.Backend;
 
     /// <summary>Creates the operator sign-in and instance directory view.</summary>
     public OperatorDirectoryView() : this(new Operator(), Path.Combine(
@@ -36,7 +37,11 @@ public sealed partial class OperatorDirectoryView : UserControl
     public OperatorDirectoryView(Func<IOperatorBackend> createBackend)
     {
         InitializeComponent();
-        _createBackend = createBackend;
+        AccountFlow = new DesktopAccountFlow(() =>
+        {
+            var backend = createBackend();
+            return (backend, backend as IAccountProvider ?? new LegacyAccountProvider(backend));
+        });
         BackendActions.IsVisible = false;
         Loaded += OnLoaded;
     }
@@ -44,6 +49,11 @@ public sealed partial class OperatorDirectoryView : UserControl
     internal OperatorDirectoryView(Operator operatorClient, string configPath)
         : this(operatorClient.CreateBackend)
     {
+        AccountFlow = new DesktopAccountFlow(() =>
+        {
+            var accounts = operatorClient.CreateAccountProvider(out var backend);
+            return (backend, accounts);
+        });
         _operatorClient = operatorClient;
         _configPath = configPath;
         BackendActions.IsVisible = true;
@@ -77,7 +87,7 @@ public sealed partial class OperatorDirectoryView : UserControl
             }
         }
 
-        if (_session is not null)
+        if (AccountFlow.Session is not null)
         {
             await RunAsync(LoadRowsAsync);
         }
@@ -87,12 +97,17 @@ public sealed partial class OperatorDirectoryView : UserControl
         }
     }
 
-    private void SetForm(bool registering)
+    private void SetForm(string route)
     {
-        _registering = registering;
-        FormTitle.Text = registering ? "Create operator account" : "Operator sign-in";
-        SubmitButton.Content = registering ? "Create account" : "Sign in";
-        SwitchButton.Content = registering ? "Back to sign-in" : "Create account";
+        _route = route;
+        bool registering = route == "Register";
+        bool recovering = route == "ForgotPassword";
+        FormTitle.Text = registering ? "Create operator account" : recovering ? "Forgot password" : "Operator sign-in";
+        SubmitButton.Content = registering ? "Create account" : recovering ? "Send reset email" : "Sign in";
+        SwitchButton.Content = route == "SignIn" ? "Create account" : "Back to sign-in";
+        ForgotButton.IsVisible = route == "SignIn";
+        PasswordBox.IsVisible = PasswordLabel.IsVisible = !recovering;
+        BackendActions.IsVisible = route == "SignIn" && _operatorClient != null;
         ConfirmPanel.IsVisible = registering;
         ClearPasswords();
         SetMessage(AuthError, null);
@@ -111,7 +126,9 @@ public sealed partial class OperatorDirectoryView : UserControl
         ConfirmBox.Text = string.Empty;
     }
 
-    private void SwitchFormClicked(object? sender, RoutedEventArgs args) => SetForm(!_registering);
+    private async void SwitchFormClicked(object? sender, RoutedEventArgs args) => await _navigation.DispatchAsync("SwitchForm");
+
+    private async void ForgotClicked(object? sender, RoutedEventArgs args) => await _navigation.DispatchAsync("ForgotPassword");
 
     private async void SubmitClicked(object? sender, RoutedEventArgs args)
     {
@@ -120,12 +137,12 @@ public sealed partial class OperatorDirectoryView : UserControl
         bool passwordsMatch = password == ConfirmBox.Text;
         ClearPasswords();
         SetMessage(AuthNotice, null);
-        if (!MailAddress.TryCreate(email, out var address) || address.Address != email || password.Length == 0)
+        if (!MailAddress.TryCreate(email, out var address) || address.Address != email || (_route != "ForgotPassword" && password.Length == 0))
         {
-            SetMessage(AuthError, "Enter a valid email address and a password.");
+            SetMessage(AuthError, _route == "ForgotPassword" ? "Enter a valid email address." : "Enter a valid email address and a password.");
             return;
         }
-        if (_registering && !passwordsMatch)
+        if (_route == "Register" && !passwordsMatch)
         {
             SetMessage(AuthError, "The passwords do not match.");
             return;
@@ -133,22 +150,16 @@ public sealed partial class OperatorDirectoryView : UserControl
 
         await RunAsync(async () =>
         {
-            var backend = _createBackend();
-            _session = _registering
-                ? await backend.RegisterAsync(email, password, CancellationToken.None)
-                : await backend.SignInAsync(email, password, CancellationToken.None);
-            if (_session is null)
+            await _navigation.DispatchAsync("Submit", new AccountInput(email, password), _lifetime.Token);
+            SetMessage(AuthError, AccountFlow.Error);
+            SetMessage(AuthNotice, AccountFlow.Notice);
+            if (AccountFlow.Session != null)
             {
-                SetForm(false);
-                SetMessage(AuthNotice, "Check your email for a confirmation link, then sign in.");
-                return;
+                EmailBox.Text = string.Empty;
+                await LoadRowsAsync();
             }
-            EmailBox.Text = string.Empty;
-            SignedInBackend = backend;
-            await _navigation.DispatchAsync("Authenticated");
-            await LoadRowsAsync();
         });
-        if (_session is not null)
+        if (AccountFlow.Session is not null)
         {
             SignedIn?.Invoke();
         }
@@ -179,11 +190,18 @@ public sealed partial class OperatorDirectoryView : UserControl
         _startup = startup;
     }
 
+    internal void CancelAccountOperations() => _lifetime.Cancel();
+
     internal Control ResolveView(string viewId)
     {
+        if (viewId is "SignIn" or "Register" or "ForgotPassword")
+        {
+            SetForm(viewId);
+            return LoginPage;
+        }
+
         return viewId switch
         {
-            "SignIn" => LoginPage,
             "Directory" => Dashboard,
             "BackendSetup" => CreateBackendSetup(),
             _ => throw new InvalidDataException($"Unknown desktop view '{viewId}'.")
@@ -213,7 +231,7 @@ public sealed partial class OperatorDirectoryView : UserControl
         }
         BackendSetup.Content = null;
         SubmitButton.IsEnabled = _operatorClient!.IsReady;
-        SetForm(false);
+        SetForm("SignIn");
         EmailBox.Focus();
     }
 
@@ -221,19 +239,18 @@ public sealed partial class OperatorDirectoryView : UserControl
     {
         DirectoryStatus.Text = "Loading instances…";
         Instances.ItemsSource = null;
-        var rows = await _session!.ListRunningInstancesAsync(CancellationToken.None);
+        var rows = await AccountFlow.Session!.ListRunningInstancesAsync(CancellationToken.None);
         Instances.ItemsSource = rows;
         DirectoryStatus.Text = rows.Count == 0 ? "You have no running instances." : string.Empty;
     }
 
     private async Task ReturnToSignInAsync()
     {
-        _session = null;
-        SignedInBackend = null;
+        AccountFlow.ClearSession();
         Instances.ItemsSource = null;
         DirectoryStatus.Text = string.Empty;
         SetMessage(DirectoryError, null);
-        SetForm(false);
+        SetForm("SignIn");
         if (Dashboard.IsVisible)
         {
             await _navigation.DispatchAsync("SignedOut");
@@ -242,7 +259,7 @@ public sealed partial class OperatorDirectoryView : UserControl
 
     private async void SignOutClicked(object? sender, RoutedEventArgs args)
     {
-        var session = _session!;
+        var session = AccountFlow.Session!;
         await ReturnToSignInAsync();
         await RunAsync(() => session.SignOutAsync(CancellationToken.None));
     }
@@ -261,7 +278,7 @@ public sealed partial class OperatorDirectoryView : UserControl
         catch (Exception ex)
         {
             DirectoryStatus.Text = string.Empty;
-            SetMessage(_session is null ? AuthError : DirectoryError, ex switch
+            SetMessage(AccountFlow.Session is null ? AuthError : DirectoryError, ex switch
             {
                 InvalidOperationException or InvalidDataException => ex.Message,
                 HttpRequestException { StatusCode: { } code } => $"Backend request failed (HTTP {(int)code}).",

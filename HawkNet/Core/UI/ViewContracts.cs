@@ -1,5 +1,10 @@
 namespace HawkNet.Core.UI;
 
+public sealed record ViewActionResult(string Outcome, object? Payload = null);
+
+/// <summary>Runs an application operation and returns its mapped outcome.</summary>
+public delegate Task<ViewActionResult> ViewActionHandler(object? payload, CancellationToken cancellationToken);
+
 public enum ViewKind
 {
     Page,

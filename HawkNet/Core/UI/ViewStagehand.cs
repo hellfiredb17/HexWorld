@@ -5,6 +5,7 @@ public sealed class ViewStagehand : IViewStagehand
 {
     private readonly IViewHost _host;
     private readonly ViewMap _map;
+    private readonly IReadOnlyDictionary<string, ViewActionHandler> _handlers;
     private readonly List<ViewEntry> _stack = new();
     private readonly HashSet<Task> _work = new();
     private PendingOpen? _pending;
@@ -20,10 +21,12 @@ public sealed class ViewStagehand : IViewStagehand
     private ViewEntry? Top => _stack.LastOrDefault();
 
     /// <summary>Validates the supplied feature documents together before navigation starts.</summary>
-    public ViewStagehand(IViewHost host, IEnumerable<string> featureDocuments)
+    public ViewStagehand(IViewHost host, IEnumerable<string> featureDocuments,
+        IReadOnlyDictionary<string, ViewActionHandler>? handlers = null)
     {
         _host = host ?? throw new ArgumentNullException(nameof(host));
-        _map = new ViewMap(featureDocuments);
+        _handlers = handlers ?? new Dictionary<string, ViewActionHandler>();
+        _map = new ViewMap(featureDocuments, _handlers);
     }
 
     /// <inheritdoc/>
@@ -109,6 +112,14 @@ public sealed class ViewStagehand : IViewStagehand
     private Task ExecuteAsync(Instruction step, object? payload, CancellationToken token)
     {
         CheckAccess(token);
+        if (step.Operation == Operation.Run)
+        {
+            return RunHandlerAsync(step, payload, token);
+        }
+        if (step.Operation == Operation.Stay)
+        {
+            return Task.CompletedTask;
+        }
         if (step.Operation == Operation.ClearStackExceptTop)
         {
             return ClearStackExceptTopAsync(token);
@@ -138,6 +149,24 @@ public sealed class ViewStagehand : IViewStagehand
         _pending = request;
         _ = ObserveAsync(PrepareAsync(request));
         return request.Completion.Task;
+    }
+
+    private async Task RunHandlerAsync(Instruction step, object? payload, CancellationToken token)
+    {
+        var owner = Top;
+        var result = await _handlers[step.Destination!](payload, token);
+        token.ThrowIfCancellationRequested();
+        if (_shutdown != null || !ReferenceEquals(owner, Top))
+        {
+            return;
+        }
+
+        if (!step.Branches!.TryGetValue(result.Outcome, out var next))
+        {
+            throw new InvalidOperationException($"Handler '{step.Destination}' returned unmapped outcome '{result.Outcome}'.");
+        }
+
+        await ExecuteAsync(next, result.Payload, token);
     }
 
     private async Task PrepareAsync(PendingOpen request)
