@@ -12,6 +12,8 @@ namespace HawkNet.Core.Client
 {
 	public record GameClientConfig
 	{
+		[JsonIgnore]
+		public Guid? JoinTicket { get; init; }
 		public ServiceDefinition[] Services { get; init; } = Array.Empty<ServiceDefinition>();
 		public GameClientServerSettings Server { get; init; } = new();
 		public GameClientNetworkingSettings Networking { get; init; } = new();

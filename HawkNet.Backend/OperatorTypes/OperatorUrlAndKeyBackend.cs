@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace HawkNet.Backend.Supabase;
 
-public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
+public sealed partial class OperatorUrlAndKeyBackend : IOperatorBackend
 {
 	private static readonly JsonSerializerOptions _json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 	private readonly HttpClient _http;
@@ -187,18 +187,65 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 		public required string AccessToken { get; init; }
 		public required string RefreshToken { get; init; }
 		public int ExpiresIn { get; init; }
+		public AccountIdentity? User { get; init; }
+	}
+
+	private sealed class AccountIdentity
+	{
+		public Guid Id { get; init; }
 	}
 
 	private enum InstanceOperation { Register, Unregister, Heartbeat }
 
 	/// <summary>Uses the issued credentials to access the operator directory on the supplied backend.</summary>
-	private sealed class Session(OperatorUrlAndKeyBackend backend, Credentials initial) : IOperatorSession
+	private sealed class Session(OperatorUrlAndKeyBackend backend, Credentials initial) : IHostedGameSession, IGameTicketSession, IOperatorSessionHealth, IGameCapacitySession, IJoinableGameDirectory, IGameRegistrationSession
 	{
 		// Refresh tokens rotate. Serialize exchanges and sign-out for this session.
 		private readonly SemaphoreSlim _gate = new(1, 1);
 		private readonly Dictionary<GameInstanceKey, Registration> _registrations = new();
 		private Credentials? _credentials = initial;
 		private DateTimeOffset _expiry = DateTimeOffset.UtcNow.AddSeconds(initial.ExpiresIn);
+
+		public Guid OwnerId { get; } = initial.User?.Id ?? Guid.Empty;
+		public bool RequiresSignIn => Volatile.Read(ref _credentials) is null;
+
+		/// <inheritdoc/>
+		public async Task<Guid> IssueGameTicketAsync(Guid instanceId, CancellationToken token)
+		{
+			return await TicketAsync("issue_game_ticket", new { p_instance_id = instanceId }, token)
+				?? throw new InvalidOperationException("This game is unavailable. Refresh the game list.");
+		}
+
+		/// <inheritdoc/>
+		public Task<Guid?> ConsumeGameTicketAsync(Guid instanceId, Guid ticket, CancellationToken token) =>
+			TicketAsync("consume_game_ticket", new { p_instance_id = instanceId, p_ticket = ticket }, token);
+
+		private async Task<Guid?> TicketAsync(string rpc, object body, CancellationToken token)
+		{
+			await _gate.WaitAsync(token);
+			try
+			{
+				using var response = await SendAuthorizedAsync(HttpMethod.Post, "rest/v1/rpc/" + rpc, body, token);
+				response.EnsureSuccessStatusCode();
+				return await response.Content.ReadFromJsonAsync<Guid?>(_json, token);
+			}
+			finally
+			{
+				_gate.Release();
+			}
+		}
+
+		/// <inheritdoc/>
+		public Task<ResponseStatus> RegisterAsync(Guid instanceId, GameInstanceKey key, int capacity, CancellationToken token) =>
+			ChangeInstanceAsync(InstanceOperation.Register, key, capacity, token, instanceId);
+
+		/// <inheritdoc/>
+		public Task<ResponseStatus> HeartbeatAsync(Guid instanceId, GameInstanceKey key, int players, CancellationToken token) =>
+			ChangeInstanceAsync(InstanceOperation.Heartbeat, key, players, token, instanceId);
+
+		/// <inheritdoc/>
+		public Task<ResponseStatus> UnregisterAsync(Guid instanceId, GameInstanceKey key, CancellationToken token) =>
+			ChangeInstanceAsync(InstanceOperation.Unregister, key, 0, token, instanceId);
 
 		/// <summary>Reads all visible directory pages, refreshing credentials if needed. Throws when the operator must sign in again.</summary>
 		public async Task<IReadOnlyList<RunningInstance>> ListRunningInstancesAsync(CancellationToken token)
@@ -268,7 +315,47 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 			}
 		}
 
-		internal async Task<ResponseStatus> ChangeInstanceAsync(InstanceOperation operation, GameInstanceKey key, int count, CancellationToken token)
+		/// <summary>Includes the authenticated player's reserved games.</summary>
+		public async Task<IReadOnlyList<JoinableGame>> ListJoinableGamesAsync(CancellationToken token)
+		{
+			await _gate.WaitAsync(token);
+			try
+			{
+				return await ReadGamesAsync(path => SendAuthorizedAsync(HttpMethod.Get, path, null, token), token);
+			}
+			finally
+			{
+				_gate.Release();
+			}
+		}
+
+		/// <inheritdoc/>
+		public async Task<int> RegisterPlayersAsync(Guid instanceId, Guid[] players, CancellationToken token)
+		{
+			await _gate.WaitAsync(token);
+			try
+			{
+				using var response = await SendAuthorizedAsync(HttpMethod.Post, "rest/v1/rpc/register_game_players",
+					new { p_instance_id = instanceId, p_players = players }, token);
+				response.EnsureSuccessStatusCode();
+				return await response.Content.ReadFromJsonAsync<int>(_json, token);
+			}
+			catch (OperatorSignInRequiredException)
+			{
+				_credentials = null;
+				throw;
+			}
+			finally
+			{
+				_gate.Release();
+			}
+		}
+
+		/// <summary>Reports connected and reserved accounts in one heartbeat.</summary>
+		public Task<ResponseStatus> PublishCapacityAsync(Guid id, GameInstanceKey key, int connected, Guid[] accounts, CancellationToken token) =>
+			ChangeInstanceAsync(InstanceOperation.Heartbeat, key, connected, token, id, accounts);
+
+		internal async Task<ResponseStatus> ChangeInstanceAsync(InstanceOperation operation, GameInstanceKey key, int count, CancellationToken token, Guid? instanceId = null, Guid[]? accounts = null)
 		{
 			await _gate.WaitAsync(token);
 			try
@@ -278,7 +365,11 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 					throw new OperatorSignInRequiredException();
 				}
 				_registrations.TryGetValue(key, out var launch);
-				if (operation == InstanceOperation.Register && (launch is null || launch.Closed))
+				if (instanceId.HasValue)
+				{
+					launch = new Registration(instanceId.Value, false);
+				}
+				else if (operation == InstanceOperation.Register && (launch is null || launch.Closed))
 				{
 					launch = new Registration(Guid.NewGuid(), false);
 					_registrations[key] = launch;
@@ -288,13 +379,27 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 					return new(false, "This session has no registration for that game.");
 				}
 				var (rpc, body, noChange) = BuildMutation(operation, key, launch?.Id, count);
+				if (accounts is not null)
+				{
+					rpc = "publish_game_capacity";
+					body = new { p_instance_id = instanceId, p_connected = count, p_accounts = accounts };
+				}
 				using var response = await SendAuthorizedAsync(HttpMethod.Post, "rest/v1/rpc/" + rpc, body, token);
 				if (!response.IsSuccessStatusCode)
 				{
 					return new(false, $"Directory request {rpc} failed (HTTP {(int)response.StatusCode}).");
 				}
 				bool changed = await response.Content.ReadFromJsonAsync<bool>(_json, token);
-				if (operation == InstanceOperation.Unregister && launch is not null)
+				if (!changed && operation == InstanceOperation.Unregister && instanceId is Guid hostedId)
+				{
+					// A previous delete may have committed before its response was lost.
+					string path = $"rest/v1/game_sessions?select=id&id=eq.{hostedId:D}";
+					using var check = await SendAuthorizedAsync(HttpMethod.Get, path, null, token);
+					check.EnsureSuccessStatusCode();
+					var rows = await check.Content.ReadFromJsonAsync<JsonElement[]>(_json, token);
+					changed = rows is { Length: 0 };
+				}
+				if (!instanceId.HasValue && operation == InstanceOperation.Unregister && launch is not null)
 				{
 					// Retain the old ID so a delayed duplicate close cannot delete a newer launch.
 					_registrations[key] = launch with { Closed = true };
@@ -304,6 +409,10 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 			catch (OperatorSignInRequiredException ex)
 			{
 				_credentials = null;
+				if (instanceId.HasValue)
+				{
+					throw;
+				}
 				return new(false, ex.Message);
 			}
 			catch (OperationCanceledException) when (!token.IsCancellationRequested)
@@ -342,7 +451,13 @@ public sealed class OperatorUrlAndKeyBackend : IOperatorBackend
 
 		private async Task RefreshAsync(CancellationToken token)
 		{
-			_credentials = await backend.ExchangeAsync("refresh_token", new { refresh_token = _credentials!.RefreshToken }, token);
+			var renewed = await backend.ExchangeAsync("refresh_token", new { refresh_token = _credentials!.RefreshToken }, token);
+			if (OwnerId != Guid.Empty && renewed.User?.Id != OwnerId)
+			{
+				_credentials = null;
+				throw new OperatorSignInRequiredException();
+			}
+			_credentials = renewed;
 			_expiry = DateTimeOffset.UtcNow.AddSeconds(_credentials.ExpiresIn);
 		}
 

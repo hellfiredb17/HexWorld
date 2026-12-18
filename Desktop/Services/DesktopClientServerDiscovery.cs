@@ -1,3 +1,4 @@
+using HawkNet.Backend;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -8,9 +9,10 @@ using HawkNet.Core.Shared;
 
 namespace HawkNet.Desktop.Services;
 
-public sealed class DesktopClientServerDiscovery : IClientServerDiscovery
+public sealed partial class DesktopClientServerDiscovery : IClientServerDiscovery
 {
     private const int _defaultHawkNetPort = 7777;
+    private readonly IJoinableGameDirectory? _directory;
     private readonly TimeSpan _timeout;
     private readonly int? _defaultPort;
     private readonly int _maxConcurrentProbes;
@@ -19,8 +21,11 @@ public sealed class DesktopClientServerDiscovery : IClientServerDiscovery
     public DesktopClientServerDiscovery(
         TimeSpan? timeout = null,
         int? port = _defaultHawkNetPort,
-        int maxConcurrentProbes = 64)
+        int maxConcurrentProbes = 64,
+        IJoinableGameDirectory? directory = null)
     {
+        _directory = directory;
+        Player = new PlayerAccountSession(AuthenticatePlayerAsync);
         _timeout = timeout ?? TimeSpan.FromMilliseconds(750);
         _defaultPort = port;
         _maxConcurrentProbes = Math.Max(1, maxConcurrentProbes);
@@ -58,6 +63,7 @@ public sealed class DesktopClientServerDiscovery : IClientServerDiscovery
                     {
                         Host = address.ToString(),
                         Port = scanPort,
+                        Protocol = protocol,
                         Name = "HawkNet Server"
                     });
                 }

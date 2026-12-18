@@ -222,6 +222,56 @@ namespace HawkNet.Tests
 			return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
 		}
 
+		/// <summary>Places the second character next to the occupied designated tile.</summary>
+		[Fact]
+		public async Task SpawnUsesNearbyOpenTile()
+		{
+			var context = new TestMatchContext([]);
+			var match = new ClanIronSimMatch();
+			await match.InitializeAsync(context, new MatchPayload());
+			await match.SubscribeAsync();
+			await context.Events.DispatchAsync(new PlayerConnectedEvent(1));
+			await context.Events.DispatchAsync(new PlayerConnectedEvent(2));
+			Assert.True(match.Overlord!.TryGetPlayerNavigator(1, out var first));
+			Assert.True(match.Overlord.TryGetPlayerNavigator(2, out var second));
+			Assert.NotEqual(first!.CurrentWorldPosition, second!.CurrentWorldPosition);
+			Assert.Equal(0, match.GetAdmission(2));
+			Assert.Empty(match.GetCapacity().Waiting);
+			await match.UnsubscribeAsync();
+		}
+
+		/// <summary>Checks FIFO admission, cancellation, reconnect, gameplay gating and a single released tile.</summary>
+		[Fact]
+		public async Task SpawnQueueWaitsForFreeTile()
+		{
+			var context = new TestMatchContext([]);
+			var match = new ClanIronSimMatch(new ClanIronSimMatchSettings { SpawnSearchRadius = 0 });
+			await match.InitializeAsync(context, new MatchPayload());
+			await match.SubscribeAsync();
+			foreach (int id in new[] { 7, 8, 9 })
+			{
+				await context.Events.DispatchAsync(new PlayerConnectedEvent(id));
+			}
+			Assert.Equal(1, match.GetAdmission(8));
+			Assert.Equal(2, match.GetAdmission(9));
+			await context.Events.DispatchAsync(new GameStateMessageReceivedEvent(8, ClanIronSimHawkNetMessageIds.SimCommand, [1]));
+			await context.Events.DispatchAsync(new GameStateMessageReceivedEvent(9, ClanIronSimHawkNetMessageIds.Admission, []));
+			var status = GameStateMessageProtocol.Decode(Assert.Single(context.Sends).Payload, context.PayloadCodec);
+			Assert.Equal("2", Encoding.UTF8.GetString(status.Payload));
+			await context.Events.DispatchAsync(new PlayerConnectionLostEvent(8, ConnectionCloseReason.ClientDisconnected));
+			Assert.Equal(-1, match.GetAdmission(8));
+			await context.Events.DispatchAsync(new PlayerReconnectedEvent(8));
+			await context.Events.DispatchAsync(new PlayerReconnectedEvent(8));
+			Assert.Equal(new[] { 9, 8 }, match.GetCapacity().Waiting);
+			Assert.True(match.Overlord!.World.TryMoveInteractable("player_7_nav", "rect island", "rect_island_0_0", 3, 2));
+			await match.UpdateAsync(0.1f);
+			Assert.Equal(0, match.GetAdmission(9));
+			Assert.Equal(1, match.GetAdmission(8));
+			Assert.True(match.Overlord.TryGetPlayerNavigator(9, out _));
+			Assert.False(match.Overlord.TryGetPlayerNavigator(8, out _));
+			await match.UnsubscribeAsync();
+		}
+
 		private sealed class TestMatchContext : IGameMatchContext
 		{
 			private readonly MatchPlayer[] _players;

@@ -10,6 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="HawkNet.Tests" />
+    <ProjectReference Include="..\HawkNet.Backend\HawkNet.Backend.csproj" />
     <ProjectReference Include="..\ClanIronSim\ClanIronSim.csproj" />
     <ProjectReference Include="..\HawkNet\HawkNet.csproj" />
   </ItemGroup>

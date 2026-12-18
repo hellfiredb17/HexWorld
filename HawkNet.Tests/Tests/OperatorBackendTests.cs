@@ -9,6 +9,83 @@ namespace HawkNet.Tests;
 
 public sealed class OperatorBackendTests
 {
+    /// <summary>Verifies that expired host credentials can only be renewed for the original operator.</summary>
+    [Fact]
+    public async Task HostedSessionRecoveryRejectsWrongOwnerAndResumesHeartbeat()
+    {
+        Guid owner = Guid.NewGuid();
+        Task<HttpResponseMessage> Login(Guid id, int seconds) => Reply(HttpStatusCode.OK, new
+        {
+            access_token = "owner", refresh_token = "refresh", expires_in = seconds, user = new { id }
+        });
+        var handler = new ScriptedHandler(_ => Login(owner, 1), _ => Reply(HttpStatusCode.BadRequest),
+            _ => Login(Guid.NewGuid(), 3600), _ => Login(owner, 3600), _ => Reply(HttpStatusCode.OK, true));
+        using var http = new HttpClient(handler);
+        Task<IOperatorSession> SignInAsync(CancellationToken token) => Backend(http).SignInAsync("name", "pass", token);
+        var initial = (IHostedGameSession)await SignInAsync(default);
+        var recovery = new HostedSessionRecovery(initial, SignInAsync);
+        var key = new GameInstanceKey("world", "game", "localhost", 8001, "tcp");
+        Guid id = Guid.NewGuid();
+        await recovery.RenewIfRequiredAsync(default);
+        await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => initial.RegisterAsync(id, key, 2, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => recovery.RenewIfRequiredAsync(new CancellationToken(true)));
+        await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => recovery.RenewIfRequiredAsync(default));
+        Assert.Same(initial, recovery.Current);
+        await recovery.RenewIfRequiredAsync(default);
+        Assert.Equal(owner, recovery.Current.OwnerId);
+        Assert.True((await recovery.Current.HeartbeatAsync(id, key, 0, default)).Success);
+        Assert.Empty(handler.Steps);
+    }
+
+    /// <summary>Verifies that two ready games publish their original stable identities through the authenticated session.</summary>
+    [Fact]
+    public async Task HostedSessionPublishesIndependentGameIdentities()
+    {
+        var owner = Guid.NewGuid();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var published = new Dictionary<int, Guid>();
+        async Task<HttpResponseMessage> CaptureAsync(HttpRequestMessage request)
+        {
+            var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+            published.Add(body.GetProperty("p_port").GetInt32(), body.GetProperty("p_instance_id").GetGuid());
+            return await Reply(HttpStatusCode.OK, true);
+        }
+        var handler = new ScriptedHandler(_ => Reply(HttpStatusCode.OK, new
+        {
+            access_token = "owner", refresh_token = "refresh", expires_in = 3600, user = new { id = owner }
+        }), CaptureAsync, CaptureAsync);
+        using var http = new HttpClient(handler);
+        var session = Assert.IsAssignableFrom<IHostedGameSession>(await Backend(http).SignInAsync("name", "pass", default));
+        Assert.Equal(owner, session.OwnerId);
+        var results = await Task.WhenAll(
+            session.RegisterAsync(first, new("world", "first", "localhost", 8001, "tcp"), 4, default),
+            session.RegisterAsync(second, new("world", "second", "localhost", 8002, "tcp"), 4, default));
+        Assert.All(results, result => Assert.True(result.Success));
+        Assert.Equal(first, published[8001]);
+        Assert.Equal(second, published[8002]);
+    }
+
+    /// <summary>Accepts a repeated cleanup only when the operator's game is already absent.</summary>
+    [Fact]
+    public async Task RepeatedCleanupChecksForRemainingRegistration()
+    {
+        Guid id = Guid.NewGuid();
+        var handler = new ScriptedHandler(_ => Reply(HttpStatusCode.OK, new
+        {
+            access_token = "owner", refresh_token = "refresh", expires_in = 3600, user = new { id = Guid.NewGuid() }
+        }), _ => Reply(HttpStatusCode.OK, false), request =>
+        {
+            Assert.Contains($"game_sessions?select=id&id=eq.{id:D}", request.RequestUri!.PathAndQuery);
+            return Reply(HttpStatusCode.OK, new[] { new { id } });
+        }, _ => Reply(HttpStatusCode.OK, false), _ => Reply(HttpStatusCode.OK, Array.Empty<object>()));
+        using var http = new HttpClient(handler);
+        var session = Assert.IsAssignableFrom<IHostedGameSession>(await Backend(http).SignInAsync("name", "pass", default));
+        var key = new GameInstanceKey("world", "name", "localhost", 8001, "tcp");
+        Assert.False((await session.UnregisterAsync(id, key, default)).Success);
+        Assert.True((await session.UnregisterAsync(id, key, default)).Success);
+    }
+
     /// <summary>Verifies first run, persistence, and removal using a temporary per-user config folder.</summary>
     [Fact]
     public async Task OperatorConfigSupportsFirstRunSaveReloadAndRemoval()
@@ -243,6 +320,195 @@ public sealed class OperatorBackendTests
         Assert.IsType<RecoveryRequestResult.Accepted>(await accounts.RequestPasswordResetAsync(email, default));
         Assert.IsType<RecoveryRequestResult.Rejected>(await accounts.RequestPasswordResetAsync(email, default));
         await Assert.ThrowsAsync<HttpRequestException>(() => accounts.RequestPasswordResetAsync(email, default));
+    }
+
+    /// <summary>Verifies the directory uses the limited read RPC and returns the advertised endpoint.</summary>
+    [Fact]
+    public async Task DirectoryReadsAdvertisedConnectionWithoutAnOperatorSession()
+    {
+        var id = Guid.NewGuid();
+        using var http = new HttpClient(new ScriptedHandler(request =>
+        {
+            Assert.Equal("/rest/v1/rpc/list_joinable_games?order=id&limit=100", request.RequestUri!.PathAndQuery);
+            Assert.Null(request.Headers.Authorization);
+            return Reply(HttpStatusCode.OK, new[] { new { id, server_name = "Island", host = "games.example.test", port = 8012, transport = "udp" } });
+        }, request =>
+        {
+            Assert.Contains($"id=gt.{id:D}", request.RequestUri!.Query);
+            return Reply(HttpStatusCode.OK, Array.Empty<object>());
+        }));
+        Assert.Equal(new JoinableGame(id, "Island", "games.example.test", 8012, "udp"),
+            Assert.Single(await Backend(http).ListJoinableGamesAsync(default)));
+    }
+
+    /// <summary>Publishes disconnected occupants and authenticates the reserved game search before selection.</summary>
+    [Fact]
+    public async Task ReservedSearchUsesPlayerCredentials()
+    {
+        var id = Guid.NewGuid();
+        var player = Guid.NewGuid();
+        using var http = new HttpClient(new ScriptedHandler(
+            _ => Task.FromResult(Grant("host")),
+            async request =>
+            {
+                Assert.Equal("/rest/v1/rpc/publish_game_capacity", request.RequestUri!.AbsolutePath);
+                var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal(0, body.GetProperty("p_connected").GetInt32());
+                Assert.Equal(player, body.GetProperty("p_accounts")[0].GetGuid());
+                return await Reply(HttpStatusCode.OK, true);
+            },
+            _ => Task.FromResult(Grant("player")),
+            request =>
+            {
+                Assert.Equal("Bearer player", request.Headers.Authorization!.ToString());
+                return Reply(HttpStatusCode.OK, new[] { new { id, server_name = "Solo", host = "games.example.test", port = 8012, transport = "tcp" } });
+            },
+            _ => Reply(HttpStatusCode.OK, Array.Empty<object>()),
+            request =>
+            {
+                Assert.Equal("/rest/v1/rpc/issue_game_ticket", request.RequestUri!.AbsolutePath);
+                return Reply(HttpStatusCode.OK, Guid.NewGuid());
+            },
+            _ => Reply(HttpStatusCode.OK, Guid.NewGuid()),
+            request =>
+            {
+                Assert.Equal("/auth/v1/logout?scope=local", request.RequestUri!.PathAndQuery);
+                return Reply(HttpStatusCode.OK);
+            }));
+        var backend = Backend(http);
+        var host = Assert.IsAssignableFrom<IGameCapacitySession>(await backend.SignInAsync("host", "fixture", default));
+        Assert.True((await host.PublishCapacityAsync(id, new("world", "Solo", "games.example.test", 8012, "tcp"), 0, [player], default)).Success);
+        using var directory = new Desktop.Services.DesktopClientServerDiscovery(directory: backend);
+        var setup = new CoreUx.Client.ViewModels.ConnectionSetupViewModel(new Core.Client.GameClientConfig(), new CoreUx.Client.Services.MockClientLauncher(), directory)
+        {
+            PlayerEmail = "player@example.test",
+            PlayerPassword = "fixture"
+        };
+        setup.SelectedServer = new CoreUx.Client.ViewModels.FoundServerViewModel(new CoreUx.Client.Services.FoundServer
+        {
+            Name = "Old", Host = "localhost", Port = 8013, InstanceId = Guid.NewGuid()
+        });
+        setup.PlayerPassword = "fixture";
+        setup.FindPlayerGamesCommand.Execute(null);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (setup.IsSearching)
+        {
+            await Task.Delay(10, timeout.Token);
+        }
+        Assert.Empty(setup.PlayerPassword);
+        Assert.Null(setup.SelectedServer);
+        setup.SelectedServer = Assert.Single(setup.FoundServers);
+        Assert.Equal(id, setup.SelectedServer.InstanceId);
+        Assert.True(setup.IsPlayerSignedIn);
+        var connected = new TaskCompletionSource<Core.Client.GameClientConfig>();
+        setup.Connected += (_, config) => connected.TrySetResult(config);
+        setup.ConnectFailed += (_, error) => connected.TrySetException(new InvalidOperationException(error));
+        setup.ConnectCommand.Execute(null);
+        var first = await connected.Task.WaitAsync(timeout.Token);
+        Assert.NotNull(first.JoinTicket);
+        Assert.NotEqual(first.JoinTicket, await directory.Player.IssueGameTicketAsync(id, timeout.Token));
+        while (setup.IsConnecting)
+        {
+            await Task.Delay(10, timeout.Token);
+        }
+        setup.SignOutPlayerCommand.Execute(null);
+        while (!setup.SignOutPlayerCommand.CanExecute(null))
+        {
+            await Task.Delay(10, timeout.Token);
+        }
+        Assert.Equal("Signed out.", setup.StatusMessage);
+        Assert.False(setup.IsPlayerSignedIn);
+        Assert.Empty(setup.PlayerEmail);
+        Assert.Empty(setup.FoundServers);
+        Assert.Null(setup.SelectedServer);
+        await Assert.ThrowsAsync<OperatorSignInRequiredException>(() => directory.Player.IssueGameTicketAsync(id, timeout.Token));
+    }
+
+    /// <summary>Renews an expired player grant and prompts again only after rejection.</summary>
+    [Fact]
+    public async Task PlayerRenewalDistinguishesCancellationAndRejectedRefresh()
+    {
+        var id = Guid.NewGuid();
+        using var http = new HttpClient(new ScriptedHandler(
+            _ => Task.FromResult(Grant("first", 1)),
+            request =>
+            {
+                Assert.Equal("?grant_type=refresh_token", request.RequestUri!.Query);
+                return Task.FromResult(Grant("renewed"));
+            },
+            request =>
+            {
+                Assert.Equal("Bearer renewed", request.Headers.Authorization!.ToString());
+                return Reply(HttpStatusCode.OK, id);
+            },
+            _ => Reply(HttpStatusCode.Unauthorized),
+            _ => Reply(HttpStatusCode.BadRequest)));
+        using var directory = new Desktop.Services.DesktopClientServerDiscovery(directory: Backend(http));
+        var player = directory.Player;
+        await player.SignInAsync("player@example.test", "fixture", default);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => player.IssueGameTicketAsync(id, new CancellationToken(true)));
+        Assert.Equal("player@example.test", player.Email);
+        Assert.Equal(id, await player.IssueGameTicketAsync(id, default));
+        var config = new Core.Client.GameClientConfig();
+        var setup = new CoreUx.Client.ViewModels.ConnectionSetupViewModel(config, new CoreUx.Client.Services.MockClientLauncher(), directory);
+        var row = new CoreUx.Client.ViewModels.FoundServerViewModel(new CoreUx.Client.Services.FoundServer
+        {
+            InstanceId = id, Name = "Private", Host = "example.test", Port = 8123, Protocol = Core.Server.TransportProtocol.Tcp
+        });
+        setup.FoundServers.Add(row);
+        setup.SelectedServer = row;
+        var failure = new TaskCompletionSource<string>();
+        setup.ConnectFailed += (_, reason) => failure.TrySetResult(reason);
+        setup.ConnectCommand.Execute(null);
+        Assert.Contains("Sign in again", await failure.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Empty(setup.FoundServers);
+        Assert.Null(setup.SelectedServer);
+        Assert.Equal(config.Server.Host, setup.Host);
+        Assert.Equal(config.Server.Port, setup.Port);
+        Assert.Null(player.Email);
+    }
+
+    /// <summary>Verifies sign-in supplies only a one-use ticket to the selected game and clears the password.</summary>
+    [Fact]
+    public async Task PlayerSignInBindsTicketToSelectedGame()
+    {
+        var id = Guid.NewGuid();
+        var ticket = Guid.NewGuid();
+        using var http = new HttpClient(new ScriptedHandler(
+            _ => Reply(HttpStatusCode.OK, new[] { new { id, server_name = "Island", host = "games.example.test", port = 8012, transport = "udp" } }),
+            _ => Reply(HttpStatusCode.OK, Array.Empty<object>()),
+            request =>
+            {
+                Assert.Equal("/auth/v1/token?grant_type=password", request.RequestUri!.PathAndQuery);
+                return Task.FromResult(Grant("player"));
+            },
+            async request =>
+            {
+                Assert.Equal("Bearer player", request.Headers.Authorization!.ToString());
+                Assert.Equal("/rest/v1/rpc/issue_game_ticket", request.RequestUri!.AbsolutePath);
+                var body = await request.Content!.ReadFromJsonAsync<JsonElement>();
+                Assert.Equal(id, body.GetProperty("p_instance_id").GetGuid());
+                return await Reply(HttpStatusCode.OK, ticket);
+            }));
+        var directory = new Desktop.Services.DesktopClientServerDiscovery(directory: Backend(http));
+        var launcher = new CoreUx.Client.Services.MockClientLauncher();
+        var setup = new CoreUx.Client.ViewModels.ConnectionSetupViewModel(new Core.Client.GameClientConfig(), launcher, directory);
+        var server = Assert.Single(await directory.FindGamesAsync(default));
+        setup.SelectedServer = new CoreUx.Client.ViewModels.FoundServerViewModel(server);
+        setup.PlayerEmail = "player@example.test";
+        setup.PlayerPassword = "fixture";
+        var connected = new TaskCompletionSource<Core.Client.GameClientConfig>();
+        setup.Connected += (_, config) => connected.TrySetResult(config);
+        setup.ConnectFailed += (_, error) => connected.TrySetException(new InvalidOperationException(error));
+        setup.ConnectCommand.Execute(null);
+        await connected.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(setup.PlayerPassword);
+        Assert.Equal(ticket, launcher.LastConfig!.JoinTicket);
+        Assert.Equal("games.example.test", launcher.LastConfig.Server.Host);
+        Assert.Equal(8012, launcher.LastConfig.Server.Port);
+        Assert.Equal(Core.Server.TransportProtocol.Udp, launcher.LastConfig.Networking.Protocol);
+        Assert.DoesNotContain(ticket.ToString(), JsonSerializer.Serialize(launcher.LastConfig));
+        Assert.Null(setup.ToConfig().JoinTicket);
     }
 
     private static OperatorUrlAndKeyBackend Backend(HttpClient http) =>

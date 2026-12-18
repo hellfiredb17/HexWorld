@@ -78,13 +78,24 @@ public sealed class GameOverlord : ISimEventDispatcher
     }
 
     /// <summary>Attempts to add the player and returns the navigator placed at an available spawn point.</summary>
-    public bool TryAddPlayer(PlayerProfile profile, out NavigatorEntity? navigator)
+    public bool TryAddPlayer(PlayerProfile profile, out NavigatorEntity? navigator) =>
+        TryAddPlayer(profile, 0, out navigator, out _);
+
+    /// <summary>Searches nearby spawn tiles and distinguishes temporary occupancy from a failed character assignment.</summary>
+    public bool TryAddPlayer(PlayerProfile profile, int radius, out NavigatorEntity? navigator, out bool waiting)
     {
+        waiting = false;
         navigator = null;
         if (profile is null
-            || Players.TryGetProfile(profile.Id, out _)
-            || !TryGetOpenPlayerSpawner(out MapRegion? region, out PlacedMapSection? section, out MapTile? tile))
+            || Players.TryGetProfile(profile.Id, out _))
         {
+            return false;
+        }
+        var spawns = FindSpawns(radius);
+        var candidate = spawns.Open.FirstOrDefault();
+        if (candidate.Tile is null)
+        {
+            waiting = spawns.Total > 0;
             return false;
         }
 
@@ -98,7 +109,8 @@ public sealed class GameOverlord : ISimEventDispatcher
         {
             Id = navigatorId
         };
-        if (!World.TryCreateInteractable(playerNavigator, region!.Id, section!.Id, tile!.GridPosition))
+        var location = CreateLocation(candidate);
+        if (!World.TryCreateInteractable(playerNavigator, location.RegionId, location.PlacedSectionId, location.TileGrid))
         {
             return false;
         }
@@ -208,6 +220,36 @@ public sealed class GameOverlord : ISimEventDispatcher
         return Task.FromResult(actions);
     }
 
+    /// <summary>Captures world state, tick and pending work between simulation updates.</summary>
+    public string CaptureSnapshot()
+    {
+        lock (_commandLock)
+        {
+            lock (_actionLock)
+            {
+                return SimJson.ToJson(new Snapshot(World.ToJson(), CurrentTick, _nextServerOrder,
+                    _pendingCommands.Select(item => item.Command).ToArray(), _pendingActions.ToArray()));
+            }
+        }
+    }
+
+    /// <summary>Recreates a simulation at its saved tick with pending work and player assignments.</summary>
+    public static GameOverlord RestoreSnapshot(string json)
+    {
+        var snapshot = SimJson.FromJson<Snapshot>(json);
+        var simulation = FromWorldStateJson(snapshot.World);
+        simulation.CurrentTick = snapshot.Tick;
+        simulation._nextServerOrder = snapshot.NextOrder - snapshot.Commands.Length;
+        foreach (var command in snapshot.Commands)
+        {
+            simulation.EnqueueCommand(command);
+        }
+        simulation._pendingActions.AddRange(snapshot.Actions);
+        return simulation;
+    }
+
+    private sealed record Snapshot(string World, long Tick, long NextOrder, SimCommand[] Commands, SimAction[] Actions);
+
     private List<QueuedSimCommand> CapturePendingCommands()
     {
         lock (_commandLock)
@@ -235,7 +277,7 @@ public sealed class GameOverlord : ISimEventDispatcher
             return SimResponse.Failed("Region state request requires a region id.");
         }
 
-        MapRegion? region = World.Map.Regions.FirstOrDefault(candidate =>
+        MapRegion? region = payload.UseDefaultRegion ? World.Map.Regions.FirstOrDefault() : World.Map.Regions.FirstOrDefault(candidate =>
             string.Equals(candidate.Id, payload.RegionId, StringComparison.OrdinalIgnoreCase));
         if (region is null)
         {
@@ -247,6 +289,7 @@ public sealed class GameOverlord : ISimEventDispatcher
             Type = SimResponseType.RegionState,
             RegionState = new RegionStateResponsePayload
             {
+                WorldId = World.Id,
                 RegionId = region.Id,
                 Interactables = World.Interactables
                     .Where(interactable => string.Equals(interactable.Location.RegionId, region.Id, StringComparison.OrdinalIgnoreCase))
@@ -532,33 +575,48 @@ public sealed class GameOverlord : ISimEventDispatcher
             placedTile.Tile.WorldCenter);
     }
 
-    private bool TryGetOpenPlayerSpawner(
-        out MapRegion? region,
-        out PlacedMapSection? section,
-        out MapTile? tile)
+    /// <summary>Returns open designated tiles first, followed by nearby open tiles in distance order.</summary>
+    public (int Total, int Available, List<PlacedMapTile> Open) FindSpawns(int radius)
     {
-        region = null;
-        section = null;
-        tile = null;
-        foreach (MapRegion candidateRegion in World.Map.Regions)
+        var open = new List<PlacedMapTile>();
+        var visited = new HashSet<PlacedMapTile>();
+        var frontier = new Queue<(PlacedMapTile Tile, int Distance)>();
+        foreach (var section in World.Map.Regions.SelectMany(region => region.Sections))
         {
-            foreach (PlacedMapSection candidateSection in candidateRegion.Sections)
+            foreach (var tile in section.Section.Tiles.Where(HasPlayerSpawner))
             {
-                foreach (MapTile candidateTile in candidateSection.Section.Tiles)
+                var spawn = new PlacedMapTile(section, tile);
+                visited.Add(spawn);
+                if (!World.IsTileBlocked(spawn))
                 {
-                    if (HasPlayerSpawner(candidateTile)
-                        && !World.IsTileBlocked(candidateRegion.Id, candidateSection.Id, candidateTile.GridPosition))
-                    {
-                        region = candidateRegion;
-                        section = candidateSection;
-                        tile = candidateTile;
-                        return true;
-                    }
+                    open.Add(spawn);
                 }
+                frontier.Enqueue((spawn, 0));
             }
         }
-
-        return false;
+        int total = visited.Count;
+        int available = open.Count;
+        while (frontier.Count > 0)
+        {
+            var (current, distance) = frontier.Dequeue();
+            if (distance >= radius)
+            {
+                continue;
+            }
+            foreach (var neighbor in World.Map.GetNeighborTiles(current))
+            {
+                if (!visited.Add(neighbor) || neighbor.Tile.MovementCost < 0)
+                {
+                    continue;
+                }
+                if (!World.IsTileBlocked(neighbor))
+                {
+                    open.Add(neighbor);
+                }
+                frontier.Enqueue((neighbor, distance + 1));
+            }
+        }
+        return (total, available, open);
     }
 
     private static bool HasPlayerSpawner(MapTile tile)

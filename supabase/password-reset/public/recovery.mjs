@@ -1,11 +1,12 @@
-export function CreateRecovery(config, tokenHash, send = fetch) {
+/** Creates a password updater for a recovery hash or an existing recovery session. */
+export function CreateRecovery(config, tokenHash, send = fetch, accessToken = null) {
   const project = new URL(config.projectUrl);
   if (project.protocol !== "https:" || project.href !== project.origin + "/" ||
       !config.publishableKey?.startsWith("sb_publishable_")) {
     throw new Error("Invalid recovery portal configuration.");
   }
 
-  let accessToken;
+
   async function Request(path, method, body) {
     const headers = { "Content-Type": "application/json", apikey: config.publishableKey };
     if (accessToken) {

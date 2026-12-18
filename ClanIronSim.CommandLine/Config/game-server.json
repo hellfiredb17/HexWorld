@@ -1,4 +1,5 @@
 {
+  "ModuleOptions": { "clan_iron": { "SpawnSearchRadius": 3 } },
   "Services": [
     {"Name": "EventDispatcher", "Dependencies": ["ILogger"]},
     {"Name": "PlayerIdentityService", "Dependencies": ["IEventDispatcher", "IConfigService", "ILogger"]},
@@ -7,6 +8,7 @@
   ],
   "Description": "ClanIronSim HawkNet command-line server configuration.",
   "Server": {
+    "DirectoryHeartbeatSeconds": 30,
     "Host": "127.0.0.1", "Port": 7777, "MaxPlayers": 64, "MaxConcurrentConnections": 100,
     "SessionTimeoutSeconds": 30, "HeartbeatIntervalSeconds": 15, "HeartbeatTimeoutSeconds": 30,
     "NextPlayerIdStart": 1000, "UseTls": false, "LogLevel": "Information",

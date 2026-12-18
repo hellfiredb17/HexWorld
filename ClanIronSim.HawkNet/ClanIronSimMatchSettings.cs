@@ -2,6 +2,8 @@ namespace ClanIronSim.HawkNet;
 
 public sealed class ClanIronSimMatchSettings
 {
+    public int SpawnSearchRadius { get; set; } = 3;
+
     public string WorldStatePath { get; set; } = Path.Combine(
         "Resources",
         "WorldData",

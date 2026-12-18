@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace HawkNet.Core.UI;
 
 /// <summary>Coordinates one UI root. Call from the host UI synchronization context.</summary>
@@ -8,6 +10,8 @@ public sealed class ViewStagehand : IViewStagehand
     private readonly IReadOnlyDictionary<string, ViewActionHandler> _handlers;
     private readonly List<ViewEntry> _stack = new();
     private readonly HashSet<Task> _work = new();
+    private readonly Stopwatch _displayTime = new();
+    private long _actionVersion;
     private PendingOpen? _pending;
     private long _nextId;
     private bool _committing;
@@ -53,7 +57,15 @@ public sealed class ViewStagehand : IViewStagehand
     public Task DispatchAsync(string actionId, object? payload, CancellationToken cancellationToken = default)
     {
         var source = Top ?? throw new InvalidOperationException("Start a flow before dispatching actions.");
-        return ExecuteAsync(_map.Resolve(source.ViewId, actionId), payload, cancellationToken);
+        CheckAccess(cancellationToken);
+        var instruction = _map.Resolve(source.ViewId, actionId);
+        ++_actionVersion;
+        if (instruction.Operation is Operation.Run or Operation.Stay)
+        {
+            CancelPending();
+        }
+
+        return ExecuteAsync(instruction, payload, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -132,10 +144,6 @@ public sealed class ViewStagehand : IViewStagehand
             {
                 throw new InvalidOperationException($"Cannot apply {step.Operation} to the current stack.");
             }
-
-            CancelPending();
-            Commit(_stack[StackCount - 2], true, false);
-            return Task.CompletedTask;
         }
 
         if (_pending != null && _pending.Step == step && Equals(_pending.Payload, payload)
@@ -153,10 +161,11 @@ public sealed class ViewStagehand : IViewStagehand
 
     private async Task RunHandlerAsync(Instruction step, object? payload, CancellationToken token)
     {
+        long version = _actionVersion;
         var owner = Top;
         var result = await _handlers[step.Destination!](payload, token);
         token.ThrowIfCancellationRequested();
-        if (_shutdown != null || !ReferenceEquals(owner, Top))
+        if (_shutdown != null || version != _actionVersion || !ReferenceEquals(owner, Top))
         {
             return;
         }
@@ -175,10 +184,20 @@ public sealed class ViewStagehand : IViewStagehand
         var token = request.Source.Token;
         try
         {
-            string id = request.Step.Destination!;
+            if (request.Step.Destination is not string id)
+            {
+                await WaitForDisplayAsync(token);
+                token.ThrowIfCancellationRequested();
+                Commit(_stack[StackCount - 2], true, false);
+                request.Completion.TrySetResult(true);
+                return;
+            }
+
             view = await _host.LoadViewAsync(id, token);
             token.ThrowIfCancellationRequested();
             await view.BeforeOpenAsync(request.Payload, token);
+            token.ThrowIfCancellationRequested();
+            await WaitForDisplayAsync(token);
             token.ThrowIfCancellationRequested();
             var operation = request.Step.Operation;
             var kind = operation == Operation.OpenModal ? ViewKind.Modal : ViewKind.Page;
@@ -221,6 +240,12 @@ public sealed class ViewStagehand : IViewStagehand
         }
     }
 
+    private Task WaitForDisplayAsync(CancellationToken token)
+    {
+        long remaining = Top is { } top ? _map.MinimumDisplayMilliseconds(top.ViewId) - _displayTime.ElapsedMilliseconds : 0;
+        return remaining > 0 ? Task.Delay((int)remaining, token) : Task.CompletedTask;
+    }
+
     private void Commit(ViewEntry current, bool removePrevious, bool addCurrent)
     {
         _committing = true;
@@ -228,6 +253,7 @@ public sealed class ViewStagehand : IViewStagehand
         {
             var previous = Top;
             var animation = _host.BeginTransition(previous, current, removePrevious);
+            _displayTime.Restart();
             if (removePrevious)
             {
                 _stack.RemoveAt(StackCount - 1);

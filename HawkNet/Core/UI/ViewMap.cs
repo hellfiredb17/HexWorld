@@ -19,6 +19,7 @@ internal sealed record Instruction(Operation Operation, string? Destination, IRe
 internal sealed class ViewMap
 {
     private readonly Dictionary<string, ViewKind> _views = new();
+    private readonly Dictionary<string, int> _minimumDisplay = new();
     private readonly Dictionary<(string? View, string Action), Instruction> _routes = new();
 
     internal ViewMap(IEnumerable<string> features, IReadOnlyDictionary<string, ViewActionHandler> handlers)
@@ -48,6 +49,14 @@ internal sealed class ViewMap
                         throw new FormatException($"Duplicate view {item.Name}.");
                     }
 
+                    int minimum = 0;
+                    if (item.Value.TryGetProperty("minimumDisplayMilliseconds", out var duration)
+                        && (duration.ValueKind != JsonValueKind.Number || !duration.TryGetInt32(out minimum) || minimum < 0))
+                    {
+                        throw new FormatException($"Invalid minimumDisplayMilliseconds on {item.Name}.");
+                    }
+
+                    _minimumDisplay.Add(item.Name, minimum);
                     foreach (var action in item.Value.GetProperty("actions").EnumerateObject())
                     {
                         definitions.Add((item.Name, action.Name, action.Value.Clone()));
@@ -65,6 +74,8 @@ internal sealed class ViewMap
             }
         }
     }
+
+    internal int MinimumDisplayMilliseconds(string viewId) => _minimumDisplay[viewId];
 
     internal Instruction Resolve(string? view, string action)
     {

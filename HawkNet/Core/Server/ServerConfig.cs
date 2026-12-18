@@ -32,10 +32,14 @@ namespace HawkNet.Core.Server
 	public record ServerSettings
 	{
 		public string Host { get; init; } = "0.0.0.0";
+		/// <summary>Optional client-facing IP address or DNS name for directory publication.</summary>
+		public string AdvertisedHost { get; init; } = string.Empty;
 		public int Port { get; init; } = 7777;
 		public int MaxPlayers { get; init; } = 64;
 		public int MaxConcurrentConnections { get; init; } = 100;
 		public int SessionTimeoutSeconds { get; init; } = 30;
+		public int DirectoryHeartbeatSeconds { get; init; } = 30;
+		public int DirectoryRefreshSeconds { get; init; } = 10;
 		public int HeartbeatIntervalSeconds { get; init; } = 15;
 		public int HeartbeatTimeoutSeconds { get; init; } = 0;
 		public int NextPlayerIdStart { get; init; } = 1000;

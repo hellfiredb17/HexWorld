@@ -67,11 +67,24 @@ public static class ServerConfiguration
 			errors.Add($"Server.Host '{config.Server.Host}' must be an IP address or 'localhost'.");
 		}
 
+		string? advertised = config.Server.AdvertisedHost?.Trim();
+		if (!string.IsNullOrEmpty(advertised) &&
+			(Uri.CheckHostName(advertised) == UriHostNameType.Unknown ||
+			 IPAddress.TryParse(advertised, out var ip) && IsWildcard(ip)))
+		{
+			errors.Add("Server.AdvertisedHost must be a DNS name or a non-wildcard IP address without a port.");
+		}
+
 		if (config.Server.Port is < 1 or > 65535)
 		{
 			errors.Add("Server.Port must be between 1 and 65535.");
 		}
 
+		if (config.Server.DirectoryHeartbeatSeconds is < 1 or > 60 ||
+			config.Server.DirectoryRefreshSeconds is < 1 or > 86400)
+		{
+			errors.Add("Server.DirectoryHeartbeatSeconds must be 1–60 and Server.DirectoryRefreshSeconds must be 1–86400.");
+		}
 		if (config.Server.MaxPlayers <= 0)
 		{
 			errors.Add("Server.MaxPlayers must be greater than zero.");
@@ -197,6 +210,22 @@ public static class ServerConfiguration
 			return true;
 		}
 		return IPAddress.TryParse(value?.Trim(), out address);
+	}
+
+	/// <summary>Returns the configured client address or derives one from the bound listener.</summary>
+	public static string ResolveAdvertisedHost(ServerSettings settings, IPAddress boundAddress)
+	{
+		if (!string.IsNullOrWhiteSpace(settings.AdvertisedHost))
+		{
+			string host = settings.AdvertisedHost.Trim();
+			return IPAddress.TryParse(host, out var address) ? address.ToString() : host;
+		}
+		return IsWildcard(boundAddress) ? Environment.MachineName : boundAddress.ToString();
+	}
+
+	private static bool IsWildcard(IPAddress address)
+	{
+		return IPAddress.Any.Equals(address) || IPAddress.IPv6Any.Equals(address);
 	}
 
 	private static bool IsLoopbackEntry(string value)

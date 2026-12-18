@@ -154,9 +154,10 @@ public sealed class ClientMainViewModel : ObservableObject
 
         if (string.Equals(stateId, "match", StringComparison.OrdinalIgnoreCase))
         {
-            DisposeCurrentViewModel();
-            CurrentViewModel = CreateMatchViewModel();
-            _logger.Log("Navigated to match.", nameof(ClientMainViewModel));
+            if (CurrentViewModel is not (SpawnQueueViewModel or ClientMatchViewModel))
+            {
+                _ = EnterMatchAsync();
+            }
             return;
         }
 
@@ -179,12 +180,54 @@ public sealed class ClientMainViewModel : ObservableObject
         return lobby;
     }
 
-    private ClientMatchViewModel CreateMatchViewModel()
+    private async Task EnterMatchAsync()
     {
-        var match = new ClientMatchViewModel(_matchRuntimeFactory(), _worldViewerConfig);
-        match.DisconnectRequested += OnDisconnectRequested;
-        match.RuntimeErrorOccurred += OnRuntimeErrorOccurred;
-        return match;
+        IClientMatchRuntime? runtime = null;
+        SpawnQueueViewModel? waiting = null;
+        try
+        {
+            runtime = _matchRuntimeFactory();
+            if (runtime is IClientAdmissionRuntime admission)
+            {
+                waiting = new SpawnQueueViewModel();
+                DisposeCurrentViewModel();
+                CurrentViewModel = waiting;
+                bool ready = await waiting.WaitAsync(admission);
+                if (!ReferenceEquals(CurrentViewModel, waiting))
+                {
+                    return;
+                }
+                if (!ready)
+                {
+                    await DisconnectAsync(false);
+                    return;
+                }
+            }
+            var match = new ClientMatchViewModel(runtime, _worldViewerConfig);
+            runtime = null;
+            DisposeCurrentViewModel();
+            match.DisconnectRequested += OnDisconnectRequested;
+            match.RuntimeErrorOccurred += OnRuntimeErrorOccurred;
+            CurrentViewModel = match;
+        }
+        catch (Exception ex)
+        {
+            if (waiting is not null && (waiting.IsDisposed || !ReferenceEquals(CurrentViewModel, waiting)))
+            {
+                return;
+            }
+            bool cancelled = waiting?.IsLeaving == true;
+            await DisconnectAsync(false);
+            if (!cancelled)
+            {
+                ShowError("Unable to enter game", ex is OperationCanceledException
+                    ? "The server did not respond to the spawn request." : ex.Message);
+            }
+        }
+        finally
+        {
+            runtime?.Dispose();
+        }
     }
 
     private async void OnDisconnectRequested(object? sender, EventArgs eventArgs)
@@ -221,6 +264,11 @@ public sealed class ClientMainViewModel : ObservableObject
     private void OnClientStateChanged(object? sender, ClientStateChangedEventArgs eventArgs)
     {
         _logger.Log($"Client state changed to '{eventArgs.StateId}'.", nameof(ClientMainViewModel));
+        if (CurrentViewModel is LoadingScreenViewModel && ConnectionSetup.IsConnecting)
+        {
+            // Connection completion processes the initial state once the transport is ready.
+            return;
+        }
         NavigateToState(eventArgs.StateId);
     }
 

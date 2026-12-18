@@ -72,7 +72,10 @@ namespace HawkNet.Core.Server
 
 		//---- Properties
 		//---------------
+		public int LastAllocatedPlayerId => Volatile.Read(ref _nextPlayerId);
+		internal GameAccountBindings? Accounts { get; }
 		public int SessionCount => _sessions.Count;
+		public int ActiveConnections => Volatile.Read(ref _activeConnections);
 		public int ConnectedPlayerCount
 		{
 			get
@@ -109,8 +112,10 @@ namespace HawkNet.Core.Server
 		/// <summary>
 		/// Initializes a new instance of the ConnectionManager class from server configuration.
 		/// </summary>
-		public ConnectionManager(GameHostConfig config, ILogger? logger = null, ServerDiagnostics? diagnostics = null, IServerTransportFactory? transportFactory = null)
+		public ConnectionManager(GameHostConfig config, ILogger? logger = null, ServerDiagnostics? diagnostics = null,
+			IServerTransportFactory? transportFactory = null, GameAccountBindings? accounts = null)
 		{
+			Accounts = accounts;
 			_config = config;
 			_logger = logger ?? NullLogger.Instance;
 			_diagnostics = diagnostics;
@@ -491,10 +496,63 @@ namespace HawkNet.Core.Server
 			return true;
 		}
 
-		internal bool TryCreateSession(ClientConnection connection, [NotNullWhen(true)] out PlayerSession? session)
+		/// <summary>Returns connected player IDs and disconnected sessions holding reserved slots.</summary>
+		public int[] CaptureConnectedPlayers(out int reserved)
+		{
+			lock (_sessionsLock)
+			{
+				var connected = _sessions.Values.Where(player => player.Connection is not null)
+					.Select(player => player.PlayerId).ToArray();
+				reserved = _sessions.Count - connected.Length;
+				return connected;
+			}
+		}
+
+		/// <summary>Captures occupied account slots, including disconnected players until session expiry.</summary>
+		public Guid[] CaptureOccupiedAccounts(out int connected)
+		{
+			lock (_sessionsLock)
+			{
+				connected = ConnectedPlayerCount;
+				return Accounts?.Copy().Where(pair => _sessions.ContainsKey(pair.Value)).Select(pair => pair.Key).ToArray() ?? [];
+			}
+		}
+
+		/// <summary>Captures account bindings and their allocation boundary in a single snapshot.</summary>
+		public Dictionary<Guid, int>? CaptureAccounts(out int nextPlayerId)
+		{
+			lock (_sessionsLock)
+			{
+				nextPlayerId = checked(_nextPlayerId + 1);
+				return Accounts?.Copy();
+			}
+		}
+
+		internal bool TryCreateSession(ClientConnection connection, [NotNullWhen(true)] out PlayerSession? session,
+			Guid? account = null)
 		{
 			lock(_sessionsLock)
 			{
+				int returningId = 0;
+				if (Accounts is not null)
+				{
+					if (account is not Guid verified || verified == Guid.Empty)
+					{
+						session = null;
+						return false;
+					}
+					if (Accounts.TryGetPlayer(verified, out returningId) && _sessions.TryGetValue(returningId, out session))
+					{
+						if (session.Connection is not null)
+						{
+							session = null;
+							return false;
+						}
+						session.Connection = connection;
+						session.LastActive = DateTime.UtcNow;
+						return true;
+					}
+				}
 				if(_sessions.Count >= _config.Server.MaxPlayers)
 				{
 					session = null;
@@ -502,7 +560,11 @@ namespace HawkNet.Core.Server
 					return false;
 				}
 
-				int newId = Interlocked.Increment(ref _nextPlayerId);
+				int newId = returningId != 0 ? returningId : Interlocked.Increment(ref _nextPlayerId);
+				if (returningId == 0 && Accounts is not null && account.HasValue)
+				{
+					Accounts.Assign(account.Value, newId);
+				}
 				session = new PlayerSession
 				{
 					PlayerId = newId,

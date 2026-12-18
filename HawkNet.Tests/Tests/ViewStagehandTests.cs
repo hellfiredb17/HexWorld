@@ -103,6 +103,80 @@ public sealed class ViewStagehandTests
         Assert.Contains("SignIn.Edit", error.Message);
     }
 
+    /// <summary>Handlers run immediately even while outgoing focus is held by the display minimum.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(120)]
+    public async Task MinimumGatesOnlyOutgoingNavigation(int? minimum)
+    {
+        var map = """
+            { "entryPoints": { "Start": { "replacePage": "Loading" } },
+              "pages": {
+                "Loading": { MINIMUM "actions": { "Check": { "run": "Ready", "branchOnResult": { "Ok": { "replacePage": "Home" } } } } },
+                "Home": { "actions": {} }
+              } }
+            """.Replace("MINIMUM", minimum.HasValue ? $"\"minimumDisplayMilliseconds\": {minimum}," : "");
+        bool called = false;
+        var stage = new ViewStagehand(new Host(), [map], new Dictionary<string, ViewActionHandler>
+        {
+            ["Ready"] = (_, _) =>
+            {
+                called = true;
+                return Task.FromResult(new ViewActionResult("Ok"));
+            }
+        });
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        await stage.StartAsync("Start");
+        var next = stage.DispatchAsync("Check");
+        Assert.True(called);
+        if (minimum.GetValueOrDefault() == 0)
+        {
+            Assert.True(next.IsCompletedSuccessfully);
+        }
+        await next;
+        Assert.True(timer.ElapsedMilliseconds >= minimum.GetValueOrDefault());
+        await stage.ShutdownAsync();
+    }
+
+    /// <summary>Clearing covered pages, external cancellation and shutdown cancel delayed modal exits.</summary>
+    [Theory]
+    [InlineData("clear")]
+    [InlineData("cancel")]
+    [InlineData("shutdown")]
+    public async Task DelayedPopCanBeInterrupted(string operation)
+    {
+        var maps = Features.Select(json => json.Replace("\"Config\": { \"actions\"", "\"Config\": { \"minimumDisplayMilliseconds\": 60000, \"actions\""));
+        var stage = new ViewStagehand(new Host(), maps);
+        await stage.StartAsync("Startup");
+        await stage.DispatchAsync("Edit");
+        using var cancellation = new CancellationTokenSource();
+        var pop = stage.DispatchAsync("Cancel", cancellation.Token);
+        Assert.False(pop.IsCompleted);
+        if (operation == "clear")
+        {
+            await stage.ClearStackExceptTopAsync();
+        }
+        else if (operation == "cancel")
+        {
+            cancellation.Cancel();
+        }
+        else
+        {
+            await stage.ShutdownAsync();
+        }
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pop);
+        await stage.ShutdownAsync();
+    }
+
+    /// <summary>Negative display durations are rejected during map validation.</summary>
+    [Fact]
+    public void RejectsNegativeMinimum()
+    {
+        var maps = Features.Select(json => json.Replace("\"Config\": { \"actions\"", "\"Config\": { \"minimumDisplayMilliseconds\": -1, \"actions\""));
+        Assert.Throws<FormatException>(() => new ViewStagehand(new Host(), maps));
+    }
+
     private sealed class Host : IViewHost
     {
         internal List<TestView> Views { get; } = new();

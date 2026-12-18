@@ -3,7 +3,7 @@ using HawkNet.CoreUx.Client.World;
 
 namespace HawkNet.CoreUx.Client.Services;
 
-public sealed class MockClientMatchRuntime : IClientMatchRuntime
+public class MockClientMatchRuntime : IClientMatchRuntime
 {
     private ClientMatchSnapshot _snapshot = new()
     {

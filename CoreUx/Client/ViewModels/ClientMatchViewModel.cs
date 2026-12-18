@@ -311,6 +311,13 @@ public sealed class ClientMatchViewModel : ObservableObject, IDisposable
 
     private void OnWorldSnapshotChanged(object? sender, WorldSnapshot snapshot)
     {
+        if (snapshot.LoadError is { } error)
+        {
+            _worldRefreshTimer.Stop();
+            StatusMessage = error;
+            RuntimeErrorOccurred?.Invoke(this, error);
+            return;
+        }
         World.ApplySnapshot(snapshot);
         if (snapshot.Entities.Count == 0 && _emptyWorldRefreshAttempts < 5)
         {

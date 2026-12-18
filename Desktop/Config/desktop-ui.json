@@ -1,0 +1,153 @@
+{
+  "entryPoints": {
+    "ClientReturn": {
+      "replacePage": "Loading"
+    },
+    "Startup": {
+      "replacePage": "Loading"
+    }
+  },
+  "pages": {
+    "Loading": {
+      "minimumDisplayMilliseconds": 500,
+      "actions": {
+        "CheckBackend": {
+          "run": "CheckBackendReadiness",
+          "branchOnResult": {
+            "Ready": { "replacePage": "SignIn" },
+            "SetupRequired": { "replacePage": "StartupSetup" }
+          }
+        }
+      }
+    },
+    "StartupSetup": {
+      "actions": { "Done": { "replacePage": "SignIn" } }
+    },
+    "SignIn": {
+      "actions": {
+        "ConfigureBackend": {
+          "openModal": "BackendSetup"
+        },
+        "SwitchForm": {
+          "replacePage": "Register"
+        },
+        "ForgotPassword": {
+          "replacePage": "ForgotPassword"
+        },
+        "Submit": {
+          "run": "Authenticate",
+          "branchOnResult": {
+            "Authenticated": {
+              "replacePage": "Directory"
+            },
+            "Rejected": {
+              "stay": true
+            }
+          }
+        }
+      }
+    },
+    "CreateGame": {
+      "actions": {
+        "SignedOut": { "replacePage": "SignIn" },
+        "Cancel": { "replacePage": "Directory" },
+        "Submit": {
+          "run": "RegisterGame",
+          "branchOnResult": {
+            "Registered": { "replacePage": "Directory" },
+            "Failed": { "stay": true }
+          }
+        }
+      }
+    },
+    "WorldBuilder": { "actions": { "Back": { "popPage": true } } },
+    "TileCreator": { "actions": { "Back": { "popPage": true } } },
+    "TileEditor": { "actions": { "Back": { "popPage": true } } },
+    "SectionEditor": { "actions": { "Back": { "popPage": true } } },
+    "ConfirmEndGame": {
+      "actions": {
+        "SignedOut": { "replacePage": "SignIn" },
+        "Cancel": { "popPage": true },
+        "Confirm": { "run": "EndHostedGame", "branchOnResult": { "Ended": { "popPage": true }, "Failed": { "popPage": true } } }
+      }
+    },
+    "ConfirmDiscard": {
+      "actions": {
+        "SignedOut": { "replacePage": "SignIn" },
+        "Cancel": { "popPage": true },
+        "Confirm": { "run": "DiscardSnapshot", "branchOnResult": { "Discarded": { "popPage": true } } }
+      }
+    },
+    "Directory": {
+      "actions": {
+        "SaveGame": { "run": "SaveSnapshot", "branchOnResult": { "Saved": { "stay": true } } },
+        "DiscardGame": { "pushPage": "ConfirmDiscard" },
+        "Enter": { "run": "RefreshDirectory", "branchOnResult": { "Loaded": { "stay": true } } },
+        "WorldBuilder": { "pushPage": "WorldBuilder" },
+        "TileCreator": { "pushPage": "TileCreator" },
+        "FindLobby": { "run": "OpenClient", "branchOnResult": { "Opened": { "stay": true } } },
+        "tile-editor": { "pushPage": "TileEditor" },
+        "section-editor": { "pushPage": "SectionEditor" },
+        "tile-creator": { "run": "TileCreatorDialog", "branchOnResult": { "Closed": { "stay": true } } },
+        "layer-selector": { "run": "LayerSelectorDialog", "branchOnResult": { "Closed": { "stay": true } } },
+        "texture-selector": { "run": "TextureSelectorDialog", "branchOnResult": { "Closed": { "stay": true } } },
+        "CreateGame": { "replacePage": "CreateGame" },
+        "RecoverGame": { "run": "RecoverHostedGame", "branchOnResult": { "Recovered": { "stay": true } } },
+        "EndGame": { "pushPage": "ConfirmEndGame" },
+        "RetryCleanup": { "run": "RetryCleanup", "branchOnResult": { "Ended": { "stay": true }, "Failed": { "stay": true } } },
+        "Refresh": { "run": "RefreshDirectory", "branchOnResult": { "Loaded": { "stay": true } } },
+        "SignedOut": {
+          "replacePage": "SignIn"
+        }
+      }
+    },
+    "Register": {
+      "actions": {
+        "SwitchForm": {
+          "replacePage": "SignIn"
+        },
+        "Submit": {
+          "run": "RegisterAccount",
+          "branchOnResult": {
+            "Authenticated": {
+              "replacePage": "Directory"
+            },
+            "EmailConfirmationRequired": {
+              "replacePage": "SignIn"
+            },
+            "Rejected": {
+              "stay": true
+            }
+          }
+        }
+      }
+    },
+    "ForgotPassword": {
+      "actions": {
+        "SwitchForm": {
+          "replacePage": "SignIn"
+        },
+        "Submit": {
+          "run": "RequestPasswordReset",
+          "branchOnResult": {
+            "Accepted": {
+              "replacePage": "SignIn"
+            },
+            "Rejected": {
+              "stay": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "modals": {
+    "BackendSetup": {
+      "actions": {
+        "Done": {
+          "closeModal": {}
+        }
+      }
+    }
+  }
+}

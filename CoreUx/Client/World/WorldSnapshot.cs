@@ -2,6 +2,8 @@ namespace HawkNet.CoreUx.Client.World;
 
 public sealed record WorldSnapshot
 {
+    public string? LoadError { get; init; }
+
     public string RegionId { get; init; } = string.Empty;
 
     public string RegionName { get; init; } = string.Empty;

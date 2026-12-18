@@ -14,7 +14,7 @@ using SimWorldState = ClanIronSim.WorldState.WorldState;
 
 namespace ClanIronSim.CoreUx.Client;
 
-public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
+public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime, IClientAdmissionRuntime
 {
     private const string _defaultRegionId = "rect island";
     private readonly HawkNetClient? _client;
@@ -23,6 +23,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
     private WorldSnapshot? _lastWorldSnapshot;
     private SimWorldState? _staticWorld;
     private bool _disposed;
+    private TaskCompletionSource<int>? _admission;
 
     /// <summary>Connects the match view to the client's simulation messages.</summary>
     public ClanIronClientMatchRuntime(HawkNetClient? client, ILogger? logger = null)
@@ -43,6 +44,39 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
 
     public event EventHandler<WorldEntitySnapshot>? WorldEntityChanged;
 
+    /// <summary>Resolves an installed map by server identity, using the sample only for legacy servers without an ID.</summary>
+    public static SimWorldState LoadInstalledWorld(string directory, string worldId)
+    {
+        if (!Directory.Exists(directory))
+        {
+            throw new DirectoryNotFoundException($"World folder '{directory}' is unavailable.");
+        }
+        SimWorldState? match = null;
+        foreach (string path in Directory.EnumerateFiles(directory, "*.json"))
+        {
+            try
+            {
+                var candidate = SimWorldState.FromJson(File.ReadAllText(path));
+                bool selected = string.IsNullOrEmpty(worldId)
+                    ? Path.GetFileName(path) == "test_rect_island_worldstate.json"
+                    : candidate.Id == worldId;
+                if (selected && candidate.Map?.Regions is { Count: > 0 })
+                {
+                    if (match is not null)
+                    {
+                        throw new InvalidDataException($"Multiple installed worlds have ID '{worldId}'.");
+                    }
+                    match = candidate;
+                }
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or ArgumentException or InvalidOperationException)
+            {
+                System.Diagnostics.Trace.TraceWarning("Invalid world {0}: {1}", path, ex.Message);
+            }
+        }
+        return match ?? throw new InvalidDataException($"No valid world '{worldId}' found in '{directory}'.");
+    }
+
     /// <summary>Returns the current match snapshot for the view.</summary>
     public Task<ClientMatchSnapshot> LoadSnapshotAsync(CancellationToken token = default)
     {
@@ -58,13 +92,34 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         }
     }
 
+    /// <summary>Asks the match for this client's admission or queue position.</summary>
+    public async Task<int> GetQueuePositionAsync(CancellationToken token)
+    {
+        ThrowIfDisposed();
+        var response = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (Interlocked.CompareExchange(ref _admission, response, null) != null)
+        {
+            throw new InvalidOperationException("A spawn request is already pending.");
+        }
+        try
+        {
+            await SendClanIronMessageAsync(ClanIronSimHawkNetMessageIds.Admission, [], token).ConfigureAwait(false);
+            using var registration = token.Register(() => response.TrySetCanceled(token));
+            int position = await response.Task.ConfigureAwait(false);
+            return position >= 0 ? position : throw new InvalidOperationException("The server could not assign your character. Please reconnect.");
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _admission, null, response);
+        }
+    }
+
     /// <summary>Requests the current world state for the specified region.</summary>
     public async Task RequestWorldStateAsync(string regionId, CancellationToken token = default)
     {
         try
         {
             ThrowIfDisposed();
-            EnsureStaticWorldLoaded();
             string requestedRegionId = string.IsNullOrWhiteSpace(regionId) ? _defaultRegionId : regionId;
             _logger.Log($"Requesting ClanIron world state region='{requestedRegionId}'.", nameof(ClanIronClientMatchRuntime));
             SimRequest request = new()
@@ -72,7 +127,8 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
                 Type = SimRequestType.RequestRegionState,
                 RequestRegionState = new RequestRegionStatePayload
                 {
-                    RegionId = requestedRegionId
+                    RegionId = requestedRegionId,
+                    UseDefaultRegion = _lastWorldSnapshot is null && requestedRegionId == _defaultRegionId
                 }
             };
             await SendClanIronMessageAsync(
@@ -143,6 +199,7 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         }
 
         _disposed = true;
+        Interlocked.Exchange(ref _admission, null)?.TrySetCanceled();
         foreach (IDisposable subscription in _subscriptions)
         {
             subscription.Dispose();
@@ -194,11 +251,6 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
     {
         ClientMatchState match = GetMatch();
         WorldSnapshot? world = _lastWorldSnapshot;
-        if (world is null)
-        {
-            EnsureStaticWorldLoaded();
-            world = CreateWorldSnapshot(_defaultRegionId, Array.Empty<SimInteractableState>());
-        }
 
         return new ClientMatchSnapshot
         {
@@ -234,6 +286,10 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
             string json = Encoding.UTF8.GetString(payload);
             switch (messageId)
             {
+                case ClanIronSimHawkNetMessageIds.Admission:
+                    Volatile.Read(ref _admission)?.TrySetResult(int.TryParse(json,
+                        System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int position) ? position : -1);
+                    break;
                 case ClanIronSimHawkNetMessageIds.SimResponse:
                     ApplySimResponse(SimJson.FromJson<SimResponse>(json));
                     break;
@@ -263,6 +319,20 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
             return;
         }
 
+        try
+        {
+            string worldId = response.RegionState.WorldId;
+            if (_staticWorld is null || _staticWorld.Id != worldId)
+            {
+                _staticWorld = LoadInstalledWorld(Path.Combine(AppContext.BaseDirectory, "Resources", "WorldData"), worldId);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            var failure = new WorldSnapshot { LoadError = ex.Message };
+            Dispatch(() => WorldSnapshotChanged?.Invoke(this, failure));
+            return;
+        }
         WorldSnapshot snapshot = CreateWorldSnapshot(
             response.RegionState.RegionId,
             response.RegionState.Interactables);
@@ -321,7 +391,6 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
         string regionId,
         IReadOnlyList<SimInteractableState> interactables)
     {
-        EnsureStaticWorldLoaded();
         MapRegion? region = _staticWorld?.Map.Regions.FirstOrDefault(candidate =>
             string.Equals(candidate.Id, regionId, StringComparison.OrdinalIgnoreCase));
         if (region is null)
@@ -424,26 +493,6 @@ public sealed class ClanIronClientMatchRuntime : IClientMatchRuntime
             $"Sending game-state message id='{messageId}' payloadBytes={payload.Length} packetBytes={packetPayload.Length}.",
             nameof(ClanIronClientMatchRuntime));
         await client.GameClient.SendPacketAsync(PacketType.GameStateMessage, packetPayload, DeliveryOptions.ReliableGameplay, token).ConfigureAwait(false);
-    }
-
-    private void EnsureStaticWorldLoaded()
-    {
-        if (_staticWorld is not null)
-        {
-            return;
-        }
-
-        string path = Path.Combine(
-            AppContext.BaseDirectory,
-            "Resources",
-            "WorldData",
-            "test_rect_island_worldstate.json");
-        if (!File.Exists(path))
-        {
-            return;
-        }
-
-        _staticWorld = SimWorldState.FromJson(File.ReadAllText(path));
     }
 
     private HawkNetClient GetClient()

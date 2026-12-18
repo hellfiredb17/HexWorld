@@ -11,6 +11,8 @@ internal sealed class AccountInput(string email, string password)
 
 internal sealed class DesktopAccountFlow(Func<(IOperatorBackend Backend, IAccountProvider Accounts)> create)
 {
+    private Guid? _hostingOwner;
+
     internal IOperatorBackend? Backend { get; private set; }
     internal IOperatorSession? Session { get; private set; }
     internal string? Notice { get; private set; }
@@ -23,8 +25,16 @@ internal sealed class DesktopAccountFlow(Func<(IOperatorBackend Backend, IAccoun
         ["RequestPasswordReset"] = RequestResetAsync
     };
 
-    internal void ClearSession()
+    internal void ClearSession(bool hosting = false)
     {
+        if (hosting && Session is IHostedGameSession current)
+        {
+            _hostingOwner = current.OwnerId;
+        }
+        else if (!hosting)
+        {
+            _hostingOwner = null;
+        }
         Backend = null;
         Session = null;
     }
@@ -40,6 +50,13 @@ internal sealed class DesktopAccountFlow(Func<(IOperatorBackend Backend, IAccoun
         switch (result)
         {
             case AccountResult.Authenticated authenticated:
+                if (_hostingOwner is Guid owner &&
+                    (authenticated.Session is not IHostedGameSession hosted || hosted.OwnerId != owner))
+                {
+                    Error = "Sign in with the account that owns the running games.";
+                    return new("Rejected");
+                }
+                _hostingOwner = null;
                 Session = authenticated.Session;
                 Backend = backend;
                 return new("Authenticated");

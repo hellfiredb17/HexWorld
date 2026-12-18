@@ -131,6 +131,33 @@ namespace HawkNet.Tests
 			Assert.Equal(7777, viewModel.Port);
 		}
 
+        /// <summary>Verifies directory selections require sign-in before opening a connection.</summary>
+        [Fact]
+        public async Task SelectedDirectoryGameRequiresPlayerSignIn()
+        {
+            var launcher = new MockClientLauncher();
+            var discovery = new Desktop.Services.DesktopClientServerDiscovery(directory: new TestGameDirectory());
+            var viewModel = new ConnectionSetupViewModel(new GameClientConfig(), launcher, discovery);
+            viewModel.FindGamesCommand.Execute(null);
+            await WaitForAsync(() => viewModel.FoundServers.Count == 1);
+            viewModel.SelectedServer = Assert.Single(viewModel.FoundServers);
+            viewModel.ConnectCommand.Execute(null);
+            Assert.True(viewModel.RequiresPlayerSignIn);
+            Assert.Null(launcher.LastConfig);
+            Assert.Contains("email and password", viewModel.StatusMessage);
+            Assert.Equal("games.example.test", viewModel.Host);
+            Assert.Equal(8012, viewModel.Port);
+            Assert.Equal(TransportProtocol.Udp, viewModel.Protocol);
+        }
+
+        private sealed class TestGameDirectory : Backend.IJoinableGameDirectory
+        {
+            /// <summary>Returns an advertised UDP game on a custom port.</summary>
+            public Task<IReadOnlyList<Backend.JoinableGame>> ListJoinableGamesAsync(CancellationToken token) =>
+                Task.FromResult<IReadOnlyList<Backend.JoinableGame>>(
+                    [new(Guid.NewGuid(), "Island", "games.example.test", 8012, "udp")]);
+        }
+
 		/// <summary>Verifies that a fresh discovery clears the previous results.</summary>
 		[Fact]
 		public async Task ConnectionSetupSearchClearsPreviousFoundServers()

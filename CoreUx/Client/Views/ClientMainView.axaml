@@ -21,6 +21,15 @@
     <DataTemplate DataType="vm:ClientChatLobbyViewModel">
       <views:ClientChatLobbyView />
     </DataTemplate>
+    <DataTemplate DataType="vm:SpawnQueueViewModel">
+      <Border Classes="settings-section" Width="440" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="16">
+          <TextBlock Text="Waiting to enter the game" FontSize="23" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+          <Button Content="Leave queue" Command="{Binding CancelCommand}" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
     <DataTemplate DataType="vm:ClientMatchViewModel">
       <views:ClientMatchView />
     </DataTemplate>

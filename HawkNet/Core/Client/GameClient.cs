@@ -247,7 +247,14 @@ namespace HawkNet.Core.Client
 				}
 				else
 				{
-					await SendHeaderOnlyPacketAsync(PacketType.HandshakeRequest, token);
+					if (_config.JoinTicket is Guid ticket)
+					{
+						await SendPacketAsync(PacketType.HandshakeRequest, ticket.ToByteArray(), token);
+					}
+					else
+					{
+						await SendHeaderOnlyPacketAsync(PacketType.HandshakeRequest, token);
+					}
 				}
 			}
 			catch

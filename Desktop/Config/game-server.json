@@ -1,4 +1,5 @@
 {
+  "ModuleOptions": { "clan_iron": { "SpawnSearchRadius": 3 } },
   "Services": [
     {"Name": "EventDispatcher", "Dependencies": ["ILogger"]},
     {"Name": "PlayerIdentityService", "Dependencies": ["IEventDispatcher", "IConfigService", "ILogger"]},
@@ -7,7 +8,10 @@
   ],
   "Description": "HawkNet desktop server configuration. Edit values to match environment.",
   "Server": {
+    "DirectoryHeartbeatSeconds": 30,
+    "DirectoryRefreshSeconds": 10,
     "Host": "127.0.0.1",
+    "AdvertisedHost": "",
     "Port": 7777,
     "MaxPlayers": 64,
     "MaxConcurrentConnections": 100,

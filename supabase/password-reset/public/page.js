@@ -9,9 +9,11 @@ const error = document.querySelector("#error");
 const expired = "This link is missing, expired, or already used. Request a new reset email in HawkNet.";
 
 async function Initialize() {
-  const hash = new URLSearchParams(location.hash.slice(1)).get("token_hash");
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const hash = fragment.get("token_hash");
+  const accessToken = fragment.get("type") === "recovery" ? fragment.get("access_token") : null;
   history.replaceState(null, "", location.pathname);
-  if (!hash) {
+  if (!hash && !accessToken) {
     message.textContent = expired;
     return;
   }
@@ -20,7 +22,7 @@ async function Initialize() {
   if (!response.ok) {
     throw new Error("Configuration unavailable.");
   }
-  const update = CreateRecovery(await response.json(), hash);
+  const update = CreateRecovery(await response.json(), hash, fetch, accessToken);
   message.textContent = "Choose a new password for your HawkNet account.";
   form.hidden = false;
   form.addEventListener("submit", async event => {

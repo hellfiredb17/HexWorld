@@ -43,7 +43,8 @@ public sealed class DesktopClientLauncher : IClientLauncher, IClientStateManager
                 throw new InvalidOperationException("A HawkNet client is already connected.");
             }
 
-            if (config.Networking.ReconnectEnabled && _activeClient.GameClient.PlayerId is not null && _activeClient.GameClient.HasReconnectToken)
+            if (config.JoinTicket is null && config.Networking.ReconnectEnabled &&
+                _activeClient.GameClient.PlayerId is not null && _activeClient.GameClient.HasReconnectToken)
             {
                 await ReconnectActiveClientAsync(config, token);
                 return;

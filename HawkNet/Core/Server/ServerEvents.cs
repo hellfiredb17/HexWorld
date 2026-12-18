@@ -65,6 +65,8 @@ namespace HawkNet.Core.Server
 	public readonly record struct MatchStartedEvent(MatchPayload Payload) : IGameEvent;
 	/// <summary>Carries the match state at completion.</summary>
 	public readonly record struct MatchEndedEvent(MatchPayload Payload) : IGameEvent;
+	/// <summary>Signals natural completion of the final configured match phase.</summary>
+	public readonly record struct MatchCompletedEvent : IGameEvent;
 	/// <summary>Requests entry to a named game state with the supplied payload.</summary>
 	public readonly record struct GameStateTransitionRequestedEvent(string ToStateId, byte[] Payload) : IGameEvent;
 	/// <summary>Identifies the previous and current states of a completed transition.</summary>

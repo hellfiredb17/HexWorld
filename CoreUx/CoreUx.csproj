@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Client/Config/client-admission.json" Link="Config/client-admission.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Avalonia" Version="12.0.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.2" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.2" />
@@ -18,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HawkNet\HawkNet.csproj" />
+    <ProjectReference Include="..\HawkNet.Backend\HawkNet.Backend.csproj" />
   </ItemGroup>
 
   <ItemGroup>

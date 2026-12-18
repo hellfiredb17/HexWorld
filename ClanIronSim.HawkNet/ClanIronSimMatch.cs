@@ -11,7 +11,11 @@ namespace ClanIronSim.HawkNet;
 public sealed class ClanIronSimMatch : GameMatchBase
 {
     private readonly ClanIronSimMatchSettings _settings;
+    private readonly List<MatchPlayer> _waiting = new();
+    private readonly HashSet<int> _admitted = new();
     private GameOverlord? _overlord;
+
+    public GameOverlord? Overlord => _overlord;
 
     /// <summary>Creates a match using the simulation settings.</summary>
     public ClanIronSimMatch()
@@ -25,7 +29,25 @@ public sealed class ClanIronSimMatch : GameMatchBase
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
-    public GameOverlord? Overlord => _overlord;
+    /// <summary>Reports the current player admission state on the match update loop.</summary>
+    public int GetAdmission(int id)
+    {
+        if (_admitted.Contains(id))
+        {
+            return 0;
+        }
+        int index = _waiting.FindIndex(entry => entry.PlayerId == id);
+        return index < 0 ? -1 : index + 1;
+    }
+
+    /// <summary>Reads spawn capacity and player assignments on the match update loop.</summary>
+    public (int TotalSpawns, int OpenSpawns, int OpenNearby, int[] Waiting, int[] Assigned) GetCapacity()
+    {
+        var slots = _overlord!.FindSpawns(_settings.SpawnSearchRadius);
+        return (slots.Total, slots.Available, slots.Open.Count - slots.Available,
+            _waiting.Select(player => player.PlayerId).ToArray(),
+            _overlord.Players.Profiles.Select(profile => profile.Id).Where(HasCharacter).ToArray());
+    }
 
     /// <summary>Loads the configured simulation world and spawns the connected players.</summary>
     public override async Task InitializeAsync(IGameMatchContext context, MatchPayload payload, CancellationToken token = default)
@@ -35,7 +57,11 @@ public sealed class ClanIronSimMatch : GameMatchBase
         Context.Logger.Log(
             $"Initializing ClanIron match worldStatePath='{worldStatePath}' connectedPlayers={Players.Count(player => player.IsConnected)}.",
             nameof(ClanIronSimMatch));
-        _overlord = new GameOverlord(await SimWorldState.LoadAsync(worldStatePath, token).ConfigureAwait(false));
+        _overlord = context.Services.TryGet<GameOverlord>(out var restored) ? restored : new GameOverlord(await SimWorldState.LoadAsync(worldStatePath, token).ConfigureAwait(false));
+        if (_settings.SpawnSearchRadius < 0)
+        {
+            throw new InvalidDataException("SpawnSearchRadius cannot be negative.");
+        }
         foreach (MatchPlayer player in Players.Where(player => player.IsConnected))
         {
             AddSimPlayer(player);
@@ -57,6 +83,10 @@ public sealed class ClanIronSimMatch : GameMatchBase
             return;
         }
 
+        if (_waiting.Count > 0)
+        {
+            AdmitWaitingPlayers();
+        }
         IReadOnlyList<SimAction> actions = await _overlord.UpdateAsync(deltaTime, token).ConfigureAwait(false);
         foreach (SimAction action in actions)
         {
@@ -73,7 +103,9 @@ public sealed class ClanIronSimMatch : GameMatchBase
     protected override async Task OnPlayerDisconnectedAsync(MatchPlayer player, ConnectionCloseReason reason, CancellationToken token)
     {
         await base.OnPlayerDisconnectedAsync(player, reason, token).ConfigureAwait(false);
-        if (reason == ConnectionCloseReason.SessionTimeout)
+        _waiting.RemoveAll(entry => entry.PlayerId == player.PlayerId);
+        _admitted.Remove(player.PlayerId);
+        if (reason == ConnectionCloseReason.SessionTimeout && !Context.Services.TryGet<GameAccountBindings>(out _))
         {
             _overlord?.TryRemovePlayer(player.PlayerId);
         }
@@ -86,6 +118,18 @@ public sealed class ClanIronSimMatch : GameMatchBase
             return;
         }
 
+        if (gameEvent.MessageId == ClanIronSimHawkNetMessageIds.Admission)
+        {
+            int status = GetAdmission(gameEvent.PlayerId);
+            await SendGameStateMessageToPlayerAsync(gameEvent.PlayerId, gameEvent.MessageId,
+                Encoding.UTF8.GetBytes(status.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                DeliveryOptions.ReliableGameplay, token).ConfigureAwait(false);
+            return;
+        }
+        if (!_admitted.Contains(gameEvent.PlayerId))
+        {
+            return;
+        }
         Context.Logger.Log(
             $"ClanIron game-state message received player={gameEvent.PlayerId} messageId='{gameEvent.MessageId}' payloadBytes={gameEvent.Payload.Length}.",
             nameof(ClanIronSimMatch));
@@ -146,32 +190,58 @@ public sealed class ClanIronSimMatch : GameMatchBase
             token).ConfigureAwait(false);
     }
 
+    private bool HasCharacter(int id)
+    {
+        return _overlord!.TryGetPlayerNavigator(id, out var navigator) && navigator is not null
+            && _overlord.Players.TryGetPlayerIdForNavigator(navigator.Id, out int assigned) && assigned == id;
+    }
+
     private void AddSimPlayer(MatchPlayer player)
     {
-        if (_overlord is null || _overlord.Players.TryGetProfile(player.PlayerId, out _))
+        int id = player.PlayerId;
+        if (_overlord!.Players.TryGetProfile(id, out _))
         {
-            Context.Logger.DebugLog(
-                $"ClanIron AddSimPlayer skipped player={player.PlayerId} overlordReady={_overlord is not null}.",
-                nameof(ClanIronSimMatch));
-            return;
-        }
-
-        bool added = _overlord.TryAddPlayer(
-            new PlayerProfile
+            if (HasCharacter(id))
             {
-                Id = player.PlayerId,
-                DisplayName = player.DisplayName
-            },
-            out NavigatorEntity? navigator);
-        if (added && navigator is not null)
-        {
-            Context.Logger.Log(
-                $"ClanIron player spawned player={player.PlayerId} navigator='{navigator.Id}' world=({navigator.CurrentWorldPosition.X:0.###},{navigator.CurrentWorldPosition.Z:0.###}).",
-                nameof(ClanIronSimMatch));
+                _admitted.Add(id);
+            }
+            else
+            {
+                Context.Logger.Warning($"Missing navigator for player {id}.", nameof(ClanIronSimMatch));
+            }
             return;
         }
+        if (!_waiting.Any(entry => entry.PlayerId == id))
+        {
+            _waiting.Add(player);
+        }
+        AdmitWaitingPlayers();
+    }
 
-        Context.Logger.Warning($"ClanIron player spawn failed player={player.PlayerId}.", nameof(ClanIronSimMatch));
+    private void AdmitWaitingPlayers()
+    {
+        while (_waiting.Count > 0)
+        {
+            var next = _waiting[0];
+            var profile = new PlayerProfile { Id = next.PlayerId, DisplayName = next.DisplayName };
+            if (!_overlord!.TryAddPlayer(profile, _settings.SpawnSearchRadius, out var navigator, out bool waiting))
+            {
+                if (waiting)
+                {
+                    return;
+                }
+                _waiting.RemoveAt(0);
+                Context.Logger.Warning($"Character creation failed for player {next.PlayerId}.", nameof(ClanIronSimMatch));
+                continue;
+            }
+            _waiting.RemoveAt(0);
+            if (navigator is null || !_overlord.TryGetPlayerNavigator(next.PlayerId, out var assigned) || assigned != navigator)
+            {
+                Context.Logger.Warning($"Navigator assignment failed for player {next.PlayerId}.", nameof(ClanIronSimMatch));
+                continue;
+            }
+            _admitted.Add(next.PlayerId);
+        }
     }
 
     private async Task SendSimActionAsync(SimAction action, CancellationToken token)

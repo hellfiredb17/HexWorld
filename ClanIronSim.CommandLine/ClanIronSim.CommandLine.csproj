@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HawkNet.CommandLine\HawkNet.CommandLine.csproj" />
+    <ProjectReference Include="..\HawkNet.CommandLine\HawkNet.CommandLine.csproj" AdditionalProperties="IncludeHawkNetSampleProfiles=false" />
     <ProjectReference Include="..\ClanIronSim.HawkNet\ClanIronSim.HawkNet.csproj" />
     <ProjectReference Include="..\ClanIronSim\ClanIronSim.csproj" />
     <ProjectReference Include="..\HawkNet\HawkNet.csproj" />

@@ -169,7 +169,8 @@ namespace HawkNet.Core.Server
 			// Create server and hook into callbacks
 			_services.TryGet<ServerDiagnostics>(out var diagnostics);
 			_services.TryGet<IServerTransportFactory>(out var transportFactory);
-			_connectionManager = new ConnectionManager(_config, _logger, diagnostics, transportFactory);
+			_services.TryGet<GameAccountBindings>(out var bindings);
+			_connectionManager = new ConnectionManager(_config, _logger, diagnostics, transportFactory, bindings);
 			_services.Replace(_connectionManager);
 			await _services.InitializeAsync();
 			_messageDispatcher = new MessageDispatcher(_connectionManager, _logger, diagnostics);

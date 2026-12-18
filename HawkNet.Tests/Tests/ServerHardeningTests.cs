@@ -11,6 +11,29 @@ namespace HawkNet.Tests;
 
 public class ServerHardeningTests
 {
+    /// <summary>Rejects directory addresses that cannot identify a destination host.</summary>
+    [Theory]
+    [InlineData("0.0.0.0")]
+    [InlineData("::")]
+    [InlineData("https://games.example.org")]
+    [InlineData("games.example.org:3000")]
+    public void RejectsInvalidAdvertisedHosts(string host)
+    {
+        var config = new GameHostConfig { Server = new ServerSettings { AdvertisedHost = host } };
+        Assert.Contains(ServerConfiguration.Validate(config).Errors, error => error.Contains("AdvertisedHost"));
+    }
+
+    /// <summary>Verifies address overrides and existing concrete and wildcard defaults.</summary>
+    [Fact]
+    public void AdvertisedHostIsIndependentOfBindAddress()
+    {
+        var settings = new ServerSettings();
+        Assert.Equal("127.0.0.1", ServerConfiguration.ResolveAdvertisedHost(settings, IPAddress.Loopback));
+        Assert.Equal(Environment.MachineName, ServerConfiguration.ResolveAdvertisedHost(settings, IPAddress.IPv6Any));
+        settings = settings with { AdvertisedHost = "games.example.org" };
+        Assert.Equal("games.example.org", ServerConfiguration.ResolveAdvertisedHost(settings, IPAddress.Any));
+    }
+
     /// <summary>Verifies that server configuration resolves localhost and CIDR ranges.</summary>
     [Fact]
     public void ConfigurationResolvesLocalhostAndCidr()

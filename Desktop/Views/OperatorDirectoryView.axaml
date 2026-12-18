@@ -1,9 +1,32 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:backend="using:HawkNet.Backend"
+             xmlns:hosting="using:HawkNet.Core.Server"
+             xmlns:views="using:HawkNet.Desktop.Views"
              x:Class="HawkNet.Desktop.Views.OperatorDirectoryView">
   <Grid Margin="{StaticResource PagePadding}">
-    <Border x:Name="LoginPage" Classes="settings-section" Padding="32" Width="416"
+    <StackPanel x:Name="EndGamePage" IsVisible="False" Width="420" Spacing="14"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="End game?" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock x:Name="EndGameMessage" TextWrapping="Wrap"/>
+      <TextBlock Text="All players will be disconnected. This game will end permanently and cannot be recovered." TextWrapping="Wrap"/>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button x:Name="CancelEndGameButton" Content="Cancel" Click="EndDecisionClicked"/>
+        <Button x:Name="ConfirmEndGameButton" Content="End game permanently" Click="EndDecisionClicked"/>
+      </StackPanel>
+    </StackPanel>
+    <StackPanel x:Name="DiscardPage" IsVisible="False" Width="420" Spacing="14"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="Discard saved game?" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock x:Name="DiscardMessage" TextWrapping="Wrap"/>
+      <TextBlock x:Name="DiscardError" TextWrapping="Wrap" Foreground="{DynamicResource DangerHoverBrush}"/>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button Content="Cancel" Click="CancelDiscardClicked"/>
+        <Button Content="Discard permanently" Click="ConfirmDiscardClicked"/>
+      </StackPanel>
+    </StackPanel>
+    <TextBlock x:Name="LoadingPage" Text="Loading…" IsVisible="False"
+               HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <Border x:Name="LoginPage" IsVisible="False" Classes="settings-section" Padding="32" Width="416"
             HorizontalAlignment="Center" VerticalAlignment="Center">
       <StackPanel Spacing="12">
         <TextBlock Text="HawkNet" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
@@ -31,6 +54,20 @@
 
     <ContentControl x:Name="BackendSetup" IsVisible="False" />
 
+    <StackPanel x:Name="CreateGamePage" IsVisible="False" Width="340" VerticalAlignment="Center" Spacing="12">
+      <TextBlock Text="Create game" FontSize="26" />
+      <TextBlock Text="Game name" />
+      <TextBox x:Name="GameName" />
+      <TextBlock Text="World" />
+      <ComboBox x:Name="GameWorld" HorizontalAlignment="Stretch" AutomationProperties.Name="World" />
+      <TextBlock Text="Maximum players" />
+      <TextBox x:Name="GameCapacity" AutomationProperties.Name="Maximum players" />
+      <TextBlock Text="Snapshot interval (seconds)" />
+      <TextBox x:Name="SnapshotInterval" Text="60" />
+      <TextBlock x:Name="CreateError" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource DangerHoverBrush}" />
+      <Button x:Name="SubmitGameButton" Classes="primary" Content="Create game" Click="SubmitGameClicked" />
+      <Button x:Name="CancelGameButton" Content="Cancel" Click="CancelGameClicked" />
+    </StackPanel>
     <Grid x:Name="Dashboard" RowDefinitions="*,*" IsVisible="False">
       <Grid RowDefinitions="Auto,*,Auto" Margin="0,0,0,20">
         <Grid ColumnDefinitions="*,Auto">
@@ -38,7 +75,7 @@
           <Button Grid.Column="1" Content="Sign out" Click="SignOutClicked" />
         </Grid>
         <StackPanel Grid.Row="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="16">
-          <Button x:Name="CreateInstanceButton" Classes="primary" Content="Create new instance" Padding="24,14" Click="CreateInstanceClicked" />
+          <Button x:Name="CreateInstanceButton" Classes="primary" Content="Create game" Padding="24,14" Click="CreateInstanceClicked" />
           <Button x:Name="WorldBuilderButton" Content="Create or modify world" Padding="24,14" Click="WorldBuilderClicked" />
         </StackPanel>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
@@ -58,21 +95,45 @@
             <TextBlock x:Name="DirectoryStatus" VerticalAlignment="Center" HorizontalAlignment="Center"
                        Foreground="{DynamicResource MutedForegroundBrush}" />
             <ScrollViewer>
+              <StackPanel>
               <ItemsControl x:Name="Instances">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="backend:RunningInstance">
-                    <Grid ColumnDefinitions="2*,2*,*,Auto" Margin="0,6" ColumnSpacing="16">
-                      <StackPanel>
-                        <TextBlock Text="{Binding ServerName}" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding WorldId}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                  <DataTemplate x:DataType="views:DirectoryGame">
+                    <Grid ColumnDefinitions="2*,2*,*,Auto,Auto" Margin="0,6" ColumnSpacing="16">
+                      <StackPanel Grid.Column="4" Spacing="4" IsVisible="{Binding IsLocal}">
+                        <Button Content="Save now" IsVisible="{Binding CanSave}" Click="SaveClicked"/>
+                        <Button Content="{Binding ActionLabel}" Click="EndGameClicked" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" VerticalAlignment="Center"><Run Text="{Binding Host}" />:<Run Text="{Binding Port}" /></TextBlock>
-                      <TextBlock Grid.Column="2" Text="{Binding Transport}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="3" VerticalAlignment="Center"><Run Text="{Binding CurrentPlayers}" />/<Run Text="{Binding MaxPlayers}" /> players</TextBlock>
+                      <StackPanel>
+                        <TextBlock Text="{Binding Instance.ServerName}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Instance.WorldId}" Foreground="{DynamicResource MutedForegroundBrush}" />
+                        <TextBlock Text="{Binding Status}" />
+                        <TextBlock Text="{Binding Health}" IsVisible="{Binding CanSave}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SaveStatus}" IsVisible="{Binding CanSave}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center"><Run Text="{Binding Instance.Host}" />:<Run Text="{Binding Instance.Port}" /></TextBlock>
+                      <TextBlock Grid.Column="2" Text="{Binding Instance.Transport}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" VerticalAlignment="Center"><Run Text="{Binding Instance.CurrentPlayers}" />/<Run Text="{Binding Instance.MaxPlayers}" /> players</TextBlock>
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <ItemsControl x:Name="Interrupted">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="hosting:InterruptedGame">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16" Margin="0,6">
+                      <StackPanel>
+                        <TextBlock Text="{Binding ServerName}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Warning}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" IsVisible="{Binding CanRecover}"><Run Text="Last snapshot "/><Run Text="{Binding SavedAt}"/></TextBlock>
+                      <Button Grid.Column="2" Content="Recover" IsEnabled="{Binding CanRecover}" Click="RecoverClicked"/>
+                      <Button Grid.Column="3" Content="Discard…" Click="DiscardClicked"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              </StackPanel>
             </ScrollViewer>
           </Grid>
         </Grid>

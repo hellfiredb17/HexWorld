@@ -1822,6 +1822,25 @@ namespace HawkNet.Tests
             Assert.False(service.TryUnassignNavigator(42));
         }
 
+        /// <summary>Verifies that restoring a snapshot preserves the tick, pending command and navigator ownership.</summary>
+        [Fact]
+        public async Task SimulationSnapshotRestoresTickWorkAndPlayerOwnership()
+        {
+            var world = CreateEmptyWorldStateWithMap();
+            world.Interactables.Add(new NavigatorEntity { Id = "nav", Location = CreateEntityLocation(0, 0) });
+            var simulation = new GameOverlord(world);
+            RegisterTestPlayer(simulation, 42);
+            Assert.True(simulation.AssignPlayerNavigator(42, "nav"));
+            await simulation.UpdateAsync(0.1f);
+            simulation.EnqueueCommand(new SimCommand());
+            var restored = GameOverlord.RestoreSnapshot(simulation.CaptureSnapshot());
+            Assert.Equal(simulation.CurrentTick, restored.CurrentTick);
+            Assert.True(restored.TryGetPlayerNavigator(42, out var navigator));
+            Assert.Equal("nav", navigator!.Id);
+            Assert.False(restored.TryGetPlayerNavigator(43, out _));
+            Assert.NotEmpty(await restored.UpdateAsync(0.1f));
+        }
+
         /// <summary>Verifies that assigning a navigator establishes which entity the player controls.</summary>
         [Fact]
         public void GameOverlordAssignPlayerNavigatorTracksControlledNavigator()

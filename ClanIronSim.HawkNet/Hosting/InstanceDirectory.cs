@@ -1,14 +1,13 @@
 using System.Diagnostics;
-using System.Net;
 using System.Threading.Channels;
 using ClanIronSim.HawkNet;
 using HawkNet.Backend;
 using HawkNet.Core.Server;
 using HawkNet.Game.GameState.Match;
 
-namespace HawkNet.Desktop.Services;
+namespace ClanIronSim.HawkNet.Hosting;
 
-internal sealed class DesktopInstanceDirectory
+internal sealed class InstanceDirectory
 {
     private static readonly TimeSpan _heartbeatInterval = TimeSpan.FromSeconds(30);
     private readonly GameHost _host;
@@ -21,7 +20,7 @@ internal sealed class DesktopInstanceDirectory
     private long _generation;
     private long _lastCapture;
 
-    internal DesktopInstanceDirectory(GameHost host, IOperatorBackend backend)
+    internal InstanceDirectory(GameHost host, IOperatorBackend backend)
     {
         _host = host;
         _backend = backend;
@@ -80,8 +79,7 @@ internal sealed class DesktopInstanceDirectory
             return;
         }
         _lastCapture = Stopwatch.GetTimestamp();
-        string host = endpoint.Address.Equals(IPAddress.Any) || endpoint.Address.Equals(IPAddress.IPv6Any)
-            ? Environment.MachineName : endpoint.Address.ToString();
+        string host = ServerConfiguration.ResolveAdvertisedHost(_host.Config.Server, endpoint.Address);
         string name = string.IsNullOrWhiteSpace(world.Name) ? world.Id : world.Name;
         var key = new GameInstanceKey(world.Id, name, host, endpoint.Port, _host.Config.Networking.Protocol.ToString().ToLowerInvariant());
         _updates.Writer.TryWrite(new Snapshot(key, _generation, _connections.SessionCount));

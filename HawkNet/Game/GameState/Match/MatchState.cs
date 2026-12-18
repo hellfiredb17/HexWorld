@@ -4,6 +4,8 @@ using HawkNet.Core.Shared;
 
 namespace HawkNet.Game.GameState.Match
 {
+	public sealed record MatchPhaseCheckpoint(int Index, TimeSpan Elapsed);
+
 	public sealed class MatchState : Core.Server.GameState, IGameStatePayloadProvider
 	{
 		private readonly IGameMatch _match;
@@ -47,6 +49,7 @@ namespace HawkNet.Game.GameState.Match
 
 		public string VariantId => _settings.VariantId;
 		public IGameMatch Match => _match;
+		public int ActivePhaseIndex => _phaseIndex;
 		public string ActivePhaseId => _activePhase?.PhaseId ?? string.Empty;
 		public float ActivePhaseSeconds => _activePhase?.Seconds ?? 0f;
 		public DateTime PhaseStartedAtUtc => _phaseStartedAtUtc;
@@ -96,7 +99,19 @@ namespace HawkNet.Game.GameState.Match
 				Subscribe<MatchPlayerDisconnectedEvent>(OnMatchPlayerDisconnected);
 				await _match.InitializeAsync(_context, initialPayload, token);
 				await _match.SubscribeAsync(token);
-				await AdvanceToNextPhaseAsync(token);
+				if (_context.Services.TryGet<MatchPhaseCheckpoint>(out var saved))
+				{
+					if (saved.Index < 0 || saved.Index >= _phases.Length)
+					{
+						throw new InvalidDataException("The saved match phase is invalid.");
+					}
+					_phaseIndex = saved.Index;
+					await EnterPhaseAsync(_phases[_phaseIndex], token, saved.Elapsed);
+				}
+				else
+				{
+					await AdvanceToNextPhaseAsync(token);
+				}
 			}).GetAwaiter().GetResult();
 			_logger.Log($"Entered match variant '{VariantId}'.", nameof(MatchState));
 		}
@@ -223,7 +238,7 @@ namespace HawkNet.Game.GameState.Match
 			}
 		}
 
-		private async Task EnterPhaseAsync(MatchPhaseSettings phase, CancellationToken token)
+		private async Task EnterPhaseAsync(MatchPhaseSettings phase, CancellationToken token, TimeSpan elapsed = default)
 		{
 			_activePhase = phase;
 			if(_context.Services.TryGet<UpdateLoop>(out var updateLoop))
@@ -231,7 +246,7 @@ namespace HawkNet.Game.GameState.Match
 				updateLoop.StartTrackTime(_matchPhaseTimerId);
 			}
 
-			_phaseStartedAtUtc = DateTime.UtcNow;
+			_phaseStartedAtUtc = DateTime.UtcNow - elapsed;
 			_phaseEndsAtUtc = phase.Seconds < 0f
 				? DateTime.MaxValue
 				: _phaseStartedAtUtc.AddSeconds(Math.Max(0f, phase.Seconds));
@@ -284,6 +299,7 @@ namespace HawkNet.Game.GameState.Match
 			await CompleteActivePhaseAsync(token);
 			_isComplete = true;
 			_activePhase = null;
+			await EventDispatcher.DispatchAsync(new MatchCompletedEvent(), token);
 			if(!string.IsNullOrWhiteSpace(_settings.CompletedTransitionStateId))
 			{
 				await RequestTransitionAsync(_settings.CompletedTransitionStateId.Trim(), Array.Empty<byte>(), token);

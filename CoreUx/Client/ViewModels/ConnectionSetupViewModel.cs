@@ -19,6 +19,9 @@ public sealed class ConnectionSetupViewModel : ObservableObject
     private bool _isSearching;
     private CancellationTokenSource? _searchCancellation;
     private FoundServerViewModel? _selectedServer;
+    private string _playerEmail = string.Empty;
+    private string _playerPassword = string.Empty;
+    private bool _signingOut;
     private int _scanPort = 7777;
     private string _host = "127.0.0.1";
     private int _port = 7777;
@@ -55,7 +58,10 @@ public sealed class ConnectionSetupViewModel : ObservableObject
         HostOptions = ["127.0.0.1", "localhost", "::1"];
 		ProtocolOptions = [TransportProtocol.Tcp, TransportProtocol.Udp];
         ConnectCommand = new AsyncRelayCommand(ConnectAsync, () => !IsConnecting);
-        SearchCommand = new RelayCommand(StartOrStopSearch);
+        SearchCommand = new RelayCommand(() => StartOrStopSearch(false));
+        FindGamesCommand = new RelayCommand(() => StartOrStopSearch(true));
+        FindPlayerGamesCommand = new RelayCommand(() => StartOrStopSearch(true, true));
+        SignOutPlayerCommand = new AsyncRelayCommand(SignOutPlayerAsync);
         LoadFromConfig(config);
     }
 
@@ -64,6 +70,15 @@ public sealed class ConnectionSetupViewModel : ObservableObject
 	public TransportProtocol[] ProtocolOptions { get; }
 
     public ICommand ConnectCommand { get; }
+
+    public ICommand FindGamesCommand { get; }
+    public ICommand FindPlayerGamesCommand { get; }
+    public ICommand SignOutPlayerCommand { get; }
+    public bool IsPlayerSignedIn => _serverDiscovery is IClientGameDirectory { Player.Email: not null };
+    public string? SignedInEmail => (_serverDiscovery as IClientGameDirectory)?.Player.Email;
+    public string JoinCaption => IsPlayerSignedIn ? "Join" : "Sign in and join";
+
+    public bool SupportsGameDirectory => _serverDiscovery is IClientGameDirectory;
 
     public ICommand SearchCommand { get; }
 
@@ -109,19 +124,42 @@ public sealed class ConnectionSetupViewModel : ObservableObject
         }
     }
 
+    public bool RequiresPlayerSignIn => SelectedServer?.InstanceId is not null;
+
+    public string PlayerEmail
+    {
+        get => _playerEmail;
+        set => SetProperty(ref _playerEmail, value);
+    }
+
+    public string PlayerPassword
+    {
+        get => _playerPassword;
+        set => SetProperty(ref _playerPassword, value);
+    }
+
     public FoundServerViewModel? SelectedServer
     {
         get => _selectedServer;
         set
         {
-            if (!SetProperty(ref _selectedServer, value) || value is null)
+            if (!SetProperty(ref _selectedServer, value))
+            {
+                return;
+            }
+            PlayerPassword = string.Empty;
+            OnPropertyChanged(nameof(RequiresPlayerSignIn));
+            if (value is null)
             {
                 return;
             }
 
             Host = value.Host;
             Port = value.Port;
-            StatusMessage = $"Selected {value.EndpointText}.";
+            Protocol = value.Protocol ?? Protocol;
+            StatusMessage = RequiresPlayerSignIn
+                ? (IsPlayerSignedIn ? $"Ready to join {value.Name}." : $"Sign in to join {value.Name}.")
+                : $"Selected {value.EndpointText}.";
         }
     }
 
@@ -200,6 +238,7 @@ public sealed class ConnectionSetupViewModel : ObservableObject
     {
         return _sourceConfig with
         {
+            JoinTicket = null,
             Server = _sourceConfig.Server with
             {
                 Host = Host,
@@ -248,10 +287,102 @@ public sealed class ConnectionSetupViewModel : ObservableObject
         NoDelay = config.Networking.NoDelay;
     }
 
-    private Task ConnectAsync(CancellationToken token)
+    private async Task EnsurePlayerAsync(IClientGameDirectory directory, string password, CancellationToken token)
     {
+        if (!IsPlayerSignedIn)
+        {
+            if (string.IsNullOrWhiteSpace(PlayerEmail) || password.Length == 0)
+            {
+                throw new InvalidOperationException("Enter your player email and password to join.");
+            }
+            StatusMessage = "Signing in…";
+            await directory.Player.SignInAsync(PlayerEmail.Trim(), password, token);
+            NotifySession();
+        }
+    }
+
+    private void NotifySession()
+    {
+        OnPropertyChanged(nameof(IsPlayerSignedIn));
+        OnPropertyChanged(nameof(SignedInEmail));
+        OnPropertyChanged(nameof(JoinCaption));
+    }
+
+    private void ClearPlayerSelection()
+    {
+        SelectedServer = null;
+        FoundServers.Clear();
+        PlayerPassword = string.Empty;
+        Host = _sourceConfig.Server.Host;
+        Port = _sourceConfig.Server.Port;
+        Protocol = _sourceConfig.Networking.Protocol;
+    }
+
+    private async Task SignOutPlayerAsync(CancellationToken token)
+    {
+        if (IsConnecting || IsSearching || _serverDiscovery is not IClientGameDirectory directory)
+        {
+            return;
+        }
+        _signingOut = true;
+        PlayerEmail = string.Empty;
+        ClearPlayerSelection();
+        try
+        {
+            await directory.Player.SignOutAsync(token);
+            StatusMessage = "Signed out.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Sign-out failed: {ex.Message}";
+        }
+        finally
+        {
+            _signingOut = false;
+            NotifySession();
+        }
+    }
+
+    private async Task ConnectAsync(CancellationToken token)
+    {
+        if (_signingOut || IsSearching)
+        {
+            return;
+        }
         IsConnecting = true;
         GameClientConfig config = ToConfig();
+        if (SelectedServer is { InstanceId: Guid instanceId } server)
+        {
+            string password = PlayerPassword;
+            PlayerPassword = string.Empty;
+            try
+            {
+                if (server.Host != Host || server.Port != Port || server.Protocol != Protocol)
+                {
+                    throw new InvalidOperationException("Select the game again to use its advertised connection settings.");
+                }
+                var directory = (IClientGameDirectory)_serverDiscovery;
+                await EnsurePlayerAsync(directory, password, token);
+                var ticket = await directory.Player.IssueGameTicketAsync(instanceId, token);
+                if (ticket == Guid.Empty || !ReferenceEquals(server, SelectedServer))
+                {
+                    throw new InvalidOperationException("Select the game again and retry.");
+                }
+                config = config with { JoinTicket = ticket };
+            }
+            catch (Exception ex)
+            {
+                if (ex is HawkNet.Backend.OperatorSignInRequiredException)
+                {
+                    ClearPlayerSelection();
+                }
+                IsConnecting = false;
+                StatusMessage = ex.Message;
+                NotifySession();
+                ConnectFailed?.Invoke(this, StatusMessage);
+                return;
+            }
+        }
         StatusMessage = $"Connecting to {Host}:{Port}...";
         ConnectRequested?.Invoke(this, config);
 
@@ -262,14 +393,18 @@ public sealed class ConnectionSetupViewModel : ObservableObject
                 new LoadingTransitionRequest(
                     TransitionKeys.ClientConnected,
                     transitionToken => RunConnectAsync(config, transitionToken)));
-            return Task.CompletedTask;
+            return;
         }
 
-        return RunConnectAsync(config, token);
+        await RunConnectAsync(config, token);
     }
 
-    private void StartOrStopSearch()
+    private void StartOrStopSearch(bool useDirectory, bool signedIn = false)
     {
+        if (_signingOut || IsConnecting)
+        {
+            return;
+        }
         if (IsSearching)
         {
             _searchCancellation?.Cancel();
@@ -277,22 +412,36 @@ public sealed class ConnectionSetupViewModel : ObservableObject
             return;
         }
 
-        _ = RunSearchAsync();
+        _ = RunSearchAsync(useDirectory, signedIn);
     }
 
-    private async Task RunSearchAsync()
+    private async Task RunSearchAsync(bool useDirectory, bool signedIn)
     {
+        string password = PlayerPassword;
+        PlayerPassword = string.Empty;
+        if (signedIn && !IsPlayerSignedIn && (string.IsNullOrWhiteSpace(PlayerEmail) || password.Length == 0))
+        {
+            StatusMessage = "Enter your email and password to include reserved games.";
+            return;
+        }
         using var searchCancellation = new CancellationTokenSource();
         _searchCancellation = searchCancellation;
         int scanPort = ScanPort;
 		TransportProtocol scanProtocol = Protocol;
         IsSearching = true;
+
         SelectedServer = null;
         FoundServers.Clear();
-        StatusMessage = $"Searching current network for {scanProtocol} servers on port {scanPort}...";
+        StatusMessage = useDirectory ? "Finding joinable games..." : $"Searching current network for {scanProtocol} servers on port {scanPort}...";
         try
         {
-            IReadOnlyList<FoundServer> results = await Task.Run(
+            if (signedIn && _serverDiscovery is IClientGameDirectory authenticated)
+            {
+                await EnsurePlayerAsync(authenticated, password, searchCancellation.Token);
+            }
+            IReadOnlyList<FoundServer> results = useDirectory && _serverDiscovery is IClientGameDirectory directory
+                ? await directory.FindGamesAsync(searchCancellation.Token)
+                : await Task.Run(
 				() => _serverDiscovery.SearchAsync(scanPort, scanProtocol, searchCancellation.Token),
                 searchCancellation.Token);
             foreach (FoundServer server in results)
@@ -310,6 +459,10 @@ public sealed class ConnectionSetupViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            if (exception is HawkNet.Backend.OperatorSignInRequiredException)
+            {
+                ClearPlayerSelection();
+            }
             StatusMessage = $"Search failed: {exception.Message}";
         }
         finally
@@ -319,6 +472,7 @@ public sealed class ConnectionSetupViewModel : ObservableObject
                 _searchCancellation = null;
             }
 
+            NotifySession();
             IsSearching = false;
         }
     }
@@ -326,8 +480,8 @@ public sealed class ConnectionSetupViewModel : ObservableObject
     private void AddOrUpdateFoundServer(FoundServer server)
     {
         FoundServerViewModel? existing = FoundServers.FirstOrDefault(found =>
-            string.Equals(found.Host, server.Host, StringComparison.OrdinalIgnoreCase)
-            && found.Port == server.Port);
+            found.InstanceId == server.InstanceId && string.Equals(found.Host, server.Host, StringComparison.OrdinalIgnoreCase)
+            && found.Port == server.Port && found.Protocol == server.Protocol);
         if (existing is not null)
         {
             return;

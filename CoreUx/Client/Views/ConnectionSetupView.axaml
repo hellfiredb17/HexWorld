@@ -14,6 +14,7 @@
                    Foreground="{DynamicResource AppForegroundBrush}" />
         <Button Grid.Row="0"
                 Grid.Column="1"
+                IsVisible="{Binding !RequiresPlayerSignIn}"
                 Classes="primary"
                 Command="{Binding ConnectCommand}"
                 Content="Connect" />
@@ -94,10 +95,10 @@
       </Border>
 
       <Border Classes="settings-section">
-        <Grid RowDefinitions="Auto,Auto,*"
+        <Grid RowDefinitions="Auto,Auto,*,Auto"
               RowSpacing="12">
           <Grid Grid.Row="0"
-                ColumnDefinitions="*,120,Auto"
+                ColumnDefinitions="*,120,Auto,Auto"
                 ColumnSpacing="10">
             <TextBlock Grid.Column="0"
                        Classes="section-title"
@@ -108,6 +109,9 @@
                     Classes="primary"
                     Command="{Binding SearchCommand}"
                     Content="{Binding SearchButtonText}" />
+            <Button Grid.Column="3" Content="Find Games"
+                    IsVisible="{Binding SupportsGameDirectory}"
+                    Command="{Binding FindGamesCommand}" />
           </Grid>
           <TextBlock Grid.Row="1"
                      Classes="status"
@@ -151,6 +155,23 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <StackPanel Grid.Row="3" IsVisible="{Binding SupportsGameDirectory}" Spacing="8">
+            <TextBlock Classes="section-title" Text="Player sign-in" />
+            <WrapPanel>
+              <StackPanel Classes="field" IsVisible="{Binding !IsPlayerSignedIn}">
+                <TextBlock Classes="field-label" Text="Email" />
+                <TextBox Text="{Binding PlayerEmail, Mode=TwoWay}" />
+              </StackPanel>
+              <StackPanel Classes="field" IsVisible="{Binding !IsPlayerSignedIn}">
+                <TextBlock Classes="field-label" Text="Password" />
+                <TextBox PasswordChar="●" Text="{Binding PlayerPassword, Mode=TwoWay}" />
+              </StackPanel>
+              <TextBlock Text="{Binding SignedInEmail}" IsVisible="{Binding IsPlayerSignedIn}" />
+              <Button Content="Sign out" IsVisible="{Binding IsPlayerSignedIn}" Command="{Binding SignOutPlayerCommand}" />
+              <Button Content="Find games including reserved slots" IsVisible="{Binding !IsPlayerSignedIn}" Command="{Binding FindPlayerGamesCommand}" VerticalAlignment="Bottom" />
+              <Button Content="{Binding JoinCaption}" IsVisible="{Binding RequiresPlayerSignIn}" Classes="primary" Command="{Binding ConnectCommand}" VerticalAlignment="Bottom" />
+            </WrapPanel>
+          </StackPanel>
         </Grid>
       </Border>
     </StackPanel>

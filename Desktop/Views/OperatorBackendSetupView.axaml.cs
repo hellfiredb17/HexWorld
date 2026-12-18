@@ -46,6 +46,12 @@ internal sealed partial class OperatorBackendSetupView : UserControl
         SaveButton.IsEnabled = options.Length > 0;
     }
 
+    internal void ShowError(string message)
+    {
+        SetupError.Text = message;
+        SetupError.IsVisible = true;
+    }
+
     private static string ReadString(JsonElement? config, string name)
     {
         return config is { ValueKind: JsonValueKind.Object } value

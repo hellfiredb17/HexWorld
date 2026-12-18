@@ -1,0 +1,13 @@
+{
+  "entryPoints": { "Join": { "replacePage": "Waiting" } },
+  "pages": {
+    "Waiting": {
+      "actions": {
+        "Ready": { "replacePage": "Match" },
+        "Cancel": { "replacePage": "ConnectionSetup" }
+      }
+    },
+    "Match": { "actions": {} },
+    "ConnectionSetup": { "actions": {} }
+  }
+}

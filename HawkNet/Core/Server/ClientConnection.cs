@@ -292,7 +292,7 @@ namespace HawkNet.Core.Server
 						break;
 					}
 
-					await ProcessPacket(result.PacketType, result.Payload);
+					await ProcessPacket(result.PacketType, result.Payload, readToken);
 				}
 			}
 			catch(OperationCanceledException) when (_session is null && handshakeCts.IsCancellationRequested)
@@ -344,7 +344,7 @@ namespace HawkNet.Core.Server
 		/// <param name="payload">The raw byte array containing the packet's data. The expected format and content depend on the specified packet
 		/// type.</param>
 		/// <returns>A task that represents the asynchronous operation of processing the packet.</returns>
-		private async Task ProcessPacket(PacketType packetType, byte[] payload)
+		private async Task ProcessPacket(PacketType packetType, byte[] payload, CancellationToken token)
 		{
 			if (payload.Length > _server.MaxPayloadBytes(packetType))
 			{
@@ -363,7 +363,13 @@ namespace HawkNet.Core.Server
 				await HandleInvalidPacketAsync($"Authentication packet {packetType} received after session establishment.");
 				return;
 			}
-			if (packetType == PacketType.HandshakeRequest && payload.Length != 0)
+			if (_server.Accounts is not null && (packetType == PacketType.ReconnectRequest ||
+				packetType == PacketType.HandshakeRequest && payload.Length != 16))
+			{
+				await DisconnectAsync(ConnectionCloseReason.InvalidReconnectToken);
+				return;
+			}
+			if (_server.Accounts is null && packetType == PacketType.HandshakeRequest && payload.Length != 0)
 			{
 				await HandleInvalidPacketAsync("Handshake request payload must be empty.");
 				return;
@@ -427,7 +433,18 @@ namespace HawkNet.Core.Server
 					if(_session is null)
 					{
 						_logger.Log("Handshake request received for new session.", nameof(ClientConnection));
-						if(!_server.TryCreateSession(this, out var newSession))
+						Guid? account = null;
+						if (_server.Accounts is { } accounts)
+						{
+							account = await accounts.ConsumeAsync(new Guid(payload), token);
+							token.ThrowIfCancellationRequested();
+							if (!account.HasValue || account == Guid.Empty)
+							{
+								await DisconnectAsync(ConnectionCloseReason.InvalidReconnectToken);
+								return;
+							}
+						}
+						if(!_server.TryCreateSession(this, out var newSession, account))
 						{
 							_logger.Warning("Handshake rejected because max players was reached.", nameof(ClientConnection));
 							await DisconnectAsync(ConnectionCloseReason.MaxPlayersReached);
