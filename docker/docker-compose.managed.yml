@@ -1,0 +1,22 @@
+name: claniron
+services:
+  managed:
+    build:
+      context: ..
+      dockerfile: docker/Managed.Dockerfile
+    environment:
+      - HAWKNET_OPERATOR_EMAIL
+      - HAWKNET_OPERATOR_PASSWORD
+    volumes:
+      - games:/data
+      - type: bind
+        source: ./operator
+        target: /operator
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:7777:7777/tcp"
+    stop_grace_period: 30s
+volumes:
+  games:

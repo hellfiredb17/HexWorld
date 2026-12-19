@@ -1,0 +1,20 @@
+services:
+  hawknet-server:
+    image: hawknet-server:${VERSION:-latest}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-7777}:7777/tcp"
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=256M,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "3"

@@ -1,0 +1,13 @@
+# Only send the server projects and the container profile.
+**
+!HawkNet/
+!HawkNet.CommandLine/
+!docker/config/game-server.example.json
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*.user
+**/.env*
+**/*.pfx
+**/*.key

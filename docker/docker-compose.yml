@@ -1,0 +1,11 @@
+services:
+  hawknet-server:
+    image: hawknet-server:${VERSION:-latest}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-7777}:7777/tcp"
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile

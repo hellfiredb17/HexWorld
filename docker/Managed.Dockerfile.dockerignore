@@ -1,0 +1,17 @@
+**
+!HawkNet/
+!HawkNet.Backend/
+!HawkNet.CommandLine/
+!ClanIronSim/
+!ClanIronSim.HawkNet/
+!ClanIronSim.CommandLine/
+!docker/config/clan-server.json
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*.user
+**/.env*
+**/*.pfx
+**/*.key
+**/operator.json

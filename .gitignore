@@ -159,3 +159,5 @@ crashlytics-build.properties
 /update_resume.py
 /tile-editor-capture.png
 /tile-editor-comparison.png
+
+/docker/operator/
